@@ -11,7 +11,7 @@ Unicode true
   !define OUTFILE "..\..\dist\ONX-Setup.exe"
 !endif
 !define APP "ONX"
-!define VERSION "3.1.6"
+!define VERSION "3.1.27"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ONX"
 !define WEBVIEW2_GUID "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 
@@ -26,7 +26,7 @@ BrandingText "ONX ${VERSION}"
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 
-VIProductVersion "3.1.6.0"
+VIProductVersion "3.1.27.0"
 VIAddVersionKey /LANG=1034 "ProductName" "ONX"
 VIAddVersionKey /LANG=1034 "FileDescription" "Instalador de ONX"
 VIAddVersionKey /LANG=1034 "FileVersion" "${VERSION}"
