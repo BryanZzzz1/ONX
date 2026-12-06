@@ -1267,6 +1267,8 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .acc-forgot{font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer;align-self:flex-start}
 .acc-me{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .acc-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--accent);color:#fff;flex:none}
+/* Android: sin inicio de sesión de YouTube (solo la cuenta ONX) */
+html.mobile #sessionChip,html.mobile #ytSessPanel{display:none!important}
 </style>
 </head>
 <body>
@@ -1469,7 +1471,7 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
             <p>Elige una paleta, crea la tuya y ajusta cuánto se mueven los colores del fondo.</p>
             <div id="appearance"></div>
           </div>
-          <div class="panel glass">
+          <div class="panel glass" id="ytSessPanel">
             <h4><svg width="19" height="19"><use href="#i-key"/></svg>Sesión de YouTube</h4>
             <p>Si YouTube pide confirmar que no eres un bot, inicia sesión: se abre tu navegador con un perfil aparte y las cookies se capturan solas.</p>
             <div class="login-state" id="loginState"></div>
@@ -1756,6 +1758,8 @@ const LG_STEPS = [
   ["Listo", "La sesión queda guardada en tu PC"],
 ];
 function openLogin(opts = {}) {
+  // Android: ya no hay inicio de sesión de YouTube; solo la cuenta ONX. Si YouTube pide verificar, se avisa y se puede reintentar.
+  if (window.OnxAndroid) { if (opts.reason && /bot|bloque/i.test(opts.reason)) toast("YouTube pidió una verificación. Espera un minuto y vuelve a intentarlo.", true); return; }
   loginOpts = opts; loginKey = "";
   hideTip(); renderLogin(true);
   if (opts.autostart && state.login?.state !== "running") startLogin();
@@ -3154,6 +3158,9 @@ document.addEventListener("mouseover", e => {
   hoverT = setTimeout(() => { const l = lists[row.parentElement?.dataset.list]; const t = l && l[+row.dataset.i]; if (t && t.id && !t.path && !rdone.has(t.id)) { rdone.add(t.id); rq.unshift(t); resolveKick(); } }, 250);
 });
 function loginCard(msg) {
+  if (window.OnxAndroid) { // sin inicio de sesión de YouTube: solo se muestra el aviso si hubo un problema
+    return msg ? `<div class="m-empty"><div class="ic" style="color:var(--bad)">${icon("i-warn", 30)}</div><h3>No se pudo cargar</h3>${esc(/bot|confirm/i.test(msg) ? "YouTube pidió una verificación. Espera un minuto y vuelve a intentarlo." : msg)}<div style="margin-top:14px"><button class="btn btn-sm" onclick="location.reload()">Reintentar</button></div></div>` : "";
+  }
   return `<div class="login-card"><div class="kic" style="width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;flex:none">${icon("i-key", 22)}</div><div style="flex:1"><b>Conecta tu cuenta de YouTube Music</b><p>${esc(msg || "Inicia sesión para ver tus playlists, Me gusta y para que YouTube no te bloquee.")}</p></div><button class="btn btn-acc btn-sm" data-login>Iniciar sesión</button></div>`;
 }
 function greeting() { const h = new Date().getHours(); return h < 6 ? "Buenas noches" : h < 13 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"; }
