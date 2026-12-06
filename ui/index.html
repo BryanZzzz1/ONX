@@ -1253,6 +1253,12 @@ html.mobile .vskip.go{animation:vskip .6s ease}
 @keyframes vskip{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
 html.mobile .vbox.vfs .vmid{gap:60px}
 html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{display:none!important}
+#updSheet{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(5,4,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:zin .3s var(--ease)}
+.us-card{width:min(86vw,340px);padding:22px;border-radius:24px;text-align:center;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 24px 60px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)}
+.us-ic{width:52px;height:52px;border-radius:16px;margin:0 auto 12px;display:grid;place-items:center;background:var(--accent);color:#fff}
+.us-card h3{font-size:18px;font-weight:800}.us-card p{margin:8px 0 16px;font-size:13px;color:var(--muted)}
+.us-row{display:flex;gap:10px}.us-row .btn{flex:1;justify-content:center;height:44px}
+.us-bar{height:5px;border-radius:5px;background:rgba(255,255,255,.2);margin-top:14px;overflow:hidden}.us-bar i{display:block;height:100%;width:0;background:var(--acc1);transition:width .2s}
 </style>
 </head>
 <body>
@@ -4286,9 +4292,21 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
         found = { tag, url: as.browser_download_url };
         $("#appUpdTxt").textContent = "Instalar versión " + tag.replace(/^v/i, "");
         msg.textContent = "Hay una versión nueva";
-        if (!sessionStorage.getItem("updAsked:" + tag)) { sessionStorage.setItem("updAsked:" + tag, "1"); toast("Hay una versión nueva de ONX (" + tag.replace(/^v/i, "") + "). Está en Ajustes."); }
+        if (!sessionStorage.getItem("updAsked:" + tag)) { sessionStorage.setItem("updAsked:" + tag, "1"); offer(tag.replace(/^v/i, ""), j.body); }
       } else if (manual) { msg.textContent = "Ya tienes la última versión (" + cur + ")"; }
     } catch (e) { if (manual) msg.textContent = "No se pudo revisar. Revisa tu internet."; }
+  };
+  // Aviso en cristal: «Actualizar ahora» o «Después»
+  const offer = (v, notes) => {
+    document.getElementById("updSheet")?.remove();
+    const d = document.createElement("div"); d.id = "updSheet";
+    d.innerHTML = `<div class="us-card"><div class="us-ic">${icon("i-dl", 26)}</div><h3>Nueva versión ${esc(v)}</h3>
+      <p>${esc(String(notes || "Mejoras y arreglos.").split(/\n/).filter(x => x.trim()).slice(0, 3).join(" · ").slice(0, 160))}</p>
+      <div class="us-row"><button class="btn btn-g" id="usLater">Después</button><button class="btn" id="usGo">Actualizar ahora</button></div>
+      <div class="us-bar hide" id="usBar"><i></i></div></div>`;
+    document.body.appendChild(d);
+    $("#usLater").onclick = () => d.remove();
+    $("#usGo").onclick = () => { $("#usGo").disabled = true; $("#usGo").textContent = "Descargando…"; $("#usBar").classList.remove("hide"); btn.click(); };
   };
   btn.onclick = () => {
     if (busy) return;
@@ -4296,12 +4314,18 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     busy = true; msg.textContent = "Descargando 0%"; OnxAndroid.update(found.url);
   };
   window.onxUpdate = p => {
+    const ub = document.querySelector("#usBar i"); if (ub && p >= 0 && p <= 100) ub.style.width = p + "%";
     if (p >= 0 && p <= 100) msg.textContent = "Descargando " + p + "%";
-    else if (p === 101) { msg.textContent = "Listo: confirma la instalación"; busy = false; }
+    else if (p === 101) { msg.textContent = "Listo: confirma la instalación"; busy = false; document.getElementById("updSheet")?.remove(); }
     else if (p === -2) { msg.textContent = "Permite instalar desde ONX y vuelve a tocar el botón"; busy = false; }
     else { msg.textContent = "Falló la descarga. Intenta otra vez."; busy = false; }
   };
-  setTimeout(() => check(false), 4000);
+  // Revisión automática: al abrir, al volver a la app y cada 6 horas
+  let lastChk = 0;
+  const auto = () => { if (Date.now() - lastChk > 30 * 60 * 1000 && !found) { lastChk = Date.now(); check(false); } };
+  setTimeout(auto, 4000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) auto(); });
+  setInterval(() => { lastChk = 0; auto(); }, 6 * 60 * 60 * 1000);
 })();
 /* Móvil: reproductor de video como el de YouTube
    toque = mostrar/ocultar controles · doble toque a los lados = ±10 s · botones grandes al centro · título arriba */
