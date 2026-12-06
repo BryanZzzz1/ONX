@@ -18,7 +18,7 @@ En Supabase (supabase.com), con reglas de seguridad por usuario: cada persona so
 No vendemos ni compartimos tus datos, no mostramos anuncios y no usamos telemetría propia.
 
 ## Borrar tus datos
-Puedes cerrar sesión en Ajustes en cualquier momento. Para borrar tu cuenta y sus datos de la nube, escribe al correo de contacto indicado abajo.
+Puedes cerrar sesión en Ajustes en cualquier momento. Para borrar tu cuenta y sus datos de la nube, abre un *issue* con tu pedido (ver Contacto).
 
 ## Contacto
-Abre un *issue* en https://github.com/BryanZzzz1/ONX o escribe a bryansilvamedina@gmail.com.
+Abre un *issue* en https://github.com/BryanZzzz1/ONX.
