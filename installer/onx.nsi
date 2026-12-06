@@ -33,8 +33,8 @@ VIAddVersionKey /LANG=1034 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=1034 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=1034 "LegalCopyright" "Uso personal"
 
-!define MUI_ICON "..\assets\icon.ico"
-!define MUI_UNICON "..\assets\icon.ico"
+!define MUI_ICON "..\src-tauri\assets\icon.ico"
+!define MUI_UNICON "..\src-tauri\assets\icon.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TITLE "Bienvenido a ONX"
 !define MUI_WELCOMEPAGE_TEXT "ONX descarga videos y audio en la mejor calidad (hasta 4K/8K) es un reproductor de música estilo Spotify con YouTube Music (con letras sincronizadas) y un reproductor de videos sin anuncios con recomendaciones.$\r$\n$\r$\nTodo lo necesario (yt-dlp, FFmpeg, Deno y el motor de música) viene incluido: no tienes que instalar nada más.$\r$\n$\r$\nPresiona Siguiente para continuar."
@@ -75,7 +75,7 @@ Section "ONX" SecMain
   ; Limpia herramientas de una versión anterior (evita mezclar archivos viejos).
   RMDir /r "$INSTDIR\bin"
   File "${STAGE}\ONX.exe"
-  File "${STAGE}\WebView2Loader.dll"
+  File /nonfatal "${STAGE}\WebView2Loader.dll"
   File /r "${STAGE}\bin"
   File /r "${STAGE}\licencias"
   WriteUninstaller "$INSTDIR\Desinstalar ONX.exe"

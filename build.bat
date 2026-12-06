@@ -1,7 +1,10 @@
 @echo off
 chcp 65001 >nul
 title Compilando ONX
-cd /d "%~dp0"
+cd /d "%~dp0src-tauri"
+
+rem windres (iconos del .exe) falla si la ruta tiene espacios: en ese caso se compila en otra carpeta.
+if not "%~dp0"=="%~dp0: =%" set CARGO_TARGET_DIR=%LOCALAPPDATA%\onx-target
 
 echo.
 echo  ==============================================
@@ -36,7 +39,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-copy /y "target\release\onx.exe" "ONX.exe" >nul
+if defined CARGO_TARGET_DIR (copy /y "%CARGO_TARGET_DIR%\release\onx.exe" "%~dp0ONX.exe" >nul) else (copy /y "target\release\onx.exe" "%~dp0ONX.exe" >nul)
 echo.
 echo  ==============================================
 echo   LISTO:  "ONX.exe"  en esta carpeta
