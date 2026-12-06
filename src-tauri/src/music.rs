@@ -190,7 +190,7 @@ impl Music {
             return Ok(json!({"path": p.to_string_lossy()}));
         }
         let out = dir.join(format!("{id}.%(ext)s")).to_string_lossy().into_owned();
-        let v = self.call_t("aplay", json!({"url": format!("https://music.youtube.com/watch?v={id}"), "out": out}), 60)?;
+        let v = self.call_t("aplay", json!({"id": id, "out": out}), 60)?;
         Ok(json!({"url": v["url"]}))
     }
 

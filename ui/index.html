@@ -2434,6 +2434,7 @@ async function srcFor(t) {
 function prefetch() {
   const n = P.queue[P.idx + 1];
   if (n && n.id && !n.path) songId(n).then(id => api("/api/music/prepare", { id })).catch(() => {});
+  resolveAhead(P.queue.slice(P.idx + 2), 3);
   if (P.radio && P.idx >= P.queue.length - 2) loadRadio();
 }
 async function playAt(i) {
@@ -3030,9 +3031,29 @@ function renderMusic() {
   rowArrows(root); hideTip();
   // Precarga: la primera canción de un álbum/playlist/artista queda lista para sonar al instante
   const first = (M.data?.tracks || M.data?.songs || [])[0] || (M.page === "search" && M.data?.top?.kind === "song" ? M.data.top : null);
-  if (first && first.id) warmTrack(first);
+  if (first && first.id) { if (html.classList.contains("mobile")) resolveAhead([first, ...(M.data?.songs || M.data?.tracks || [])], 5); else warmTrack(first); }
   markNow();
 }
+/* Móvil: resolver por adelantado (sin descargar) las canciones que probablemente se van a tocar → arrancan al instante */
+const rq = [], rdone = new Set(); let rworkers = 0;
+function resolveKick() {
+  while (rworkers < 2 && rq.length) {
+    rworkers++;
+    (async () => { while (rq.length) { const t = rq.shift(); try { await mapi("apre", { id: await songId(t) }); } catch {} } rworkers--; })();
+  }
+}
+function resolveAhead(list, n = 5) {
+  if (!html.classList.contains("mobile")) return;
+  if (rdone.size > 250) rdone.clear();
+  (list || []).slice(0, n).forEach(t => { if (t && t.id && !t.path && !rdone.has(t.id)) { rdone.add(t.id); rq.push(t); } });
+  resolveKick();
+}
+document.addEventListener("touchstart", e => {
+  if (!html.classList.contains("mobile")) return;
+  const row = e.target.closest(".trk"); if (!row) return;
+  const l = lists[row.parentElement?.dataset.list], t = l && l[+row.dataset.i];
+  if (t && t.id && !t.path && !rdone.has(t.id)) { rdone.add(t.id); rq.unshift(t); resolveKick(); }
+}, { passive: true });
 const warmed = new Set();
 function warmTrack(t) {
   if (!t || !t.id || warmed.has(t.id) || warmed.size > 60) return;
@@ -3127,6 +3148,7 @@ async function loadReco() {
     if (!out.length || !$("#recoBox")) return;
     $("#recoBox").innerHTML = `<div class="m-sec"><h4>Hecho para ti<span class="more" id="recoPlay">Reproducir todo</span></h4><div class="sub" style="margin:-6px 0 10px;font-size:13px">Según lo que escuchas últimamente</div>${trackRows(out, { album: true })}</div>`;
     $("#recoPlay").onclick = () => playList(out, 0, { keepOrder: true });
+    resolveAhead(out, 4);
     markNow(); refreshLikeUI();
   } catch {}
 }

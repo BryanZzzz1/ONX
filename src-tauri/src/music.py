@@ -240,6 +240,12 @@ def tracks(lst, **kw):
     return [x for x in (track(t, **kw) for t in (lst or [])) if x]
 
 
+def prefer_songs(lst, keep=4):
+    """Quita videos (subidas de usuarios, videoclips sin versión canción) cuando hay suficientes canciones reales."""
+    real = [t for t in lst if not t.get("video")]
+    return real if len(real) >= keep else lst
+
+
 TYPE_ES = {"Album": "Álbum", "Single": "Sencillo", "EP": "EP", "Playlist": "Playlist", "Song": "Canción", "Video": "Video", "Artist": "Artista"}
 
 
@@ -285,12 +291,12 @@ def c_search(a):
         res = y.search(q, filter="community_playlists" if flt == "playlists" else flt, limit=40)
         out = {"songs": [], "albums": [], "artists": [], "playlists": []}
         if flt == "songs":
-            out["songs"] = tracks(res)
+            out["songs"] = prefer_songs(tracks(res))
         else:
             out[flt] = [c for c in (card(r, flt[:-1]) for r in res) if c and c["id"]]
         return out
     mixed = y.search(q, limit=20)
-    songs = tracks(y.search(q, filter="songs", limit=20))
+    songs = prefer_songs(tracks(y.search(q, filter="songs", limit=20)))
     out = {"top": None, "songs": songs, "albums": [], "artists": [], "playlists": []}
     for r in mixed:
         rt = r.get("resultType")
@@ -424,7 +430,7 @@ def c_songof(a):
 def c_radio(a):
     y = yt()
     r = y.get_watch_playlist(videoId=a["id"], radio=True, limit=a.get("limit", 30))
-    return {"tracks": tracks(r.get("tracks")), "lyrics": r.get("lyrics")}
+    return {"tracks": prefer_songs(tracks(r.get("tracks")), 6), "lyrics": r.get("lyrics")}
 
 
 # ----------------------------------------------------------------- letras
@@ -642,31 +648,63 @@ def c_fetch(a):
     return {"path": path}
 
 
-def c_aplay(a):
-    """Arranque rápido de una canción: extrae UNA vez, devuelve ya el enlace directo (a través del proxy local)
-    y deja una descarga en segundo plano que llena la caché para la próxima vez. args: url, out (plantilla)."""
+_ucache = {}            # id -> (enlace directo, cabeceras, ext, hora): resolver una canción cuesta varios segundos, se guarda ~4 h
+_ulocks = {}
+_ulock_g = threading.Lock()
+UTTL = 4 * 3600
+
+
+def _resolve(vid, url):
+    """Enlace directo del audio de una canción (con caché y sin repetir el trabajo si ya se está resolviendo)."""
     import yt_dlp
-    url, out = a["url"], a["out"]
-    o, tmp = _ydl_opts({"noplaylist": True, "format": "140/bestaudio[ext=m4a]/bestaudio/best"})
-    try:
-        with yt_dlp.YoutubeDL(o) as y:
-            info = y.extract_info(url, download=False)
-    except Exception as e:  # noqa: BLE001
-        raise UserError(re.sub(r"\[[0-9;]*m", "", str(e))) from e
-    finally:
-        if tmp:
-            try:
-                os.remove(tmp)
-            except OSError:
-                pass
-    f = info
-    if not f.get("url") and info.get("requested_formats"):
-        f = info["requested_formats"][0]
-    direct = f.get("url")
-    if not direct:
-        raise UserError("No se encontró el audio de esta canción.")
-    hdrs = dict(f.get("http_headers") or info.get("http_headers") or {})
-    ext = f.get("ext") or "m4a"
+    hit = _ucache.get(vid)
+    if hit and time.time() - hit[3] < UTTL:
+        return hit
+    with _ulock_g:
+        lk = _ulocks.setdefault(vid, threading.Lock())
+    with lk:
+        hit = _ucache.get(vid)
+        if hit and time.time() - hit[3] < UTTL:
+            return hit
+        o, tmp = _ydl_opts({"noplaylist": True, "format": "140/bestaudio[ext=m4a]/bestaudio/best"})
+        try:
+            with yt_dlp.YoutubeDL(o) as y:
+                info = y.extract_info(url, download=False)
+        except Exception as e:  # noqa: BLE001
+            raise UserError(re.sub(r"\[[0-9;]*m", "", str(e))) from e
+        finally:
+            if tmp:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+        f = info
+        if not f.get("url") and info.get("requested_formats"):
+            f = info["requested_formats"][0]
+        direct = f.get("url")
+        if not direct:
+            raise UserError("No se encontró el audio de esta canción.")
+        hdrs = dict(f.get("http_headers") or info.get("http_headers") or {})
+        res = (direct, hdrs, f.get("ext") or "m4a", time.time())
+        _ucache[vid] = res
+        if len(_ucache) > 300:
+            for k in sorted(_ucache, key=lambda k: _ucache[k][3])[:100]:
+                _ucache.pop(k, None)
+        return res
+
+
+def c_apre(a):
+    """Resuelve por adelantado (sin descargar) para que la canción suene al instante cuando se elija."""
+    vid = a["id"]
+    _resolve(vid, f"https://music.youtube.com/watch?v={vid}")
+    return {}
+
+
+def c_aplay(a):
+    """Arranque rápido de una canción: devuelve el enlace directo (a través del proxy local) y deja una descarga
+    en segundo plano que llena la caché para la próxima vez. args: id, out (plantilla)."""
+    vid, out = a["id"], a["out"]
+    direct, hdrs, ext, _t = _resolve(vid, f"https://music.youtube.com/watch?v={vid}")
     dest = out.replace("%(ext)s", ext)
     if not _proxy_port:
         _start_proxy()
@@ -684,13 +722,13 @@ def c_aplay(a):
             os.replace(part, dest)
         except Exception as e:  # noqa: BLE001
             log("aplay cache: " + str(e))
+            _ucache.pop(vid, None)
             try:
                 os.remove(part)
             except OSError:
                 pass
     threading.Thread(target=bg, daemon=True).start()
     return {"url": _register(direct, hdrs)}
-
 
 # ----------------------------------------------------------------- videos de YouTube
 import secrets
@@ -1804,7 +1842,7 @@ def c_dl_cancel(a):
 
 
 COMMANDS = {
-    "aplay": c_aplay, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
+    "apre": c_apre, "aplay": c_aplay, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
     "liked": c_liked, "library": c_library, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }
