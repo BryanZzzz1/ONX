@@ -60,9 +60,57 @@ class LoginActivity : Activity() {
         if (url.contains("youtube.com") && hasSession()) view.postDelayed({ finishWithCookies() }, 1500)
       }
     }
-    val mail = intent.getStringExtra("hint") ?: ""
-    val hintQ = if (mail.contains("@")) "&Email=" + java.net.URLEncoder.encode(mail, "UTF-8") + "&login_hint=" + java.net.URLEncoder.encode(mail, "UTF-8") else ""
-    web.loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&hl=es&continue=https%3A%2F%2Fmusic.youtube.com%2F" + hintQ)
+    mail = intent.getStringExtra("hint") ?: ""
+    pickAccount()
+  }
+
+  private var mail = ""
+
+  private fun normalLogin(email: String) {
+    val q = if (email.contains("@")) "&Email=" + java.net.URLEncoder.encode(email, "UTF-8") + "&login_hint=" + java.net.URLEncoder.encode(email, "UTF-8") else ""
+    web.loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&hl=es&continue=https%3A%2F%2Fmusic.youtube.com%2F" + q)
+  }
+
+  /** Cuentas de Google que ya tiene el teléfono: se elige una y se intenta entrar a YouTube sin escribir nada. */
+  private fun pickAccount() {
+    try {
+      val i = android.accounts.AccountManager.newChooseAccountIntent(null, null, arrayOf("com.google"), null, null, null, null)
+      startActivityForResult(i, 21)
+    } catch (_: Throwable) { normalLogin(mail) }
+  }
+
+  @Deprecated("Deprecated in Java")
+  override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+    super.onActivityResult(requestCode, resultCode, data)
+    if (requestCode == 21) {
+      val name = data?.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME)
+      val type = data?.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_TYPE)
+      if (resultCode == RESULT_OK && name != null && type != null) autoLogin(android.accounts.Account(name, type)) else normalLogin(mail)
+    } else if (requestCode == 22) {
+      val acc = pending
+      if (resultCode == RESULT_OK && acc != null) autoLogin(acc, true) else normalLogin(pending?.name ?: mail)
+    }
+  }
+
+  private var pending: android.accounts.Account? = null
+
+  private fun autoLogin(acc: android.accounts.Account, retry: Boolean = false) {
+    pending = acc
+    try {
+      val cont = java.net.URLEncoder.encode("https://music.youtube.com/", "UTF-8")
+      android.accounts.AccountManager.get(this).getAuthToken(acc, "weblogin:service=youtube&continue=$cont", null, this, { fut ->
+        try {
+          val b = fut.result
+          val intent = b.getParcelable<android.content.Intent>(android.accounts.AccountManager.KEY_INTENT)
+          val tok = b.getString(android.accounts.AccountManager.KEY_AUTHTOKEN)
+          runOnUiThread {
+            if (tok != null && tok.startsWith("http")) web.loadUrl(tok)
+            else if (intent != null && !retry) startActivityForResult(intent, 22)
+            else normalLogin(acc.name)
+          }
+        } catch (_: Throwable) { runOnUiThread { normalLogin(acc.name) } }
+      }, null)
+    } catch (_: Throwable) { normalLogin(acc.name) }
   }
 
   private fun cookiesOf(url: String): List<Pair<String, String>> {

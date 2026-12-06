@@ -1776,8 +1776,9 @@ function renderLogin(force) {
   const key = st + step + (L.msg || "") + (state.session ? 1 : 0);
   if (!force && key === loginKey) return;
   loginKey = key;
-  const cur = st === "ok" ? 4 : st !== "running" ? -1 : step === "opening" ? 0 : step === "waiting" ? 1 : 2;
-  const steps = LG_STEPS.map(([t, d], i) => {
+  const droid = !!window.OnxAndroid;
+  const cur = droid ? (st === "ok" ? 3 : st === "running" ? 1 : -1) : st === "ok" ? 4 : st !== "running" ? -1 : step === "opening" ? 0 : step === "waiting" ? 1 : 2;
+  const steps = (droid ? [["Elige tu cuenta", "Una de las que ya tienes en el teléfono"], ["Confirma en YouTube", "Se cierra sola cuando termina"], ["Listo", "La sesión queda guardada en la app"]] : LG_STEPS).map(([t, d], i) => {
     const cls = cur > i ? "done" : cur === i ? "active" : "pending";
     return `<div class="lg-step ${cls}" style="animation-delay:${force ? 80 + i * 70 : 0}ms"><div class="b">${cls === "done" ? icon("i-check", 15) : cls === "active" ? `<span class="spin" style="width:14px;height:14px"></span>` : i + 1}</div><div><div class="t">${t}</div><div class="s">${d}</div></div></div>`;
   }).join("");
