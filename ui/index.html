@@ -1278,6 +1278,7 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .acc-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--accent);color:#fff;flex:none}
 /* Android: sin inicio de sesión de YouTube (solo la cuenta ONX) */
 html.mobile #sessionChip,html.mobile #ytSessPanel{display:none!important}
+html.mobile .trk .ta a,html.mobile .trk .al a{pointer-events:none;text-decoration:none!important}
 /* Android: las herramientas internas (yt-dlp) no se muestran; solo queda el botón de actualizar ONX */
 html.mobile #tools,html.mobile #updBtn,html.mobile #updMsg,html.mobile #toolsNote{display:none!important}
 /* Tutorial en el celular */
@@ -3027,8 +3028,10 @@ function trackSheet(anchor, t, row, list) {
   requestAnimationFrame(() => el.classList.add("open"));
 }
 document.addEventListener("click", e => {
-  const ar = e.target.closest("[data-artist]"); if (ar && ar.closest(".trk,.mcard,.topcard,.qi")) { e.stopPropagation(); return openMusicPage({ page: "artist", id: ar.dataset.artist }); }
-  const al = e.target.closest("[data-album]"); if (al && al.closest(".trk")) { e.stopPropagation(); return openMusicPage({ page: "album", id: al.dataset.album }); }
+  // En el celular, tocar una fila siempre reproduce (ir al artista/álbum está en el menú ⋮ de la canción)
+  const mob = html.classList.contains("mobile") && e.target.closest(".trk") && !e.target.closest("[data-act]");
+  const ar = mob ? null : e.target.closest("[data-artist]"); if (ar && ar.closest(".trk,.mcard,.topcard,.qi")) { e.stopPropagation(); return openMusicPage({ page: "artist", id: ar.dataset.artist }); }
+  const al = mob ? null : e.target.closest("[data-album]"); if (al && al.closest(".trk")) { e.stopPropagation(); return openMusicPage({ page: "album", id: al.dataset.album }); }
   const row = e.target.closest(".trk"); if (!row) return;
   const list = lists[row.parentElement.dataset.list], i = +row.dataset.i, t = list[i];
   const act = e.target.closest("[data-act]")?.dataset.act;
