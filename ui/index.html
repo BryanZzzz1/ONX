@@ -2439,8 +2439,8 @@ async function songId(t, always) {
 async function srcFor(t) {
   if (t.path) return media(t.path);
   const id = await songId(t);
-  if (html.classList.contains("mobile") && id.length === 11) {
-    // Android: empieza a sonar con el enlace directo apenas se resuelve; la caché se llena sola en segundo plano
+  if (id.length === 11) {
+    // Arranque rápido: empieza a sonar con el enlace directo apenas se resuelve; la caché se llena sola en segundo plano
     try { const q = await api("/api/music/quick", { id }); return q.path ? media(q.path) : q.url; } catch {}
   }
   const r = await api("/api/music/prepare", { id });
@@ -3046,10 +3046,10 @@ function renderMusic() {
   rowArrows(root); hideTip();
   // Precarga: la primera canción de un álbum/playlist/artista queda lista para sonar al instante
   const first = (M.data?.tracks || M.data?.songs || [])[0] || (M.page === "search" && M.data?.top?.kind === "song" ? M.data.top : null);
-  if (first && first.id) { if (html.classList.contains("mobile")) resolveAhead([first, ...(M.data?.songs || M.data?.tracks || [])], 5); else warmTrack(first); }
+  if (first && first.id) resolveAhead([first, ...(M.data?.songs || M.data?.tracks || [])], 5);
   markNow();
 }
-/* Móvil: resolver por adelantado (sin descargar) las canciones que probablemente se van a tocar → arrancan al instante */
+/* Resolver por adelantado (sin descargar) las canciones que probablemente se van a tocar → arrancan al instante */
 const rq = [], rdone = new Set(); let rworkers = 0;
 function resolveKick() {
   while (rworkers < 2 && rq.length) {
@@ -3058,7 +3058,6 @@ function resolveKick() {
   }
 }
 function resolveAhead(list, n = 5) {
-  if (!html.classList.contains("mobile")) return;
   if (rdone.size > 250) rdone.clear();
   (list || []).slice(0, n).forEach(t => { if (t && t.id && !t.path && !rdone.has(t.id)) { rdone.add(t.id); rq.push(t); } });
   resolveKick();
@@ -3078,7 +3077,7 @@ function warmTrack(t) {
 let hoverT;
 document.addEventListener("mouseover", e => {
   const row = e.target.closest(".trk"); clearTimeout(hoverT); if (!row) return;
-  hoverT = setTimeout(() => { const l = lists[row.parentElement?.dataset.list]; const t = l && l[+row.dataset.i]; if (t) warmTrack(t); }, 500);
+  hoverT = setTimeout(() => { const l = lists[row.parentElement?.dataset.list]; const t = l && l[+row.dataset.i]; if (t && t.id && !t.path && !rdone.has(t.id)) { rdone.add(t.id); rq.unshift(t); resolveKick(); } }, 250);
 });
 function loginCard(msg) {
   return `<div class="login-card"><div class="kic" style="width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;flex:none">${icon("i-key", 22)}</div><div style="flex:1"><b>Conecta tu cuenta de YouTube Music</b><p>${esc(msg || "Inicia sesión para ver tus playlists, Me gusta y para que YouTube no te bloquee.")}</p></div><button class="btn btn-acc btn-sm" data-login>Iniciar sesión</button></div>`;
