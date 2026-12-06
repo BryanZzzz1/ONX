@@ -11,3 +11,4 @@ cookies*.txt
 *.aab
 *.jks
 *.keystore
+/docs/preview-movil/
