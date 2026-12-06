@@ -1205,6 +1205,15 @@ html.mobile .m-sec,html.mobile .tile,html.mobile .mcard,html.mobile .trk,html.mo
 html.mobile .card,html.mobile .mcard{transition-delay:0s!important}
 /* el giro de color del fondo (filtro animado) obligaba a repintar todo el cristal en cada cuadro: parpadeo */
 html.mobile .bg{animation:none!important;filter:saturate(1.25)}
+/* Rendimiento (móvil): fondo más liviano, listas que solo pintan lo visible, menos capas de desenfoque */
+html.mobile{--spd:22s;--mv:.45}
+html.mobile .blob{width:760px!important;height:760px!important;will-change:transform}
+html.mobile .b4{display:none}
+html.mobile .trk,html.mobile #libGrid .card,html.mobile .qi,html.mobile .job{content-visibility:auto;contain-intrinsic-size:auto 72px}
+html.mobile .mcard{content-visibility:auto;contain-intrinsic-size:auto 84px}
+html.mobile .titlebar,html.mobile .amain{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.mobile #amain{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.mobile img{image-rendering:auto;decoding:async}
 </style>
 </head>
 <body>
@@ -2358,7 +2367,7 @@ async function poll() {
     if (!onbChecked) { onbChecked = true; if (state.config.onboarded === false) setTimeout(showOnb, 1100); }
   } catch {}
   const busy = state.jobs.some(j => ACTIVE.includes(j.status)) || state.login?.state === "running" || state.updating?.state === "running" || !state.tools?.ready;
-  pollTimer = setTimeout(poll, busy ? 500 : 2500);
+  pollTimer = setTimeout(poll, busy ? 600 : (document.documentElement.classList.contains("mobile") ? (document.hidden || window.__bg ? 15000 : 5000) : 2500));
 }
 
 /* ================= Pantalla de carga ================= */
