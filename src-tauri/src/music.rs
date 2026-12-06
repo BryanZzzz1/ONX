@@ -12,7 +12,7 @@ use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::time::Duration;
 
 const ENGINE: &str = include_str!("music.py");
-const CACHE_LIMIT: u64 = 1536 * 1024 * 1024; // 1,5 GB
+const CACHE_LIMIT: u64 = u64::MAX; // sin límite: se guarda todo lo que el usuario escucha (modo sin conexión)
 
 type Pending = Arc<Mutex<HashMap<u64, mpsc::Sender<Value>>>>;
 type Flight = Arc<(Mutex<Option<Result<String, String>>>, Condvar)>;
@@ -180,34 +180,34 @@ impl Music {
 
     /// Arranque rápido (Android): si la canción ya está en caché devuelve la ruta; si no, un enlace directo
     /// por el proxy del motor mientras la descarga la llena en segundo plano.
-    pub fn quick(&self, id: &str) -> Result<Value, String> {
+    pub fn quick(&self, id: &str, q: &str) -> Result<Value, String> {
         if !(id.len() == 11 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
             return Err("Identificador de canción inválido.".into());
         }
         let dir = cache_dir();
-        if let Some(p) = cached(&dir, id) {
+        if let Some(p) = cached_q(&dir, id, q) {
             touch(&p);
             return Ok(json!({"path": p.to_string_lossy()}));
         }
-        let out = dir.join(format!("{id}.%(ext)s")).to_string_lossy().into_owned();
-        let v = self.call_t("aplay", json!({"id": id, "out": out}), 60)?;
+        let out = dir.join(format!("{}.%(ext)s", qkey(id, q))).to_string_lossy().into_owned();
+        let v = self.call_t("aplay", json!({"id": id, "out": out, "q": q}), 60)?;
         Ok(json!({"url": v["url"]}))
     }
 
     /// Deja el audio de una canción en la caché y devuelve la ruta (dedupe de pedidos simultáneos).
-    pub fn prepare(&self, tool: &Tool, cfg: &Config, id: &str) -> Result<String, String> {
+    pub fn prepare(&self, tool: &Tool, cfg: &Config, id: &str, q: &str) -> Result<String, String> {
         let (key, url) = if id.starts_with("http://") || id.starts_with("https://") {
             use std::hash::{Hash, Hasher};
             let mut h = std::collections::hash_map::DefaultHasher::new();
             id.hash(&mut h);
             (format!("url{:x}", h.finish()), id.to_string())
         } else if id.len() == 11 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
-            (id.to_string(), format!("https://music.youtube.com/watch?v={id}"))
+            (qkey(id, q), format!("https://music.youtube.com/watch?v={id}"))
         } else {
             return Err("Identificador de canción inválido.".into());
         };
         let dir = cache_dir();
-        if let Some(p) = cached(&dir, &key) {
+        if let Some(p) = if key.len() >= 11 && !key.starts_with("url") { cached_q(&dir, id, q) } else { cached(&dir, &key) } {
             touch(&p);
             return Ok(p.to_string_lossy().into_owned());
         }
@@ -233,7 +233,7 @@ impl Music {
         }
         // 1º: yt-dlp dentro del motor (ya cargado = mucho más rápido). 2º: programa yt-dlp.
         let out = dir.join(format!("{key}.%(ext)s")).to_string_lossy().into_owned();
-        let res = match self.call_t("fetch", json!({"url": url, "out": out}), 180) {
+        let res = match self.call_t("fetch", json!({"url": url, "out": out, "q": q}), 180) {
             Ok(v) if v["path"].as_str().map(|p| Path::new(p).is_file()).unwrap_or(false) => Ok(v["path"].as_str().unwrap().to_string()),
             Ok(_) | Err(_) => fetch(tool, cfg, &dir, &key, &url),
         };
@@ -248,6 +248,17 @@ impl Music {
         }
         res
     }
+}
+
+/// Nombre en la caché: la calidad «normal» conserva el nombre de siempre.
+fn qkey(id: &str, q: &str) -> String {
+    match q { "low" => format!("{id}-lo"), "high" => format!("{id}-hi"), _ => id.to_string() }
+}
+
+/// Busca la canción en la caché con la calidad pedida o mejor (no se vuelve a bajar lo que ya hay).
+fn cached_q(dir: &Path, id: &str, q: &str) -> Option<PathBuf> {
+    let order: &[&str] = match q { "low" => &["low", "normal", "high"], "high" => &["high"], _ => &["normal", "high"] };
+    order.iter().find_map(|k| cached(dir, &qkey(id, k)))
 }
 
 fn cached(dir: &Path, key: &str) -> Option<PathBuf> {

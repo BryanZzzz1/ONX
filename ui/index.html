@@ -1278,6 +1278,8 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .acc-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--accent);color:#fff;flex:none}
 /* Android: sin inicio de sesión de YouTube (solo la cuenta ONX) */
 html.mobile #sessionChip,html.mobile #ytSessPanel{display:none!important}
+/* Android: las herramientas internas (yt-dlp) no se muestran; solo queda el botón de actualizar ONX */
+html.mobile #tools,html.mobile #updBtn,html.mobile #updMsg,html.mobile #toolsNote{display:none!important}
 /* Tutorial en el celular */
 html.mobile .onb-card{width:min(440px,92vw);max-height:88dvh;border-radius:28px}
 html.mobile .onb-body{padding:24px 20px 10px;min-height:0}
@@ -1519,13 +1521,17 @@ html.mobile .onb .swatches{grid-template-columns:repeat(2,1fr)!important}
             <div class="label">Al cerrar la ventana</div>
             <div class="chips" id="trayChips"></div>
             <div class="row"><div class="toggle" id="setRadio"><div class="sw"></div>Radio automática al terminar la cola</div></div>
+            <div id="aqBox" class="hide"><div class="label">Calidad de la música</div>
+              <p style="margin:0 0 8px;font-size:12px">Con WiFi</p><div class="chips" id="aqW"></div>
+              <p style="margin:10px 0 8px;font-size:12px">Con datos móviles (gasta menos internet)</p><div class="chips" id="aqM"></div></div>
+            <div class="row"><div class="toggle" id="setOffline"><div class="sw"></div>Modo sin conexión (solo suena lo guardado)</div></div>
             <div class="label">Caché de canciones</div>
             <div class="row" style="margin-top:0"><span class="sub" style="margin:0" id="cacheSize">…</span><button class="btn btn-g btn-sm" id="cacheClear">Vaciar caché</button></div>
-            <p style="margin-top:8px;font-size:12px">Lo que escuchas se guarda temporalmente para que vuelva a sonar al instante (máximo 1,5 GB; se limpia solo).</p>
+            <p style="margin-top:8px;font-size:12px">Lo que escuchas se guarda temporalmente para que vuelva a sonar al instante (sin límite: se guarda todo lo que escuchas para oírlo también sin internet).</p>
           </div>
           <div class="panel glass">
-            <h4><svg width="19" height="19"><use href="#i-set"/></svg>Herramientas</h4>
-            <p>Vienen incluidas con la app; no necesitas instalar nada.</p>
+            <h4><svg width="19" height="19"><use href="#i-set"/></svg><span id="toolsTitle">Herramientas</span></h4>
+            <p id="toolsNote">Vienen incluidas con la app; no necesitas instalar nada.</p>
             <div class="tools" id="tools"></div>
             <div class="row"><button class="btn btn-g btn-sm" id="updBtn"><svg width="16" height="16"><use href="#i-dl"/></svg>Actualizar yt-dlp</button><span class="sub" style="margin:0;font-size:12px" id="updMsg"></span></div>
             <div class="row hide" id="appUpdRow" style="margin-top:10px"><button class="btn btn-g btn-sm" id="appUpdBtn"><svg width="16" height="16"><use href="#i-dl"/></svg><span id="appUpdTxt">Buscar actualización de ONX</span></button><span class="sub" style="margin:0;font-size:12px" id="appUpdMsg"></span></div>
@@ -2412,9 +2418,11 @@ const TRAY_OPTS = [["playing", "Bandeja si suena música"], ["always", "Siempre 
 function renderMusicSettings() {
   $("#trayChips").innerHTML = TRAY_OPTS.map(([v, l]) => `<button class="chip ${(state.config.tray || "playing") === v ? "on" : ""}" data-tray="${v}">${l}</button>`).join("");
   $("#setRadio").classList.toggle("on", P.radio);
+  $("#setOffline").classList.toggle("on", LS.get("offline", false));
 }
 $("#trayChips").onclick = async e => { const b = e.target.closest("[data-tray]"); if (!b) return; state.config = await api("/api/config", { tray: b.dataset.tray }); renderMusicSettings(); };
 $("#setRadio").onclick = () => { P.radio = !P.radio; LS.set("radio", P.radio); renderMusicSettings(); if (P.cur) npChanged(); };
+$("#setOffline").onclick = () => { LS.set("offline", !LS.get("offline", false)); renderMusicSettings(); toast(LS.get("offline", false) ? "Modo sin conexión: suena solo lo guardado" : "Modo sin conexión desactivado"); if (M.page === "home" && aView === "music") renderMusic(); };
 $("#cacheClear").onclick = async () => { await api("/api/music/cache_clear", {}); toast("Caché vaciada"); cacheSize(); };
 async function cacheSize() { try { const r = await api("/api/music/cache"); $("#cacheSize").textContent = "Usando " + (fmtSize(r.size) || "0 B"); } catch {} }
 $("#defFmt").onclick = async e => { const b = e.target.closest(".chip"); if (!b) return; state.config = await api("/api/config", { container: b.dataset.c }); renderSettings(); renderBottom(); };
@@ -2517,21 +2525,40 @@ async function songId(t, always) {
   try { t.sid = (await mapi("songof", { id: t.id })).id || t.id; } catch { t.sid = t.id; }
   return t.sid;
 }
+/* Calidad del audio: una para WiFi y otra para datos móviles (solo en el celular) */
+const AQ = { low: "Baja", normal: "Normal", high: "Alta" };
+const offline = () => LS.get("offline", false) || navigator.onLine === false;
+function audioQ() {
+  if (offline()) return "low";   // sin internet: sirve cualquier calidad que ya esté guardada
+  if (!document.documentElement.classList.contains("mobile")) return "normal";
+  const c = navigator.connection, cell = !!c && (c.type === "cellular" || (!c.type && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ""))));
+  const q = cell ? LS.get("aqm", "low") : LS.get("aqw", "high");
+  return AQ[q] ? q : "normal";
+}
 async function srcFor(t) {
   if (t.path) return media(t.path);
   const id = await songId(t);
   if (id.length === 11) {
     // Arranque rápido: empieza a sonar con el enlace directo apenas se resuelve; la caché se llena sola en segundo plano
-    try { const q = await api("/api/music/quick", { id }); return q.path ? media(q.path) : q.url; } catch {}
+    try { const q = await api("/api/music/quick", { id, q: t.off ? "low" : audioQ() }); return q.path ? media(q.path) : q.url; } catch {}
   }
-  const r = await api("/api/music/prepare", { id });
+  const r = await api("/api/music/prepare", { id, q: t.off ? "low" : audioQ() });
   return media(r.path);
 }
 function prefetch() {
   const n = P.queue[P.idx + 1];
-  if (n && n.id && !n.path) songId(n).then(id => api("/api/music/prepare", { id })).catch(() => {});
+  if (n && n.id && !n.path) songId(n).then(id => api("/api/music/prepare", { id, q: audioQ() })).catch(() => {});
   resolveAhead(P.queue.slice(P.idx + 2), 3);
   if (P.radio && P.idx >= P.queue.length - 2) loadRadio();
+}
+/* Índice de lo escuchado (para el modo sin conexión): datos de cada canción que queda guardada en el equipo */
+function offRemember(t) {
+  if (!t || t.path || !t.id) return;
+  try {
+    const ix = LS.get("offidx", {}), k = t.sid || t.id;
+    ix[k] = { id: t.id, sid: k, title: t.title, artist: t.artist, artistId: t.artistId, album: t.album, albumId: t.albumId, duration: t.duration, thumb: t.thumb, explicit: t.explicit, at: Date.now() };
+    LS.set("offidx", ix);
+  } catch {}
 }
 async function playAt(i) {
   const t = P.queue[i]; if (!t) return;
@@ -2554,6 +2581,7 @@ async function playAt(i) {
     return;
   }
   P.loading = false;
+  offRemember(t);
   history_ = [t, ...history_.filter(x => tkey(x) !== k)].slice(0, 80); LS.set("history", history_);
   npChanged(); prefetch();
   lyrLine = ""; $("#pLyr").classList.remove("has");
@@ -3052,12 +3080,14 @@ function cardHTMLm(c) {
 document.addEventListener("click", e => {
   const c = e.target.closest(".mcard,.tile"); if (!c) return;
   const kind = c.dataset.kind, id = c.dataset.id;
-  if (e.target.closest(".playfab") && kind !== "myartists") { e.stopPropagation(); return playCollection(kind, id); }
+  if (e.target.closest(".playfab") && kind !== "myartists" && kind !== "myalbums" && kind !== "offline") { e.stopPropagation(); return playCollection(kind, id); }
   if (kind === "liked") return openMusicPage({ page: "liked" });
   if (kind === "likes") return openMusicPage({ page: "likes", id: "all" });
   if (kind === "newpl") return newPlaylist();
   if (kind === "local") return openMusicPage({ page: "local" });
   if (kind === "myartists") return openMusicPage({ page: "myartists" });
+  if (kind === "myalbums") return openMusicPage({ page: "myalbums" });
+  if (kind === "offline") return openMusicPage({ page: "offline" });
   if (kind === "song") { const t = history_.find(x => tkey(x) === id); return t && playList([t]); }
   openMusicPage({ page: kind, id });
 });
@@ -3109,6 +3139,12 @@ async function loadMusic() {
       d = { kind: "onxpl", title: pl.name, sub: "Playlist de ONX", thumb: pl.items[0]?.thumb, tracks: pl.items.filter(x => x.kind !== "video"), videos: pl.items.filter(x => x.kind === "video") };
     }
     else if (M.page === "myartists") d = { kind: "myartists" };
+    else if (M.page === "myalbums") d = { kind: "myalbums" };
+    else if (M.page === "offline") {
+      const have = new Set((await api("/api/music/cached")).ids || []), ix = LS.get("offidx", {});
+      const tr = Object.values(ix).filter(x => have.has(x.sid || x.id)).sort((a, b) => (b.at || 0) - (a.at || 0)).map(x => ({ ...x, off: true }));
+      d = { kind: "offline", title: "Sin conexión", sub: "Todo lo que escuchaste, guardado en tu equipo", thumb: tr[0]?.thumb, tracks: tr };
+    }
     else if (M.page === "local") { lib = await api("/api/library"); d = { kind: "local", title: "Descargadas", sub: "Tu música descargada con ONX", tracks: localTracks() }; }
     else d = M.cache[key] || await mapi(M.page, { id: M.id });
     if (["artist", "album", "playlist"].includes(M.page)) M.cache[key] = d;
@@ -3136,6 +3172,7 @@ function renderMusic() {
   else if (M.page === "search") body = searchHTML(M.data);
   else if (M.page === "artist") body = artistHTML(M.data);
   else if (M.page === "myartists") body = myArtistsHTML();
+  else if (M.page === "myalbums") body = myAlbumsHTML();
   else body = collectionHTML(M.data);
   root.dataset.page = M.page;
   root.innerHTML = musicHead() + body;
@@ -3162,6 +3199,16 @@ function renderMusic() {
       saveCol(); paint();
     };
   }
+  const cl = $("#mColLike");
+  if (cl && M.data && (M.page === "album" || M.page === "playlist")) {
+    const has = () => COL.albums.some(a => a.id === M.id), paint = () => cl.classList.toggle("on", has());
+    paint();
+    cl.onclick = () => {
+      if (has()) { COL.albums = COL.albums.filter(a => a.id !== M.id); toast("Quitado de Mis álbumes"); }
+      else { COL.albums.unshift({ id: M.id, kind: M.page, title: M.data.title, sub: M.data.sub || "", thumb: M.data.thumb || M.data.thumbnail || "", added: Date.now() }); toast(M.page === "album" ? "Álbum guardado completo en Mis álbumes" : "Playlist guardada en Mis álbumes"); }
+      saveCol(); paint();
+    };
+  }
   const br = $("#mRadio"); if (br) br.onclick = async () => { const s = (M.data.songs || [])[0]; if (!s) return; try { const r = await mapi("radio", { id: s.id }); playList(r.tracks || [], 0, { keepOrder: true }); } catch (e) { toast(e.message, true); } };
   const tp = root.querySelector(".topcard"); if (tp) tp.onclick = e => { const d = M.data.top; if (d.kind === "song") playList([d]); else if (e.target.closest(".playfab")) playCollection(d.kind, d.id); else openMusicPage({ page: d.kind, id: d.id }); };
   rowArrows(root); hideTip();
@@ -3175,7 +3222,7 @@ const rq = [], rdone = new Set(); let rworkers = 0;
 function resolveKick() {
   while (rworkers < 2 && rq.length) {
     rworkers++;
-    (async () => { while (rq.length) { const t = rq.shift(); try { await mapi("apre", { id: await songId(t) }); } catch {} } rworkers--; })();
+    (async () => { while (rq.length) { const t = rq.shift(); try { await mapi("apre", { id: await songId(t), q: audioQ() }); } catch {} } rworkers--; })();
   }
 }
 function resolveAhead(list, n = 5) {
@@ -3192,7 +3239,7 @@ document.addEventListener("touchstart", e => {
 const warmed = new Set();
 function warmTrack(t) {
   if (!t || !t.id || warmed.has(t.id) || warmed.size > 60) return;
-  warmed.add(t.id); songId(t).then(id => api("/api/music/prepare", { id })).catch(() => warmed.delete(t.id));
+  warmed.add(t.id); songId(t).then(id => api("/api/music/prepare", { id, q: audioQ() })).catch(() => warmed.delete(t.id));
 }
 // Precarga al dejar el mouse medio segundo sobre una canción
 let hoverT;
@@ -3213,13 +3260,15 @@ function homeHTML(d) {
   if (d.auth) tiles.push({ kind: "liked", id: "LM", title: "Me gusta en YouTube Music", thumb: "" });
   tiles.push({ kind: "local", id: "local", title: "Descargadas", thumb: "" });
   tiles.push({ kind: "myartists", id: "myartists", title: "Mis artistas", thumb: "" });
+  tiles.push({ kind: "myalbums", id: "myalbums", title: "Mis álbumes", thumb: "" });
+  tiles.push({ kind: "offline", id: "offline", title: offline() ? "Sin conexión (activo)" : "Sin conexión", thumb: "" });
   COL.playlists.slice(0, 8).forEach(p => tiles.push({ kind: "onxpl", id: p.id, title: p.name, thumb: p.items.find(x => x.thumb)?.thumb || "", col: p.items }));
   tiles.push({ kind: "newpl", id: "new", title: "Nueva playlist", thumb: "" });
   (d.playlists || []).slice(0, 6).forEach(p => tiles.push(p));
   const recent = history_.slice(0, 12).map(t => ({ ...t, kind: "song", id: tkey(t), sub: t.artist }));
   return `<div class="m-title" style="font-size:28px">${greeting()}</div>
     ${d.auth ? "" : loginCard()}
-    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "myartists" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#6d28d9,#c026d3)">${collageHTML(COL.artists) || icon("i-user", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
+    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "myartists" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#6d28d9,#c026d3)">${collageHTML(COL.artists) || icon("i-user", 24)}</div>` : t.kind === "offline" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#334155,#64748b)">${icon("i-dl", 24)}</div>` : t.kind === "myalbums" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#0ea5e9,#6366f1)">${collageHTML(COL.albums) || icon("i-disc", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
     ${recentSearchesHTML()}
     <div id="recoBox"></div>
     ${recent.length ? rowSec("Escuchado recientemente", recent) : ""}
@@ -3243,6 +3292,12 @@ function searchHTML(d) {
     ${d.artists?.length ? rowSec("Artistas", d.artists) : ""}
     ${d.albums?.length ? rowSec("Álbumes", d.albums) : ""}
     ${d.playlists?.length ? rowSec("Playlists", d.playlists) : ""}`;
+}
+function myAlbumsHTML() {
+  const l = COL.albums;
+  return `<div class="m-title" style="font-size:28px">Mis álbumes</div><div class="sub" style="margin:4px 0 14px">${l.length ? l.length + (l.length === 1 ? " guardado" : " guardados") : ""}</div>` +
+    (l.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${l.map(a => cardHTMLm({ kind: a.kind || "album", id: a.id, title: a.title, thumb: a.thumb, sub: a.sub || (a.kind === "playlist" ? "Playlist" : "Álbum") })).join("")}</div>`
+      : `<div class="m-empty"><div class="ic">${icon("i-disc", 32)}</div><h3>Aún no guardas álbumes</h3>Abre un álbum y toca el corazón para guardarlo completo aquí.</div>`);
 }
 function myArtistsHTML() {
   const l = COL.artists;
@@ -3308,12 +3363,13 @@ function collectionHTML(d) {
       ${!tr.length && !vids.length ? `<div class="m-empty">${d.kind === "likes" ? "Toca el corazón en canciones o videos para guardarlos aquí." : "Agrega canciones o videos con el botón «+» o «Guardar»."}</div>` : ""}`;
   }
   const total = tr.reduce((a, t) => a + (t.duration || 0), 0);
-  const kind = { album: "Álbum", playlist: "Playlist", local: "Tu música" }[d.kind] || "Playlist";
+  const kind = { album: "Álbum", playlist: "Playlist", local: "Tu música", offline: "Guardada" }[d.kind] || "Playlist";
   const cover = M.page === "liked" ? `<div class="art" style="width:200px;height:200px;background:linear-gradient(135deg,#5a22b8,#c9b6ff)">${icon("i-heart", 70)}</div>`
     : M.page === "local" ? `<div class="art" style="width:200px;height:200px;background:linear-gradient(135deg,#ff2a55,#ff8a5c)">${icon("i-dl", 70)}</div>` : artHTML(d, 200, false, 60);
   return `<div class="coll">${cover}<div style="min-width:0"><div class="k">${kind}</div><h2>${esc(d.title)}</h2><div class="s">${esc(d.sub || "")}${tr.length ? ` · ${tr.length} canciones, ${Math.round(total / 60)} min` : ""}</div></div></div>
     <div class="coll-bar"><button class="bigplay" id="mPlayAll" data-tip="Reproducir">${icon("i-play", 24)}</button>
       <button class="icon-btn" id="mShuffle" data-tip="Reproducir en aleatorio" style="width:44px;height:44px">${icon("i-shuffle", 22)}</button>
+      ${(M.page === "album" || M.page === "playlist") ? `<button class="icon-btn art-like" id="mColLike" data-tip="Guardar completo en Mis álbumes" style="width:44px;height:44px">${icon("i-heart", 24)}</button>` : ""}
       ${d.playlistId && M.page !== "liked" ? `<button class="icon-btn" id="mDlAll" data-tip="Descargar todo en MP3" style="width:44px;height:44px">${icon("i-dl", 22)}</button>` : ""}</div>
     ${tr.length ? trackRows(tr, { album: d.kind !== "album" }) : `<div class="m-empty">${M.page === "local" ? "Todavía no descargas música. Las canciones que bajes en MP3 aparecerán aquí." : "No hay canciones."}</div>`}`;
 }
@@ -3363,7 +3419,7 @@ async function smLoad(kind, q) {
 /* ======================================================================
    COLECCIONES: playlists propias y Me gusta con categorías (canciones y videos)
    ====================================================================== */
-let COL = { playlists: [], likes: { items: [], cats: [] }, artists: [] };
+let COL = { playlists: [], likes: { items: [], cats: [] }, artists: [], albums: [] };
 const ikey = it => (it.kind === "video" ? "v:" : "t:") + (it.id || it.path);
 const slim = it => it.kind === "video"
   ? { kind: "video", id: it.id, title: it.title, channel: it.channel, duration: it.duration, thumb: it.thumb }
@@ -3372,7 +3428,7 @@ let colT;
 function saveCol() { clearTimeout(colT); colT = setTimeout(() => api("/api/collections", COL).catch(() => toast("No se pudieron guardar tus playlists", true)), 300); }
 async function loadCol() {
   try { COL = await api("/api/collections"); window.__colOk = true; } catch {}
-  COL.playlists = COL.playlists || []; COL.likes = COL.likes || { items: [], cats: [] }; COL.likes.items = COL.likes.items || []; COL.likes.cats = COL.likes.cats || []; COL.artists = COL.artists || [];
+  COL.playlists = COL.playlists || []; COL.likes = COL.likes || { items: [], cats: [] }; COL.likes.items = COL.likes.items || []; COL.likes.cats = COL.likes.cats || []; COL.artists = COL.artists || []; COL.albums = COL.albums || [];
 }
 const likeEntry = it => it && COL.likes.items.find(x => ikey(x.item) === ikey(it));
 const isLiked = it => !!likeEntry(it);
@@ -4327,6 +4383,18 @@ window.onxBack = () => {
   return false;
 };
 
+/* Móvil: ajuste de calidad de la música (WiFi / datos) */
+(() => {
+  if (!document.documentElement.classList.contains("mobile")) return;
+  $("#toolsTitle").textContent = "Actualizaciones"; $("#toolsNote").textContent = "ONX te avisa solo cuando hay una versión nueva.";
+  $("#aqBox").classList.remove("hide");
+  const draw = () => [["aqW", "aqw", "high"], ["aqM", "aqm", "low"]].forEach(([id, k, d]) => {
+    const cur = LS.get(k, d), box = $("#" + id);
+    box.innerHTML = Object.entries(AQ).map(([v, n]) => `<button class="chip ${cur === v ? "on" : ""}" data-v="${v}">${n}</button>`).join("");
+    box.querySelectorAll(".chip").forEach(b => b.onclick = () => { LS.set(k, b.dataset.v); draw(); toast("Calidad guardada: " + AQ[b.dataset.v]); });
+  });
+  draw();
+})();
 /* Móvil: la cola se cierra tocando fuera de la hoja */
 document.addEventListener("pointerdown", e => {
   if (!html.classList.contains("mobile") || !qOpen) return;
@@ -4496,9 +4564,9 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   const uidOf = t => { try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub; } catch { return sess?.uid; } };
 
   /* ---- qué se guarda ---- */
-  const PREF_KEYS = ["shuffle", "repeat", "radio", "vol", "vvol", "vcinema", "vautoplay", "vambient", "vsponsor", "libkind", "libby"];
+  const PREF_KEYS = ["aqw", "aqm", "shuffle", "repeat", "radio", "vol", "vvol", "vcinema", "vautoplay", "vambient", "vsponsor", "libkind", "libby"];
   const collect = {
-    col: () => ({ playlists: COL.playlists || [], likes: COL.likes || { items: [], cats: [] }, artists: COL.artists || [] }),
+    col: () => ({ playlists: COL.playlists || [], likes: COL.likes || { items: [], cats: [] }, artists: COL.artists || [], albums: COL.albums || [] }),
     prefs: () => { const o = { theme: state.config.theme, custom: state.config.custom_theme, anim: state.config.anim }; PREF_KEYS.forEach(k => { const v = LS.get(k, undefined); if (v !== undefined) o["ls_" + k] = v; }); return o; },
     hist: () => {
       const prog = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("yvd.vprog.")) { try { prog[k.slice(10)] = JSON.parse(localStorage.getItem(k)); } catch {} } }
@@ -4510,13 +4578,14 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     col: (l, r) => ({
       likes: { items: uniq(l.likes?.items, r.likes?.items, ikey), cats: uniq(l.likes?.cats, r.likes?.cats, c => c.id || c.name || JSON.stringify(c)) },
       artists: uniq(l.artists, r.artists, a => a.id),
+      albums: uniq(l.albums, r.albums, a => a.id),
       playlists: (() => { const m = new Map(); (l.playlists || []).forEach(p => m.set(p.id, p)); (r.playlists || []).forEach(p => { const q = m.get(p.id); m.set(p.id, q ? { ...p, ...q, items: uniq(q.items, p.items, ikey) } : p); }); return [...m.values()]; })(),
     }),
     prefs: (l, r) => ({ ...r, ...l }),
     hist: (l, r) => ({ history: uniq(l.history, r.history, tkey, 80), vhist: uniq(l.vhist, r.vhist, v => v.id, 100), searches: uniq(l.searches, r.searches, s => String(s).toLowerCase(), 12), vprog: { ...(r.vprog || {}), ...(l.vprog || {}) } }),
   };
   const apply = {
-    col: v => { COL = { playlists: v.playlists || [], likes: { items: v.likes?.items || [], cats: v.likes?.cats || [] }, artists: v.artists || [] }; saveCol(); },
+    col: v => { COL = { playlists: v.playlists || [], likes: { items: v.likes?.items || [], cats: v.likes?.cats || [] }, artists: v.artists || [], albums: v.albums || [] }; saveCol(); },
     prefs: v => {
       PREF_KEYS.forEach(k => { if (("ls_" + k) in v) LS.set(k, v["ls_" + k]); });
       if (v.theme) { try { setTheme({ theme: v.theme, custom: v.custom, anim: v.anim }, true); } catch {} }
@@ -4590,7 +4659,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     if (sess) {
       sub.textContent = "Tu música y tus ajustes se guardan en la nube y se sincronizan solos.";
       body.innerHTML = `<div class="acc-me"><div class="acc-av">${esc((sess.email || "?")[0].toUpperCase())}</div><div><b>${esc(sess.email || "Tu cuenta")}</b><div class="sub" style="margin:2px 0 0">${syncing ? "Sincronizando…" : lastErr ? esc(lastErr) : meta.last ? "Sincronizado " + ago(meta.last) : "Aún sin sincronizar"}</div></div></div>
-        <div class="sub acc-cnt">${(() => { const c = collect.col(); return (c.likes.items.length) + " me gusta · " + c.playlists.length + " playlists · " + c.artists.length + " artistas guardados"; })()}</div>
+        <div class="sub acc-cnt">${(() => { const c = collect.col(); return (c.likes.items.length) + " me gusta · " + c.playlists.length + " playlists · " + c.artists.length + " artistas · " + (c.albums || []).length + " álbumes guardados"; })()}</div>
         <div class="row"><button class="btn btn-g btn-sm" id="accSync">Sincronizar ahora</button><button class="btn btn-g btn-sm" id="accOut">Cerrar sesión</button></div>`;
       $("#accSync").onclick = () => sync(true);
       $("#accOut").onclick = () => { save(null); meta = {}; LS.set(META, {}); lastErr = ""; paint(); toast("Sesión cerrada. Tus datos siguen en este equipo."); };

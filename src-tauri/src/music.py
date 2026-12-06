@@ -651,7 +651,7 @@ def c_fetch(a):
     url, out = a["url"], a["out"]
     opts = {
         "quiet": True, "no_warnings": True, "noprogress": True, "noplaylist": True,
-        "format": "140/bestaudio[ext=m4a]/bestaudio/best",
+        "format": _FMT.get(a.get("q"), _FMT["normal"]),
         "outtmpl": out, "retries": 3, "fragment_retries": 3, "concurrent_fragment_downloads": 4,
         "cachedir": os.path.join(os.path.dirname(COOKIES) if COOKIES else tempfile.gettempdir(), "ytdlp_cache"),
         "updatetime": False,
@@ -681,25 +681,28 @@ def c_fetch(a):
     return {"path": path}
 
 
+_FMT = {"low": "139/worstaudio[ext=m4a]/worstaudio/worst", "normal": "140/bestaudio[ext=m4a]/bestaudio/best", "high": "251/bestaudio[ext=webm]/bestaudio/best"}
 _ucache = {}            # id -> (enlace directo, cabeceras, ext, hora): resolver una canción cuesta varios segundos, se guarda ~4 h
 _ulocks = {}
 _ulock_g = threading.Lock()
 UTTL = 4 * 3600
 
 
-def _resolve(vid, url):
+def _resolve(vid, url, q="normal"):
     """Enlace directo del audio de una canción (con caché y sin repetir el trabajo si ya se está resolviendo)."""
     import yt_dlp
-    hit = _ucache.get(vid)
+    q = q if q in _FMT else "normal"
+    ck = vid + ":" + q
+    hit = _ucache.get(ck)
     if hit and time.time() - hit[3] < UTTL:
         return hit
     with _ulock_g:
-        lk = _ulocks.setdefault(vid, threading.Lock())
+        lk = _ulocks.setdefault(ck, threading.Lock())
     with lk:
-        hit = _ucache.get(vid)
+        hit = _ucache.get(ck)
         if hit and time.time() - hit[3] < UTTL:
             return hit
-        o, tmp = _ydl_opts({"noplaylist": True, "format": "140/bestaudio[ext=m4a]/bestaudio/best"})
+        o, tmp = _ydl_opts({"noplaylist": True, "format": _FMT[q]})
         try:
             with yt_dlp.YoutubeDL(o) as y:
                 info = y.extract_info(url, download=False)
@@ -719,7 +722,7 @@ def _resolve(vid, url):
             raise UserError("No se encontró el audio de esta canción.")
         hdrs = dict(f.get("http_headers") or info.get("http_headers") or {})
         res = (direct, hdrs, f.get("ext") or "m4a", time.time())
-        _ucache[vid] = res
+        _ucache[ck] = res
         if len(_ucache) > 300:
             for k in sorted(_ucache, key=lambda k: _ucache[k][3])[:100]:
                 _ucache.pop(k, None)
@@ -729,7 +732,7 @@ def _resolve(vid, url):
 def c_apre(a):
     """Resuelve por adelantado (sin descargar) para que la canción suene al instante cuando se elija."""
     vid = a["id"]
-    _resolve(vid, f"https://music.youtube.com/watch?v={vid}")
+    _resolve(vid, f"https://music.youtube.com/watch?v={vid}", a.get("q") or "normal")
     return {}
 
 
@@ -737,7 +740,7 @@ def c_aplay(a):
     """Arranque rápido de una canción: devuelve el enlace directo (a través del proxy local) y deja una descarga
     en segundo plano que llena la caché para la próxima vez. args: id, out (plantilla)."""
     vid, out = a["id"], a["out"]
-    direct, hdrs, ext, _t = _resolve(vid, f"https://music.youtube.com/watch?v={vid}")
+    direct, hdrs, ext, _t = _resolve(vid, f"https://music.youtube.com/watch?v={vid}", a.get("q") or "normal")
     dest = out.replace("%(ext)s", ext)
     if not _proxy_port:
         _start_proxy()

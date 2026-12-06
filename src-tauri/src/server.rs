@@ -198,6 +198,20 @@ fn handle(app: &Arc<App>, mut req: Request) {
             let size: u64 = std::fs::read_dir(music::cache_dir()).map(|rd| rd.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0);
             send_json(req, 200, json!({"size": size}));
         }
+        (Method::Get, "/api/music/cached") => {
+            // Canciones guardadas (para el modo sin conexión): nombres sin la marca de calidad
+            let mut ids: Vec<String> = Vec::new();
+            if let Ok(rd) = std::fs::read_dir(music::cache_dir()) {
+                for e in rd.flatten() {
+                    let p = e.path();
+                    if p.extension().map(|x| matches!(x.to_string_lossy().as_ref(), "part" | "ytdl" | "tmp")).unwrap_or(true) { continue; }
+                    let st = p.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                    let id = st.strip_suffix("-lo").or_else(|| st.strip_suffix("-hi")).unwrap_or(&st).to_string();
+                    if id.len() == 11 { ids.push(id); }
+                }
+            }
+            send_json(req, 200, json!({"ids": ids}));
+        }
         (Method::Post, "/api/music/cache_clear") => {
             if let Ok(rd) = std::fs::read_dir(music::cache_dir()) {
                 for e in rd.flatten() {
@@ -406,7 +420,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
                 Err(e) => send_json(req, 400, json!({"error": e})),
             }
         }
-        (Method::Post, "/api/music/quick") => match app.music.quick(b["id"].as_str().unwrap_or("")) {
+        (Method::Post, "/api/music/quick") => match app.music.quick(b["id"].as_str().unwrap_or(""), b["q"].as_str().unwrap_or("normal")) {
             Ok(v) => send_json(req, 200, v),
             Err(e) => send_json(req, 400, json!({"error": e})),
         },
@@ -415,7 +429,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
                 return send_json(req, 400, json!({"error": no_ytdlp()}));
             };
             let cfg = app.cfg.lock().unwrap().clone();
-            match app.music.prepare(&tool, &cfg, b["id"].as_str().unwrap_or("")) {
+            match app.music.prepare(&tool, &cfg, b["id"].as_str().unwrap_or(""), b["q"].as_str().unwrap_or("normal")) {
                 Ok(p) => send_json(req, 200, json!({"path": p})),
                 Err(e) => send_json(req, 400, json!({"error": e})),
             }
