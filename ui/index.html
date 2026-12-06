@@ -2261,7 +2261,7 @@ const t0 = performance.now();
 let splashGone = false;
 function hideSplash() {
   if (splashGone) return; splashGone = true;
-  const wait = Math.max(0, 900 - (performance.now() - t0)); // que alcance a verse
+  const wait = Math.max(0, (document.documentElement.classList.contains("mobile") ? 250 : 900) - (performance.now() - t0)); // que alcance a verse
   setTimeout(() => $("#splash").classList.add("out"), wait);
 }
 setTimeout(() => { $("#spMsg").textContent = "Preparando herramientas…"; }, 1200);
@@ -3826,7 +3826,7 @@ if (html.classList.contains("mobile")) {
   new MutationObserver(sync).observe(ab, { childList: true, characterData: true, subtree: true, attributes: true }); sync();
   const act = () => top.classList.toggle("on", document.querySelector('.nav[data-view="download"]').classList.contains("active"));
   new MutationObserver(act).observe($(".side"), { subtree: true, attributes: true, attributeFilter: ["class"] });
-  document.querySelector('.nav[data-view="music"]')?.click(); // en el celular se empieza en Música
+  document.querySelector(`.nav[data-view="${LS.get("lastView", "music")}"]`)?.click() || document.querySelector('.nav[data-view="music"]')?.click(); // se vuelve a donde estabas
 })();
 
 /* Móvil: el logo de ONX lleva al menú principal (Música · Inicio) */
@@ -3918,6 +3918,38 @@ if (html.classList.contains("mobile")) {
     else if (a.startsWith("seek:")) P.audio.currentTime = +a.slice(5) || 0;
     setTimeout(push, 150);
   };
+})();
+
+/* Móvil: conservar la sesión (pantalla, canción, cola y posición) para retomar donde lo dejaste */
+(() => {
+  if (!document.documentElement.classList.contains("mobile")) return;
+  const save = () => {
+    try {
+      if (aView && aView !== "yt" && aView !== "watch" && aView !== "download") LS.set("lastView", aView);
+      if (P.cur) LS.set("session", { q: P.queue.slice(Math.max(0, P.idx - 2), P.idx + 40).map(t => ({ ...t })), cur: P.cur, t: P.audio.currentTime || 0, idx: Math.min(P.idx, 2) });
+    } catch {}
+  };
+  setInterval(save, 4000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+  window.addEventListener("pagehide", save);
+  const ss = LS.get("session", null);
+  if (ss && ss.cur && !P.cur) {
+    P.queue = ss.q && ss.q.length ? ss.q : [ss.cur]; P.idx = Math.min(ss.idx || 0, P.queue.length - 1); P.cur = P.queue[P.idx] || ss.cur;
+    P.resume = ss.t || 0; P.restored = true;
+    document.body.classList.add("has-track"); npChanged();
+  }
+  // Al dar play a una canción restaurada (sin audio cargado todavía): cargarla y seguir desde donde iba
+  const tp = togglePlay;
+  window.togglePlay = togglePlay = function () {
+    if (P.restored && P.cur) {
+      P.restored = false; const at = P.resume || 0;
+      P.audio.addEventListener("loadedmetadata", () => { if (at > 2 && at < (P.audio.duration || 1e9) - 3) P.audio.currentTime = at; }, { once: true });
+      playAt(P.idx); return;
+    }
+    return tp();
+  };
+  $("#pPlay").onclick = togglePlay;
+  P.audio.addEventListener("loadstart", () => { P.restored = false; });
 })();
 
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
