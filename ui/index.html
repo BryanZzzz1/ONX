@@ -4487,6 +4487,22 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     } catch (e) { lastErr = e.message === "tabla" ? "La nube no está lista (falta crear la tabla)." : "No se pudo sincronizar. Se reintentará solo."; }
     syncing = false; paint();
   }
+  /* Después de entrar a la cuenta ONX: si YouTube no está conectado, se ofrece conectarlo con un toque */
+  async function offerYT() {
+    try {
+      if (sessionStorage.getItem("ytOffered")) return;
+      const st = await mapi("status").catch(() => null); if (!st || st.auth) return;
+      sessionStorage.setItem("ytOffered", "1");
+      document.getElementById("updSheet")?.remove();
+      const d = document.createElement("div"); d.id = "updSheet";
+      d.innerHTML = `<div class="us-card"><div class="us-ic">${icon("i-key", 26)}</div><h3>Conecta tu YouTube</h3>
+        <p>Para tus me gusta, recomendaciones y playlists de YouTube Music. Se abre el inicio de sesión de Google y, si es la misma cuenta, solo confirmas.</p>
+        <div class="us-row"><button class="btn btn-g" id="ytLater">Después</button><button class="btn" id="ytGo">Conectar</button></div></div>`;
+      document.body.appendChild(d);
+      $("#ytLater").onclick = () => d.remove();
+      $("#ytGo").onclick = () => { d.remove(); openLogin({ autostart: true, reason: "Conecta tu YouTube para ver tu música y tus recomendaciones." }); };
+    } catch {}
+  }
   const dirty = () => Object.keys(collect).some(k => hash(collect[k]()) !== (meta[k] || {}).hash);
 
   /* ---- pantalla ---- */
@@ -4510,7 +4526,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
       <a class="acc-forgot" id="accForgot">Olvidé mi contraseña</a></div>`;
     const msg = (t, good) => { const m = $("#accMsg"); m.textContent = t; m.classList.toggle("good", !!good); };
     const creds = () => { const e = $("#accMail").value.trim(), p = $("#accPass").value; if (!e || !p) { msg("Escribe tu correo y tu contraseña."); return null; } return { email: e, password: p }; };
-    const done = async j => { save(fromTokens(j)); paint(); toast("Sesión iniciada"); sync(true); };
+    const done = async j => { save(fromTokens(j)); paint(); toast("Sesión iniciada"); sync(true); setTimeout(offerYT, 1500); };
     $("#accIn").onclick = async () => {
       const c = creds(); if (!c) return; msg("Entrando…");
       try { const r = await rest("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify(c) }); const j = await r.json(); if (!r.ok) return msg(errTxt(j)); done(j); } catch { msg(errTxt()); }
@@ -4534,7 +4550,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     const at = p.get("access_token"); if (!at) { toast(p.get("error_description") ? "Google: " + p.get("error_description") : "No se pudo entrar con Google", true); return; }
     save({ access: at, refresh: p.get("refresh_token"), exp: Date.now() + (+p.get("expires_in") || 3600) * 1000 - 60000, email: "", uid: uidOf(at) || "" });
     rest("/auth/v1/user", {}, at).then(r => r.json()).then(u => { if (u.email) save({ ...sess, email: u.email }); paint(); }).catch(() => {});
-    toast("Sesión iniciada con Google"); paint(); sync(true);
+    toast("Sesión iniciada con Google"); paint(); sync(true); setTimeout(offerYT, 1500);
   };
   paint();
   if (ok()) {
