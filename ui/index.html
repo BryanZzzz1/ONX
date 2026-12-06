@@ -1169,6 +1169,11 @@ html.mobile .icon-btn:focus{outline:none}
 html.mobile .mcard:hover,html.mobile .qi:hover,html.mobile .trk:hover,html.mobile .tile:hover,html.mobile .mini:hover,html.mobile .nav:hover,html.mobile .card:hover{background:transparent}
 html.mobile .p-np .like:hover{background:transparent}
 html.mobile button:focus,html.mobile button:focus-visible{outline:none}
+/* Ajustes (móvil): paneles calmados, sin el desenfoque que dejaba ver cambiar los colores del fondo */
+html.mobile #v-settings .panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(26,20,38,.9)!important;animation:none!important}
+html.mobile #v-settings.active{animation:none}
+html.mobile #v-settings .panel>h4 svg{color:var(--acc2)}
+html.mobile #v-settings .swatches .sw-card{transition:none}
 </style>
 </head>
 <body>
@@ -1180,6 +1185,7 @@ html.mobile button:focus,html.mobile button:focus-visible{outline:none}
   <symbol id="i-lib" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="m10 9.5 4.5 2.5-4.5 2.5z"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></symbol>
   <symbol id="i-playo" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M8 5.5v13l11-6.5z"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
   <symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="m20 20-4.8-4.8"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
@@ -1289,7 +1295,7 @@ html.mobile button:focus,html.mobile button:focus-visible{outline:none}
       <button class="nav" data-view="library"><svg width="21" height="21"><use href="#i-lib"/></svg>Biblioteca</button>
       <button class="nav hide" data-view="watch" id="navWatch"><svg width="21" height="21"><use href="#i-playo"/></svg>Reproduciendo</button>
       <hr>
-      <button class="nav" data-view="settings"><svg width="21" height="21"><use href="#i-set"/></svg>Ajustes</button>
+      <button class="nav" data-view="settings"><svg width="21" height="21"><use href="#i-gear"/></svg>Ajustes</button>
     </nav>
     <main class="amain" id="amain">
       <section class="view active" id="v-download">
@@ -2010,13 +2016,14 @@ function moveNav() {
   ind.style.top = a.offsetTop + "px";
 }
 function showView(v) {
+  if (v === aView && html.classList.contains("mobile")) { $("#amain").scrollTo({ top: 0, behavior: "smooth" }); return; } // misma pestaña: no se recarga
   const dir = VIEW_ORDER.indexOf(v) - VIEW_ORDER.indexOf(aView);
   aView = v;
   const sec = $("#v-" + v); sec.classList.remove("from-r", "from-l"); if (dir) sec.classList.add(dir > 0 ? "from-r" : "from-l");
   document.querySelectorAll(".nav").forEach(n => n.classList.toggle("active", n.dataset.view === v));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "v-" + v));
   if (v !== "watch") { const vid = $("#aPlayerBox video"); if (vid) vid.pause(); }
-  if (v === "library") loadLibrary();
+  if (v === "library" && (!lib.length || Date.now() - (window._libT || 0) > 20000)) { window._libT = Date.now(); loadLibrary(); }
   if (v === "settings") { cacheSize(); renderAppearance(); }
   if (v === "videos" && !$("#vRoot").children.length) openVideosPage({ page: "home" });
   if (typeof yv !== "undefined") vMini(v !== "yt" && !!VP.cur && VP.want);
