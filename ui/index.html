@@ -925,6 +925,21 @@ html.mobile .tsheet{display:block;position:fixed;inset:0;z-index:95}
 .tsheet-it{display:flex;align-items:center;gap:16px;width:100%;height:54px;padding:0 10px;border-radius:14px;font-weight:600;font-size:15.5px;text-align:left}
 .tsheet-it:active{background:var(--glass2)}
 .tsheet-it svg{color:var(--acc2)}
+.dl-top{display:none}
+html.mobile .dl-top{display:grid;place-items:center;position:relative;width:46px;height:46px;border-radius:14px;background:var(--glass2);border:1px solid var(--stroke);color:#fff;grid-area:dl}
+html.mobile .dl-top.on{background:rgba(var(--accRGB),.2);border-color:var(--acc1)}
+html.mobile .dl-top .dl-badge{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:10px;background:var(--accent);font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
+html.mobile .dl-top.busy svg{animation:dlbounce 1s ease-in-out infinite}
+@keyframes dlbounce{50%{transform:translateY(3px)}}
+html.mobile .titlebar{grid-template-columns:1fr auto auto;grid-template-areas:"brand dl sess" "search search search"}
+html.mobile .side .nav[data-view=download]{display:none}
+html.mobile .side{padding:8px}
+html.mobile .side .nav{min-height:58px;font-size:11.5px;gap:4px}
+html.mobile .side .nav svg{width:25px;height:25px}
+html.mobile .pbar{bottom:calc(94px + env(safe-area-inset-bottom))}
+html.mobile .amain{padding-bottom:calc(122px + env(safe-area-inset-bottom))}
+html.mobile body.has-track .amain{padding-bottom:calc(198px + env(safe-area-inset-bottom))}
+html.mobile .toasts{bottom:calc(178px + env(safe-area-inset-bottom))!important}
 </style>
 </head>
 <body>
@@ -1005,6 +1020,7 @@ html.mobile .tsheet{display:block;position:fixed;inset:0;z-index:95}
       <button class="s-go" data-tip="Analizar link"><svg width="19" height="19"><use href="#i-search"/></svg></button>
     </form>
     <div class="grow" data-drag></div>
+    <button class="dl-top" id="dlTop" aria-label="Descargas"><svg width="22" height="22"><use href="#i-dl"/></svg><span class="dl-badge hide" id="dlTopBadge">0</span></button>
     <button class="session-chip adv-only" id="sessionChip" data-tip="Sin sesión"><div class="av"><svg width="15" height="15"><use href="#i-key"/></svg></div></button>
     <button class="tb-btn glass" id="helpBtn" data-tip="Ayuda y preguntas frecuentes"><svg width="18" height="18"><use href="#i-help"/></svg></button>
     <button class="tb-btn glass" id="modeBtn" data-tip="Cambiar a modo avanzado"><svg width="18" height="18"><use href="#i-sliders" id="modeIc"/></svg></button>
@@ -3596,6 +3612,18 @@ if (html.classList.contains("mobile")) {
     if (Math.abs(dx) > 70) $(dx < 0 ? "#pNext" : "#pPrev").click();
   }, { passive: true });
 }
+
+/* Móvil: el icono de descargas del encabezado abre la vista de descargas y muestra cuántas hay en curso */
+(() => {
+  if (!document.documentElement.classList.contains("mobile")) return;
+  const top = $("#dlTop"), tb = $("#dlTopBadge"), ab = $("#aBadge");
+  top.onclick = () => document.querySelector('.nav[data-view="download"]').click();
+  const sync = () => { const n = parseInt(ab.textContent) || 0, hid = ab.classList.contains("hide") || !n; tb.textContent = n; tb.classList.toggle("hide", hid); top.classList.toggle("busy", !hid); };
+  new MutationObserver(sync).observe(ab, { childList: true, characterData: true, subtree: true, attributes: true }); sync();
+  const act = () => top.classList.toggle("on", document.querySelector('.nav[data-view="download"]').classList.contains("active"));
+  new MutationObserver(act).observe($(".side"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+  document.querySelector('.nav[data-view="music"]')?.click(); // en el celular se empieza en Música
+})();
 </script>
 </body>
 </html>

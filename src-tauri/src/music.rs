@@ -126,20 +126,11 @@ impl Music {
         let addr: SocketAddr = ([127, 0, 0, 1], port).into();
         let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(5)).map_err(|_| "El motor de música no responde. Reinicia la app.".to_string())?;
         let _ = s.set_read_timeout(Some(Duration::from_secs(secs)));
-        let req = format!("POST /cmd HTTP/1.1
-Host: 127.0.0.1
-X-ONX-Token: {token}
-Content-Type: application/json
-Content-Length: {}
-Connection: close
-
-", body.len());
+        let req = format!("POST /cmd HTTP/1.1\r\nHost: 127.0.0.1\r\nX-ONX-Token: {token}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
         s.write_all(req.as_bytes()).and_then(|_| s.write_all(body.as_bytes())).map_err(|e| e.to_string())?;
         let mut buf = Vec::new();
         s.read_to_end(&mut buf).map_err(|_| "YouTube Music tardó demasiado en responder.".to_string())?;
-        let at = buf.windows(4).position(|w| w == b"
-
-").ok_or_else(|| format!("Respuesta inválida del motor (sin cabecera, {} bytes)", buf.len()))?;
+        let at = buf.windows(4).position(|w| w == b"\r\n\r\n").ok_or_else(|| format!("Respuesta inválida del motor (sin cabecera, {} bytes)", buf.len()))?;
         let v: Value = serde_json::from_slice(&buf[at + 4..]).map_err(|_| format!("Respuesta inválida del motor: {}", String::from_utf8_lossy(&buf[..buf.len().min(200)])))?;
         if v["ok"] == true { Ok(v["data"].clone()) } else { Err(v["error"].as_str().unwrap_or("Error desconocido").to_string()) }
     }
