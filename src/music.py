@@ -1,0 +1,1464 @@
+"""
+ONX · motor de YouTube Music (proceso auxiliar).
+
+Habla por stdin/stdout en líneas JSON:
+    entrada:  {"id": 1, "cmd": "search", "args": {"q": "..."}}
+    salida:   {"id": 1, "ok": true, "data": {...}}   |   {"id": 1, "ok": false, "error": "..."}
+
+Usa ytmusicapi. Si existe el archivo de cookies de ONX (variable ONX_COOKIES), se autentica
+con la sesión del usuario (biblioteca, Me gusta, playlists propias, calificar canciones).
+"""
+import json
+import os
+import re
+import sys
+import threading
+import time
+import traceback
+
+FAKE = os.environ.get("ONX_MUSIC_FAKE") == "1"
+COOKIES = os.environ.get("ONX_COOKIES", "")
+
+if not FAKE:
+    from ytmusicapi import YTMusic
+
+_out_lock = threading.Lock()
+
+
+def send(obj):
+    line = json.dumps(obj, ensure_ascii=False)
+    with _out_lock:
+        sys.stdout.write(line + "\n")
+        sys.stdout.flush()
+
+
+# ----------------------------------------------------------------- autenticación
+def cookie_header(path):
+    """Arma el header Cookie para music.youtube.com desde un cookies.txt (formato Netscape)."""
+    jar, gjar = {}, {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if not line.strip() or line.startswith("#"):
+                    continue
+                p = line.rstrip("\n").split("\t")
+                if len(p) < 7:
+                    continue
+                domain, name, value = p[0], p[5], p[6]
+                if domain.lstrip(".").endswith("youtube.com"):
+                    # Preferimos las de .youtube.com sobre subdominios
+                    if name not in jar or domain == ".youtube.com":
+                        jar[name] = value
+                elif domain.lstrip(".") == "google.com" and name in ("SAPISID", "__Secure-3PAPISID", "__Secure-1PAPISID"):
+                    gjar[name] = value
+    except OSError:
+        return ""
+    # Si YouTube aún no copió SAPISID, sirve el de Google (es el mismo valor para la cuenta)
+    for k, v in gjar.items():
+        jar.setdefault(k, v)
+    return "; ".join(f"{k}={v}" for k, v in jar.items())
+
+
+_yt = None
+_yt_auth = False
+_yt_mtime = None
+_yt_retry = 0.0
+
+
+def yt():
+    """Instancia de YTMusic; se recrea si cambió el archivo de cookies (nuevo login)."""
+    global _yt, _yt_auth, _yt_mtime
+    mtime = os.path.getmtime(COOKIES) if COOKIES and os.path.isfile(COOKIES) else None
+    global _yt_retry
+    if _yt is not None and mtime == _yt_mtime and (_yt_auth or mtime is None or time.time() < _yt_retry):
+        return _yt
+    _yt_retry = time.time() + 20
+    _yt_mtime = mtime
+    _yt_auth = False
+    if mtime is not None:
+        cookie = cookie_header(COOKIES)
+        if "__Secure-3PAPISID" in cookie or "SAPISID" in cookie:
+            headers = {
+                "cookie": cookie,
+                "authorization": "SAPISIDHASH 0_0",  # ytmusicapi lo recalcula en cada petición
+                "x-goog-authuser": "0",
+                "origin": "https://music.youtube.com",
+                "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            }
+            global _yt_auth_err
+            ck = dict(kv.split("=", 1) for kv in cookie.split("; ") if "=" in kv)
+            try:
+                y = None
+                for au in ("0", "1", "2"):  # la cuenta puede no ser la primera del navegador
+                    headers["x-goog-authuser"] = au
+                    y = _make_ytm(dict(headers), ck)
+                    if _signed_in(y):
+                        _yt, _yt_auth, _yt_auth_err = y, True, ""
+                        return _yt
+                _yt_auth_err = ("YouTube Music no reconoce tu sesión. Vuelve a iniciar sesión con el botón de la llave "
+                                "(arriba a la derecha); si sigue igual, entra una vez a music.youtube.com con esa cuenta.")
+            except Exception as e:  # noqa: BLE001
+                text = str(e)
+                if any(k in text for k in ("HTTPSConnectionPool", "Max retries", "ProxyError", "NameResolution", "timed out")):
+                    # Falla de red: no recordar este estado, así se reintenta en la próxima petición.
+                    _yt, _yt_mtime = None, None
+                    raise
+                # Cookies inválidas: seguimos sin sesión.
+    _yt = YTMusic(language="en", location="CL")
+    return _yt
+
+
+_yt_auth_err = ""
+
+
+def need_auth():
+    yt()
+    if not _yt_auth:
+        raise UserError(_yt_auth_err or "Necesitas iniciar sesión (botón de la llave, arriba) para ver tu biblioteca de YouTube Music.")
+
+
+def _sid_authorization(ck, origin):
+    """Firma de sesión como la que manda hoy la web de YouTube (igual que yt-dlp):
+    SAPISIDHASH + SAPISID1PHASH + SAPISID3PHASH. Solo con la primera, YouTube Music a veces responde «Sign in»."""
+    import hashlib
+    ts = str(int(time.time()))
+    out = []
+    for scheme, sid in (("SAPISIDHASH", ck.get("SAPISID") or ck.get("__Secure-3PAPISID")),
+                        ("SAPISID1PHASH", ck.get("__Secure-1PAPISID")),
+                        ("SAPISID3PHASH", ck.get("__Secure-3PAPISID"))):
+        if sid:
+            out.append(f"{scheme} {ts}_{hashlib.sha1(f'{ts} {sid} {origin}'.encode()).hexdigest()}")
+    return " ".join(out)
+
+
+def _make_ytm(headers, ck):
+    class _YTM(YTMusic):
+        @property
+        def headers(self):
+            h = super().headers
+            h["authorization"] = _sid_authorization(ck, "https://music.youtube.com")
+            h["x-youtube-bootstrap-logged-in"] = "true"
+            h["x-origin"] = "https://music.youtube.com"
+            return h
+    return _YTM(auth=headers, language="en", location="CL")
+
+
+def _signed_in(y):
+    """¿YouTube Music reconoce de verdad la sesión? (petición liviana)"""
+    try:
+        info = y.get_account_info()
+        return bool(info and (info.get("accountName") or info.get("channelHandle")))
+    except Exception as e:  # noqa: BLE001
+        t = str(e)
+        if any(k in t for k in ("HTTPSConnectionPool", "Max retries", "ProxyError", "NameResolution", "timed out")):
+            raise
+        return False
+
+
+class UserError(Exception):
+    pass
+
+
+# ----------------------------------------------------------------- normalización
+def thumb(obj, big=True):
+    if not isinstance(obj, dict):
+        return ""
+    th = obj.get("thumbnails")
+    if not th:
+        t = obj.get("thumbnail")
+        th = t.get("thumbnails") if isinstance(t, dict) else t if isinstance(t, list) else None
+    if not th:
+        return ""
+    url = (th[-1] if big else th[0]).get("url", "")
+    # Las portadas de YT Music aceptan tamaño en la URL: pedimos una más grande y nítida
+    if big and "googleusercontent.com" in url and "=w" in url:
+        url = url.split("=w")[0] + "=w544-h544-l90-rj"
+    return url
+
+
+def secs(t):
+    if t.get("duration_seconds"):
+        return int(t["duration_seconds"])
+    d = t.get("duration") or t.get("length") or ""
+    try:
+        parts = [int(x) for x in str(d).split(":")]
+    except ValueError:
+        return 0
+    s = 0
+    for p in parts:
+        s = s * 60 + p
+    return s
+
+
+def artists_of(t):
+    arts = t.get("artists") or []
+    if isinstance(arts, dict):
+        arts = [arts]
+    names = [a.get("name", "") for a in arts if a.get("name")]
+    aid = next((a.get("id") for a in arts if a.get("id")), None)
+    return ", ".join(names), aid
+
+
+ATV = "MUSIC_VIDEO_TYPE_ATV"
+
+
+def track(t, album=None, album_thumb=""):
+    if not t or not t.get("videoId"):
+        return None
+    # Si es un videoclip y existe la versión canción (audio del álbum), usamos la canción
+    cp = t.get("counterpart")
+    if cp and cp.get("videoId") and t.get("videoType") != ATV and cp.get("videoType") in (ATV, None):
+        t = {**t, **{k: v for k, v in cp.items() if v}, "videoType": ATV}
+    name, aid = artists_of(t)
+    alb = t.get("album") or {}
+    if isinstance(alb, str):
+        alb = {"name": alb}
+    return {
+        "id": t["videoId"],
+        "title": t.get("title", ""),
+        "artist": name,
+        "artistId": aid,
+        "album": (album or {}).get("title") or alb.get("name", ""),
+        "albumId": (album or {}).get("browseId") or alb.get("id"),
+        "duration": secs(t),
+        "thumb": thumb(t) or album_thumb,
+        "explicit": bool(t.get("isExplicit")),
+        "liked": t.get("likeStatus") == "LIKE",
+        "video": bool(t.get("videoType")) and t.get("videoType") != ATV,
+    }
+
+
+def tracks(lst, **kw):
+    return [x for x in (track(t, **kw) for t in (lst or [])) if x]
+
+
+TYPE_ES = {"Album": "Álbum", "Single": "Sencillo", "EP": "EP", "Playlist": "Playlist", "Song": "Canción", "Video": "Video", "Artist": "Artista"}
+
+
+def subs_es(s):
+    if not s:
+        return ""
+    s = str(s).replace(" subscribers", "").replace(" subscriber", "")
+    return f"{s} suscriptores"
+
+
+def card(it, kind):
+    """Álbum / artista / playlist en formato de tarjeta."""
+    if kind == "artist":
+        arts = it.get("artists") or []
+        first = arts[0] if arts and isinstance(arts[0], dict) else {}
+        aid = it.get("browseId") or it.get("channelId") or first.get("id")
+        name = it.get("artist") or it.get("title") or first.get("name") or ""
+        return {"kind": "artist", "id": aid, "title": name, "sub": subs_es(it.get("subscribers")) or "Artista", "thumb": thumb(it)}
+    if kind == "album":
+        name, _ = artists_of(it)
+        return {"kind": "album", "id": it.get("browseId"), "title": it.get("title", ""),
+                "sub": " · ".join(x for x in [TYPE_ES.get(it.get("type"), it.get("type")) or "Álbum", name, str(it.get("year") or "")] if x), "thumb": thumb(it)}
+    if kind == "playlist":
+        return {"kind": "playlist", "id": it.get("browseId") or it.get("playlistId"), "title": it.get("title", ""),
+                "sub": " · ".join(x for x in [it.get("author") if isinstance(it.get("author"), str) else (artists_of({"artists": it.get("author") or []})[0]),
+                                               str(it.get("itemCount") or it.get("count") or "")] if x), "thumb": thumb(it)}
+    return None
+
+
+# ----------------------------------------------------------------- comandos
+def c_status(a):
+    yt()
+    return {"auth": _yt_auth, "err": "" if _yt_auth else _yt_auth_err}
+
+
+def c_search(a):
+    q = (a.get("q") or "").strip()
+    if not q:
+        return {"top": None, "songs": [], "albums": [], "artists": [], "playlists": []}
+    y = yt()
+    flt = a.get("filter")
+    if flt in ("songs", "albums", "artists", "playlists"):
+        res = y.search(q, filter="community_playlists" if flt == "playlists" else flt, limit=40)
+        out = {"songs": [], "albums": [], "artists": [], "playlists": []}
+        if flt == "songs":
+            out["songs"] = tracks(res)
+        else:
+            out[flt] = [c for c in (card(r, flt[:-1]) for r in res) if c and c["id"]]
+        return out
+    mixed = y.search(q, limit=20)
+    songs = tracks(y.search(q, filter="songs", limit=20))
+    out = {"top": None, "songs": songs, "albums": [], "artists": [], "playlists": []}
+    for r in mixed:
+        rt = r.get("resultType")
+        cat = r.get("category")
+        c = None
+        if rt == "artist":
+            c = card(r, "artist")
+            out["artists"].append(c)
+        elif rt == "album":
+            c = card(r, "album")
+            out["albums"].append(c)
+        elif rt == "playlist":
+            c = card(r, "playlist")
+            out["playlists"].append(c)
+        elif rt in ("song", "video") and cat == "Top result":
+            c = track(r)
+            if c:
+                c["kind"] = "song"
+        if cat in ("Top result", "Resultado principal", "Mejor resultado") and out["top"] is None and c and c.get("id"):
+            out["top"] = c
+    # Si el resultado principal es un videoclip, preferimos la canción equivalente
+    top = out["top"]
+    if top and top.get("kind") == "song" and top.get("video") and songs:
+        norm = lambda x: re.sub(r"[\(\[].*?[\)\]]|official|video|oficial|audio|\W", "", (x or "").lower())
+        same = next((sg for sg in songs if norm(sg["title"]) == norm(top["title"])), None)
+        if same:
+            out["top"] = dict(same, kind="song")
+    if out["top"] is None and songs:
+        out["top"] = dict(songs[0], kind="song")
+    for k in ("albums", "artists", "playlists"):
+        out[k] = [c for c in out[k] if c and c.get("id")][:12]
+    return out
+
+
+def need_id(a):
+    if not a.get("id"):
+        raise UserError("No se encontró el identificador. Abre el elemento desde otra parte (por ejemplo, desde el nombre del artista en una canción).")
+
+
+def c_artist(a):
+    need_id(a)
+    y = yt()
+    r = y.get_artist(a["id"])
+    songs = tracks((r.get("songs") or {}).get("results"))
+    def cards(key, kind):
+        return [c for c in (card(x, kind) for x in ((r.get(key) or {}).get("results") or [])) if c and c["id"]]
+    return {
+        "name": r.get("name", ""), "thumb": thumb(r), "description": (r.get("description") or "")[:600],
+        "subscribers": subs_es(r.get("subscribers")).replace(" suscriptores", ""), "songs": songs,
+        "songsPlaylist": (r.get("songs") or {}).get("browseId"),
+        "radioId": r.get("radioId") or r.get("shuffleId"),
+        "albums": cards("albums", "album"), "singles": cards("singles", "album"),
+        "related": cards("related", "artist"),
+    }
+
+
+def c_album(a):
+    need_id(a)
+    y = yt()
+    r = y.get_album(a["id"])
+    al_thumb = thumb(r)
+    name, aid = artists_of(r)
+    tr = tracks(r.get("tracks"), album={"title": r.get("title"), "browseId": a["id"]}, album_thumb=al_thumb)
+    for t in tr:
+        t["thumb"] = t["thumb"] or al_thumb
+        if not t["artist"]:
+            t["artist"], t["artistId"] = name, aid
+    return {"kind": "album", "title": r.get("title", ""), "thumb": al_thumb, "artist": name, "artistId": aid,
+            "sub": " · ".join(x for x in [TYPE_ES.get(r.get("type"), r.get("type")) or "Álbum", name, str(r.get("year") or "")] if x),
+            "year": r.get("year"),
+            "playlistId": r.get("audioPlaylistId"), "tracks": tr}
+
+
+def c_playlist(a):
+    need_id(a)
+    y = yt()
+    pid = a["id"]
+    if pid.startswith("VL"):
+        pid = pid[2:]
+    r = y.get_playlist(pid, limit=a.get("limit", 300))
+    author = r.get("author")
+    if isinstance(author, dict):
+        author = author.get("name")
+    return {"kind": "playlist", "title": r.get("title", ""), "thumb": thumb(r), "artist": author or "",
+            "sub": " · ".join(x for x in ["Playlist", author or "", f"{r.get('trackCount') or len(r.get('tracks') or [])} canciones"] if x),
+            "playlistId": pid, "tracks": tracks(r.get("tracks"))}
+
+
+def c_liked(a):
+    need_auth()
+    try:
+        r = yt().get_liked_songs(limit=a.get("limit", 500))
+    except Exception as e:  # noqa: BLE001
+        if "twoColumnBrowseResultsRenderer" in str(e) or "Sign in" in str(e):
+            global _yt_auth
+            _yt_auth = False
+            raise UserError("YouTube Music no reconoce tu sesión. Vuelve a iniciar sesión con el botón de la llave.") from e
+        raise
+    return {"kind": "playlist", "title": "Me gusta", "thumb": "", "artist": "", "sub": "Tus canciones favoritas",
+            "playlistId": "LM", "tracks": tracks(r.get("tracks"))}
+
+
+def c_library(a):
+    need_auth()
+    pls = yt().get_library_playlists(limit=100)
+    return {"playlists": [c for c in (card(p, "playlist") for p in pls) if c and c["id"] and c["id"] not in ("LM", "VLLM")]}
+
+
+_songof = {}
+
+
+def c_songof(a):
+    """ID de la versión canción (YouTube Music) de un video; si no existe, el mismo ID."""
+    vid = a["id"]
+    if vid in _songof:
+        return {"id": _songof[vid]}
+    out = vid
+    try:
+        w = yt().get_watch_playlist(videoId=vid, limit=1)
+        t = (w.get("tracks") or [{}])[0]
+        if t.get("videoId") == vid and t.get("videoType") != ATV:
+            cp = t.get("counterpart") or {}
+            if cp.get("videoId"):
+                out = cp["videoId"]
+    except Exception as e:  # noqa: BLE001
+        log(f"songof {vid}: {e}")
+    _songof[vid] = out
+    return {"id": out}
+
+
+def c_radio(a):
+    y = yt()
+    r = y.get_watch_playlist(videoId=a["id"], radio=True, limit=a.get("limit", 30))
+    return {"tracks": tracks(r.get("tracks")), "lyrics": r.get("lyrics")}
+
+
+# ----------------------------------------------------------------- letras
+LRC_TAG = re.compile(r"\[(\d+):(\d+(?:[.:]\d+)?)\]")
+
+
+def parse_lrc(text):
+    """Convierte letras LRC ([mm:ss.xx] línea) en [{t, text}] ordenadas."""
+    out = []
+    for raw in (text or "").splitlines():
+        tags = LRC_TAG.findall(raw)
+        if not tags:
+            continue
+        line = LRC_TAG.sub("", raw).strip()
+        for m, sec in tags:
+            out.append({"t": int(m) * 60 + float(sec.replace(":", ".")), "text": line})
+    out.sort(key=lambda x: x["t"])
+    return out
+
+
+def clean_title(t):
+    t = re.sub(r"\s*[\(\[](feat\.?|ft\.?|con|with|prod\.?)[^\)\]]*[\)\]]", "", t or "", flags=re.I)
+    t = re.sub(r"\s*[\(\[](official|oficial|video|audio|lyrics?|letra|remaster(ed)?|hd|4k|album version|single version|radio edit|explicit|clean|visualizer)[^\)\]]*[\)\]]", "", t, flags=re.I)
+    return t.strip(" -")
+
+
+def lrclib(title, artist, album, duration):
+    """Letras de LRCLIB (base abierta de letras sincronizadas)."""
+    import requests
+    s = requests.Session()
+    s.headers["User-Agent"] = "ONX/2 (reproductor personal)"
+    name, art = clean_title(title), (artist or "").split(",")[0].split("&")[0].strip()
+    if not name or not art:
+        return None
+    try:
+        params = {"track_name": name, "artist_name": art}
+        if album:
+            params["album_name"] = album
+        if duration:
+            params["duration"] = int(duration)
+        exact = None
+        r = s.get("https://lrclib.net/api/get", params=params, timeout=8)
+        if r.status_code == 200:
+            exact = r.json()
+            if exact.get("syncedLyrics") or exact.get("instrumental"):
+                return exact
+        # La coincidencia exacta no trae tiempos: buscar otra versión que sí esté sincronizada
+        r = s.get("https://lrclib.net/api/search", params={"track_name": name, "artist_name": art}, timeout=8)
+        lst = r.json() if r.ok else []
+        if not lst:
+            r = s.get("https://lrclib.net/api/search", params={"q": f"{art} {name}"}, timeout=8)
+            lst = r.json() if r.ok else []
+        if not lst:
+            return exact
+        dur = float(duration or 0)
+        # Preferir sincronizadas y de duración parecida (misma versión de la canción)
+        lst.sort(key=lambda x: (not x.get("syncedLyrics"), (abs(float(x.get("duration") or 0) - dur) > 4) if dur else 0,
+                                abs(float(x.get("duration") or 0) - dur) if dur else 0))
+        return lst[0]
+    except Exception:
+        return None
+
+
+def yt_lyrics(vid):
+    y = yt()
+    w = y.get_watch_playlist(videoId=vid, limit=1)
+    browse = w.get("lyrics")
+    tr = (w.get("tracks") or [{}])[0]
+    ln_ = str(tr.get("length") or "")
+    ref_dur = None
+    if re.fullmatch(r"\d+(:\d+){1,2}", ln_):
+        ref_dur = 0
+        for part in ln_.split(":"):
+            ref_dur = ref_dur * 60 + int(part)
+    if not browse:
+        return None
+    try:
+        r = y.get_lyrics(browse, timestamps=True)
+    except Exception:
+        r = y.get_lyrics(browse)
+    if not r:
+        return None
+    lyr = r.get("lyrics") if isinstance(r, dict) else getattr(r, "lyrics", None)
+    src = (r.get("source") if isinstance(r, dict) else getattr(r, "source", "")) or ""
+    has_ts = r.get("hasTimestamps") if isinstance(r, dict) else getattr(r, "hasTimestamps", False)
+    if has_ts and isinstance(lyr, list):
+        lines = []
+        for ln in lyr:
+            text = ln.get("text") if isinstance(ln, dict) else getattr(ln, "text", "")
+            start = ln.get("start_time") if isinstance(ln, dict) else getattr(ln, "start_time", 0)
+            lines.append({"t": (start or 0) / 1000.0, "text": text or ""})
+        return {"lines": lines, "text": "", "synced": True, "source": src.replace("Source: ", ""), "dur": ref_dur}
+    return {"lines": [], "text": lyr or "", "synced": False, "source": src.replace("Source: ", "")}
+
+
+def _local_meta(a):
+    """Limpia título/artista de archivos descargados: «Artista - Canción (Official Audio)», «Canal - Topic»…"""
+    title, artist = a.get("title") or "", re.sub(r"\s*-\s*Topic$", "", a.get("artist") or "", flags=re.I).strip()
+    m = re.match(r"^(.+?)\s+[-–—]\s+(.+)$", title)
+    if m and (not artist or m.group(1).lower().startswith(artist.lower()[:6]) or artist.lower().startswith(m.group(1).lower()[:6])):
+        artist = artist or m.group(1)
+        title = m.group(2)
+    elif m and not artist:
+        artist, title = m.group(1), m.group(2)
+    return clean_title(title), artist
+
+
+def _find_song_id(title, artist, duration):
+    """Busca en YouTube Music la canción de un archivo local (para usar su letra con tiempos)."""
+    try:
+        res = yt().search(f"{artist} {title}", filter="songs", limit=5)
+    except Exception:  # noqa: BLE001
+        return None
+    norm = lambda x: re.sub(r"\W", "", clean_title(x or "").lower())
+    for r in res or []:
+        if not r.get("videoId"):
+            continue
+        ok_t = norm(r.get("title")) == norm(title) or norm(title) in norm(r.get("title"))
+        ok_d = not duration or not r.get("duration_seconds") or abs(r["duration_seconds"] - float(duration)) <= 6
+        if ok_t and ok_d:
+            return r["videoId"]
+    return None
+
+
+def c_lyrics(a):
+    """Orden: YT Music sincronizada → LRCLIB sincronizada → YT Music texto → LRCLIB texto."""
+    if a.get("local") or not a.get("id"):
+        t, ar = _local_meta(a)
+        a = dict(a, title=t, artist=ar, album=None if a.get("local") else a.get("album"))
+    yt_res = None
+    if a.get("id"):
+        try:
+            yt_res = yt_lyrics(a["id"])
+        except Exception:
+            yt_res = None
+    if yt_res and yt_res["synced"]:
+        return yt_res
+    lr = lrclib(a.get("title"), a.get("artist"), a.get("album"), a.get("duration"))
+    if not (lr and (lr.get("syncedLyrics") or lr.get("instrumental"))) and not a.get("id") and a.get("title") and a.get("artist"):
+        # Archivo local sin letra con tiempos en LRCLIB: probar con la canción de YouTube Music
+        sid = _find_song_id(a["title"], a["artist"], a.get("duration"))
+        log(f"letra local «{a['artist']} - {a['title']}»: canción YT Music {sid}")
+        if sid:
+            try:
+                yt_res = yt_lyrics(sid)
+            except Exception:  # noqa: BLE001
+                yt_res = None
+            if yt_res and yt_res["synced"]:
+                return yt_res
+    if lr and lr.get("instrumental"):
+        return {"lines": [], "text": "", "synced": False, "instrumental": True, "source": "LRCLIB"}
+    if lr and lr.get("syncedLyrics"):
+        return {"lines": parse_lrc(lr["syncedLyrics"]), "text": "", "synced": True, "source": "LRCLIB", "dur": lr.get("duration")}
+    if yt_res and yt_res["text"]:
+        return yt_res
+    if lr and lr.get("plainLyrics"):
+        return {"lines": [], "text": lr["plainLyrics"], "synced": False, "source": "LRCLIB"}
+    return {"lines": [], "text": "", "synced": False, "source": ""}
+
+
+def c_rate(a):
+    need_auth()
+    from ytmusicapi.models.content.enums import LikeStatus
+    yt().rate_song(a["id"], LikeStatus.LIKE if a.get("like") else LikeStatus.INDIFFERENT)
+    return {"liked": bool(a.get("like"))}
+
+
+_ytdlp_ready = threading.Event()
+
+
+def _warm():
+    """Precarga yt-dlp en segundo plano para que la primera canción arranque rápido."""
+    try:
+        import yt_dlp  # noqa: F401
+    except Exception:
+        pass
+    _ytdlp_ready.set()
+
+
+def c_fetch(a):
+    """Baja el audio de una canción a la caché. args: url, out (plantilla con %(ext)s)."""
+    import shutil
+    import tempfile
+    import yt_dlp
+    url, out = a["url"], a["out"]
+    opts = {
+        "quiet": True, "no_warnings": True, "noprogress": True, "noplaylist": True,
+        "format": "140/bestaudio[ext=m4a]/bestaudio/best",
+        "outtmpl": out, "retries": 3, "fragment_retries": 3, "concurrent_fragment_downloads": 4,
+        "cachedir": os.path.join(os.path.dirname(COOKIES) if COOKIES else tempfile.gettempdir(), "ytdlp_cache"),
+        "updatetime": False,
+    }
+    tmp_cookies = None
+    if COOKIES and os.path.isfile(COOKIES):
+        # Copia propia por pedido: yt-dlp reescribe el archivo y puede haber varias descargas a la vez
+        fd, tmp_cookies = tempfile.mkstemp(prefix="onx_ck_", suffix=".txt")
+        os.close(fd)
+        shutil.copyfile(COOKIES, tmp_cookies)
+        opts["cookiefile"] = tmp_cookies
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=True)
+            path = info.get("requested_downloads", [{}])[0].get("filepath") or ydl.prepare_filename(info)
+    except Exception as e:  # noqa: BLE001
+        msg = str(e)
+        raise UserError(re.sub(r"\x1b\[[0-9;]*m", "", msg)) from e
+    finally:
+        if tmp_cookies:
+            try:
+                os.remove(tmp_cookies)
+            except OSError:
+                pass
+    return {"path": path}
+
+
+# ----------------------------------------------------------------- videos de YouTube
+import secrets
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+_streams = {}        # clave -> (url, headers): solo se sirven URLs registradas por el propio motor
+_proxy_port = 0
+_PROXY_KEY = secrets.token_hex(8)
+
+
+class _Proxy(BaseHTTPRequestHandler):
+    """Reenvía video/audio de YouTube (o un archivo de la caché) al reproductor de ONX.
+    Soporta Range y listas HLS (.m3u8), cuyas URLs internas se reescriben para pasar también por aquí."""
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def _send_err(self, code, msg=""):
+        body = msg.encode()
+        self.send_response(code)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _file(self, path, head):
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            return self._send_err(404)
+        start, end = 0, size - 1
+        rng = self.headers.get("Range")
+        m = re.match(r"bytes=(\d*)-(\d*)", rng or "")
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                start = int(m.group(1))
+                end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+            else:
+                start = max(0, size - int(m.group(2)))
+            if start >= size:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        else:
+            self.send_response(200)
+        ext = os.path.splitext(path)[1].lower()
+        self.send_header("Content-Type", {".mp4": "video/mp4", ".m4a": "audio/mp4", ".webm": "video/webm"}.get(ext, "application/octet-stream"))
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        if head:
+            return
+        try:
+            with open(path, "rb") as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(256 * 1024, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
+    def _forward(self, head=False):
+        parts = self.path.split("/")
+        if len(parts) < 4 or parts[1] != _PROXY_KEY or parts[2] not in _streams:
+            return self._send_err(404)
+        url, headers = _streams[parts[2]]
+        if url.startswith("file:"):
+            return self._file(url[5:], head)
+        h = dict(headers or {})
+        h.pop("Accept-Encoding", None)
+        if ("googlevideo.com" in url or os.environ.get("ONX_TEST_CHUNK")) and "clen=" in url and "/hls_" not in url and "manifest" not in url:
+            return self._chunked(parts[2], url, h, head)
+        if self.headers.get("Range"):
+            h["Range"] = self.headers["Range"]
+        try:
+            r = _http_get(url, h)
+        except Exception as e:  # noqa: BLE001
+            _stat[parts[2]] = f"red: {e}"
+            log(f"proxy {parts[2]} error de red: {e}")
+            return self._send_err(502, str(e))
+        if r.status_code >= 400:
+            log(f"proxy {parts[2]} -> {r.status_code} {url[:80]}")
+        _stat[parts[2]] = r.status_code
+        ctype = r.headers.get("Content-Type", "")
+        is_m3u8 = "mpegurl" in ctype.lower() or url.split("?")[0].endswith(".m3u8") or "/hls_playlist/" in url or "/hls_variant/" in url
+        if is_m3u8 and r.status_code < 400:
+            text = r.text
+            r.close()
+            body = _rewrite_m3u8(text, r.url or url, headers).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/vnd.apple.mpegurl")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            if not head:
+                self.wfile.write(body)
+            return
+        self.send_response(r.status_code)
+        for k in ("Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"):
+            if r.headers.get(k):
+                self.send_header(k, r.headers[k])
+        if not r.headers.get("Content-Length"):
+            self.send_header("Connection", "close")
+            self.close_connection = True
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        if head:
+            r.close()
+            return
+        try:
+            for chunk in r.iter_content(256 * 1024):
+                self.wfile.write(chunk)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+        finally:
+            r.close()
+
+    def _chunked(self, key, url, h, head):
+        """YouTube corta (o frena) las peticiones largas sin `&range=`. Igual que yt-dlp, se pide por tramos
+        y se le entrega al reproductor un flujo continuo con Range normal: arranca rápido y se puede adelantar."""
+        from urllib.parse import parse_qs, urlparse, unquote
+        q = parse_qs(urlparse(url).query)
+        size = int(q["clen"][0])
+        mime = unquote(q.get("mime", ["video/mp4"])[0])
+        start, end = 0, size - 1
+        m = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        partial = bool(m and (m.group(1) or m.group(2)))
+        if partial:
+            if m.group(1):
+                start = int(m.group(1))
+                if m.group(2):
+                    end = min(int(m.group(2)), size - 1)
+            else:
+                start = max(0, size - int(m.group(2)))
+        if start >= size:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            return
+
+        def get(a, b):
+            sep = "&" if "?" in url else "?"
+            t0 = time.time()
+            r = _http_get(f"{url}{sep}range={a}-{b}", h)
+            if r.status_code >= 400 or a == start:
+                log(f"stream {key} {a}-{b} -> {r.status_code} en {time.time() - t0:.2f}s")
+            return r
+        first = min(end, start + 1024 * 1024 - 1)  # primer tramo chico: la imagen aparece al instante
+        r = None
+        if not head:
+            try:
+                r = get(start, first)
+            except Exception as e:  # noqa: BLE001
+                _stat[key] = f"red: {e}"
+                log(f"stream {key} error de red: {e}")
+                return self._send_err(502, str(e))
+            _stat[key] = r.status_code
+            if r.status_code >= 400:
+                r.close()
+                return self._send_err(r.status_code, "YouTube rechazó el stream")
+        self.send_response(206 if partial else 200)
+        if partial:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Type", mime)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        if head:
+            return
+        pos, chunk = start, 10 * 1024 * 1024
+        try:
+            while True:
+                for data in r.iter_content(256 * 1024):
+                    self.wfile.write(data)
+                    pos += len(data)
+                r.close()
+                if pos > end:
+                    break
+                for attempt in range(3):
+                    try:
+                        r = get(pos, min(end, pos + chunk - 1))
+                        if r.status_code < 400:
+                            break
+                        r.close()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    time.sleep(0.5 * (attempt + 1))
+                else:
+                    break
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+        finally:
+            if r is not None:
+                r.close()
+        self.close_connection = pos <= end
+
+    def do_GET(self):
+        self._forward()
+
+    def do_HEAD(self):
+        self._forward(head=True)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+
+_stat = {}  # clave -> último estado HTTP visto (diagnóstico)
+_net = None
+_net_lock = threading.Lock()
+
+
+class _Resp:
+    def __init__(self, status, headers, body, url):
+        self.status_code, self.headers, self._b, self.url = status, headers, body, url
+
+    def iter_content(self, n):
+        while True:
+            d = self._b.read(n)
+            if not d:
+                break
+            yield d
+
+    @property
+    def text(self):
+        return self._b.read().decode("utf-8", "replace")
+
+    def close(self):
+        try:
+            self._b.close()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _http_get(url, headers):
+    """GET con la misma red que usa yt-dlp para descargar (que funciona); si no se puede, con requests."""
+    global _net
+    try:
+        import yt_dlp
+        from yt_dlp.networking import Request
+        from yt_dlp.networking.exceptions import HTTPError
+        with _net_lock:
+            if _net is None:
+                _net = yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True})
+        try:
+            r = _net.urlopen(Request(url, headers=headers))
+            return _Resp(r.status, r.headers, r, r.url)
+        except HTTPError as e:
+            return _Resp(e.status, e.response.headers, e.response, url)
+    except ImportError:
+        import requests
+        r = requests.get(url, headers=headers, stream=True, timeout=20)
+        return _Resp(r.status_code, r.headers, r.raw, r.url)
+
+
+def _cookie_jar():
+    """Cookies de la sesión (algunos streams de YouTube las piden)."""
+    jar = {}
+    if COOKIES and os.path.isfile(COOKIES):
+        try:
+            with open(COOKIES, encoding="utf-8") as f:
+                for line in f:
+                    p = line.rstrip("\n").split("\t")
+                    if len(p) >= 7 and not line.startswith("#") and p[0].lstrip(".").endswith("youtube.com"):
+                        jar[p[5]] = p[6]
+        except OSError:
+            pass
+    return jar
+
+
+def _rewrite_m3u8(text, base, headers):
+    from urllib.parse import urljoin
+
+    def reg(u):
+        return _register(urljoin(base, u), headers)
+    out = []
+    for line in text.splitlines():
+        t = line.strip()
+        if t and not t.startswith("#"):
+            out.append(reg(t))
+        elif 'URI="' in t:
+            out.append(re.sub(r'URI="([^"]+)"', lambda m: f'URI="{reg(m.group(1))}"', line))
+        else:
+            out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def _start_proxy():
+    global _proxy_port
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _Proxy)
+    srv.daemon_threads = True
+    _proxy_port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+
+def _register(url, headers):
+    k = secrets.token_hex(6)
+    _streams[k] = (url, headers)
+    if len(_streams) > 6000:  # no acumular sin fin (las listas HLS registran muchos segmentos)
+        for old in list(_streams)[:3000]:
+            _streams.pop(old, None)
+    return f"http://127.0.0.1:{_proxy_port}/{_PROXY_KEY}/{k}/s"
+
+
+def _ydl_opts(extra=None):
+    import shutil
+    import tempfile
+    o = {"quiet": True, "no_warnings": True, "noprogress": True, "skip_download": True,
+         "cachedir": os.path.join(os.path.dirname(COOKIES) if COOKIES else tempfile.gettempdir(), "ytdlp_cache")}
+    tmp = None
+    if COOKIES and os.path.isfile(COOKIES):
+        fd, tmp = tempfile.mkstemp(prefix="onx_ck_", suffix=".txt")
+        os.close(fd)
+        shutil.copyfile(COOKIES, tmp)
+        o["cookiefile"] = tmp
+    o.update(extra or {})
+    return o, tmp
+
+
+_cli_first = False  # si el yt-dlp interno falla y el programa yt-dlp funciona, se usa el programa en adelante
+
+
+def log(msg):
+    """Registro para diagnosticar problemas (…/.onx/engine.log, máx. ~1 MB)."""
+    path = os.environ.get("ONX_LOG")
+    if not path:
+        return
+    try:
+        if os.path.isfile(path) and os.path.getsize(path) > 1024 * 1024:
+            os.replace(path, path + ".1")
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + str(msg).replace("\n", "\n    ") + "\n")
+    except OSError:
+        pass
+
+
+def _ydl_inproc(url, extra, timeout):
+    import yt_dlp
+    box = {}
+
+    def run():
+        o, tmp = _ydl_opts(extra)
+        try:
+            with yt_dlp.YoutubeDL(o) as y:
+                box["r"] = y.extract_info(url, download=False)
+        except Exception as e:  # noqa: BLE001
+            box["e"] = e
+        finally:
+            if tmp:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    th.join(timeout)
+    if th.is_alive():
+        raise TimeoutError(f"yt-dlp interno no respondió en {timeout} s")
+    if "e" in box:
+        raise box["e"]
+    return box["r"]
+
+
+def _ydl_cli(url, extra):
+    """El mismo yt-dlp que usan las descargas (que funcionan), como programa aparte."""
+    import shutil
+    import subprocess
+    exe = shutil.which("yt-dlp")
+    if not exe:
+        raise UserError("No encontré yt-dlp.")
+    o, tmp = _ydl_opts(extra)
+    args = [exe, "-J", "--no-warnings", "--no-progress", "--ignore-config", "--cache-dir", o["cachedir"]]
+    if o.get("extract_flat"):
+        args.append("--flat-playlist")
+    if o.get("playlistend"):
+        args += ["-I", f"1:{o['playlistend']}"]
+    if o.get("format"):
+        args += ["-f", o["format"]]
+    if o.get("noplaylist"):
+        args.append("--no-playlist")
+    if tmp:
+        args += ["--cookies", tmp]
+    args.append(url)
+    try:
+        p = subprocess.run(args, capture_output=True, timeout=120, creationflags=0x08000000 if os.name == "nt" else 0)
+    except subprocess.TimeoutExpired as e:
+        raise UserError("YouTube tardó demasiado en responder.") from e
+    finally:
+        if tmp:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+    if p.returncode != 0 or not p.stdout.strip():
+        err = p.stderr.decode("utf-8", "replace").strip().splitlines()
+        msg = next((l for l in reversed(err) if "ERROR" in l), err[-1] if err else "yt-dlp falló")
+        raise UserError(re.sub(r"\x1b\[[0-9;]*m", "", msg.replace("ERROR: ", "")))
+    return json.loads(p.stdout.decode("utf-8", "replace").splitlines()[-1])
+
+
+def _ydl(url, extra=None):
+    """Extrae información con yt-dlp: primero el interno (rápido) y, si falla o se cuelga, el programa yt-dlp."""
+    global _cli_first
+    t0 = time.time()
+    if not _cli_first:
+        try:
+            r = _ydl_inproc(url, extra, 35)
+            log(f"ydl interno ok {time.time() - t0:.1f}s {url[:90]}")
+            return r
+        except Exception as e:  # noqa: BLE001
+            first = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
+            log(f"ydl interno FALLÓ {time.time() - t0:.1f}s {url[:90]}: {first[:400]}")
+            if any(k in first for k in ("Private video", "unavailable", "removed", "members-only", "age", "copyright")):
+                raise UserError(first) from e
+    t1 = time.time()
+    try:
+        r = _ydl_cli(url, extra)
+        log(f"ydl programa ok {time.time() - t1:.1f}s {url[:90]}")
+        if not _cli_first:
+            _cli_first = True
+            log("en adelante se usa el programa yt-dlp")
+        return r
+    except Exception as e:  # noqa: BLE001
+        log(f"ydl programa FALLÓ {url[:90]}: {str(e)[:400]}")
+        raise UserError(re.sub(r"\x1b\[[0-9;]*m", "", str(e))) from e
+
+
+def vcard(e):
+    vid = e.get("id")
+    if not vid or len(vid) != 11:
+        return None
+    return {"kind": "video", "id": vid, "title": e.get("title") or "", "channel": e.get("channel") or e.get("uploader") or "",
+            "channelId": e.get("channel_id"), "duration": int(e.get("duration") or 0), "views": e.get("view_count"),
+            "thumb": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg", "live": e.get("live_status") == "is_live"}
+
+
+def _flat(url, limit=30):
+    info = _ydl(url, {"extract_flat": "in_playlist", "playlistend": limit})
+    return [c for c in (vcard(e) for e in (info.get("entries") or [])) if c]
+
+
+def c_vsearch(a):
+    q = (a.get("q") or "").strip()
+    if not q:
+        return {"videos": []}
+    return {"videos": _flat(f"ytsearch{int(a.get('limit', 30))}:{q}", 40)}
+
+
+def c_vrelated(a):
+    """Videos parecidos: la «Mix» de YouTube para ese video (como la radio en música)."""
+    vid = a["id"]
+    vids = []
+    try:
+        vids = [v for v in _flat(f"https://www.youtube.com/watch?v={vid}&list=RD{vid}", 30) if v["id"] != vid]
+    except Exception as e:  # noqa: BLE001
+        log(f"mix de {vid} falló: {e}")
+    if len(vids) < 5 and a.get("title"):
+        # Respaldo: búsqueda por el título/canal del video
+        q = re.sub(r"[\(\[].*?[\)\]]|official|video|oficial|lyrics?|letra", " ", a["title"], flags=re.I)
+        q = " ".join((q + " " + (a.get("channel") or "")).split())[:80]
+        seen = {v["id"] for v in vids} | {vid}
+        vids += [v for v in _flat(f"ytsearch25:{q}", 25) if v["id"] not in seen]
+    return {"videos": vids}
+
+
+def c_vhome(a):
+    """Inicio: recomendaciones de tu cuenta; si no hay sesión, mezclas de lo último que viste."""
+    out, source = [], ""
+    if COOKIES and os.path.isfile(COOKIES):
+        try:
+            out = _flat("https://www.youtube.com/feed/recommended", 40)
+            source = "Recomendados para ti"
+        except Exception:
+            out = []
+    if not out:
+        seen = set()
+        for sid in (a.get("seeds") or [])[:3]:
+            try:
+                for v in c_vrelated({"id": sid})["videos"][:12]:
+                    if v["id"] not in seen:
+                        seen.add(v["id"])
+                        out.append(v)
+            except Exception:
+                pass
+        source = "Basado en lo que viste" if out else ""
+    if not out:
+        out = _flat("ytsearch30:música en tendencia", 30)
+        source = "Populares"
+    return {"videos": out, "source": source}
+
+
+def sponsor_segments(vid):
+    """SponsorBlock: tramos de patrocinio/autopromoción marcados por la comunidad."""
+    import requests
+    try:
+        r = requests.get("https://sponsor.ajay.app/api/skipSegments",
+                         params={"videoID": vid, "categories": json.dumps(["sponsor", "selfpromo", "interaction", "music_offtopic"])},
+                         timeout=6)
+        if r.status_code != 200:
+            return []
+        return [{"start": s["segment"][0], "end": s["segment"][1], "category": s["category"]} for s in r.json()]
+    except Exception:
+        return []
+
+
+def _is_hls(f):
+    return str(f.get("protocol") or "").startswith("m3u8")
+
+
+def _vcodec_rank(f):
+    vc = str(f.get("vcodec") or "")
+    return 3 if vc.startswith("avc1") else 2 if vc.startswith("vp09") or vc.startswith("vp9") else 1 if vc.startswith("av01") else 0
+
+
+def c_vinfo(a):
+    """Datos y streams de un video para verlo dentro de ONX, con TODAS las calidades disponibles
+    (así cambiar de 1080p a 360p es instantáneo, sin volver a consultar a YouTube)."""
+    vid = a["id"]
+    want = int(a.get("height") or 720)
+    sb = {}
+    th = threading.Thread(target=lambda: sb.setdefault("s", sponsor_segments(vid)), daemon=True)
+    th.start()
+    info = _ydl(f"https://www.youtube.com/watch?v={vid}", {"format": "bv*+ba/b"})
+    if info.get("live_status") == "is_upcoming":
+        raise UserError("Este video todavía no se estrena.")
+    fmts = [f for f in info.get("formats") or [] if f.get("url")]
+    streams, kind, audio, atype = {}, "file", None, "file"
+    if not a.get("hls"):
+        # Imagen sola por HTTPS, una por altura (preferimos H.264, luego VP9 y AV1)
+        for f in fmts:
+            if f.get("protocol") != "https" or f.get("vcodec") in (None, "none") or f.get("acodec") not in (None, "none") or not f.get("height"):
+                continue
+            hh = int(f["height"])
+            if hh > 2160:
+                continue
+            if hh <= 1080 and not str(f.get("vcodec", "")).startswith("avc1") and any(
+                    str(g.get("vcodec", "")).startswith("avc1") and g.get("height") == hh and g.get("protocol") == "https" for g in fmts):
+                continue
+            cur = streams.get(hh)
+            key = (_vcodec_rank(f), f.get("fps") or 0, f.get("tbr") or 0)
+            if not cur or key > cur[0]:
+                streams[hh] = (key, f)
+        auds = [f for f in fmts if f.get("protocol") == "https" and f.get("vcodec") in (None, "none") and f.get("acodec") not in (None, "none")]
+        auds.sort(key=lambda f: (f.get("ext") == "m4a", "original" in str(f.get("format_note") or "").lower() or f.get("language_preference", 0) >= 10, f.get("abr") or 0), reverse=True)
+        audio = auds[0] if auds else None
+        if not audio:
+            streams = {}
+    if not streams:
+        # Sin MP4 directos: HLS (imagen y sonido juntos)
+        kind = "hls"
+        for f in fmts:
+            if str(f.get("protocol") or "").startswith("m3u8") and f.get("height") and f.get("acodec") not in ("none",):
+                hh = int(f["height"])
+                cur = streams.get(hh)
+                key = (_vcodec_rank(f), f.get("tbr") or 0)
+                if hh <= 2160 and (not cur or key > cur[0]):
+                    streams[hh] = (key, f)
+        audio = None
+    if not streams:
+        f = info if info.get("url") else (info.get("requested_formats") or [None])[0]
+        if not f or not f.get("url"):
+            raise UserError("YouTube no entregó ningún formato reproducible para este video.")
+        streams = {int(f.get("height") or 360): ((0,), f)}
+        kind = "hls" if _is_hls(f) else "file"
+    # Respaldo con imagen y sonido JUNTOS (por si el audio aparte no suena en el equipo)
+    muxed = {}
+    for f in fmts:
+        if f.get("vcodec") in (None, "none") or f.get("acodec") in (None, "none") or not f.get("height"):
+            continue
+        hh, hls = int(f["height"]), _is_hls(f)
+        if f.get("protocol") != "https" and not hls:
+            continue
+        key = (_vcodec_rank(f), not hls, f.get("tbr") or 0)
+        if hh <= 1080 and (hh not in muxed or key > muxed[hh][0]):
+            muxed[hh] = (key, f)
+    mux = [{"h": hh, "url": _register(muxed[hh][1]["url"], muxed[hh][1].get("http_headers")), "type": "hls" if _is_hls(muxed[hh][1]) else "file"}
+           for hh in sorted(muxed, reverse=True)]
+    if audio:
+        log(f"vinfo {vid}: audio {audio.get('format_id')} {audio.get('acodec')} {audio.get('ext')} {audio.get('format_note')} · {len(mux)} formatos con sonido incluido")
+    heights = sorted(streams, reverse=True)
+    out = [{"h": hh, "url": _register(streams[hh][1]["url"], streams[hh][1].get("http_headers")), "fmt": streams[hh][1].get("format_id")} for hh in heights]
+    pick = next((x for x in out if x["h"] <= want), out[-1])
+    th.join(6)
+    return {
+        "id": vid, "title": info.get("title"), "channel": info.get("channel") or info.get("uploader"), "channelId": info.get("channel_id"),
+        "views": info.get("view_count"), "likes": info.get("like_count"), "date": info.get("upload_date"),
+        "description": (info.get("description") or "")[:5000], "duration": info.get("duration"),
+        "thumb": f"https://i.ytimg.com/vi/{vid}/maxresdefault.jpg",
+        "chapters": [{"t": c.get("start_time", 0), "title": c.get("title", "")} for c in (info.get("chapters") or [])],
+        "streams": out, "video": pick["url"], "height": pick["h"], "heights": heights, "vtype": kind, "muxed": mux,
+        "audio": _register(audio["url"], audio.get("http_headers")) if audio else None, "atype": atype,
+        "live": info.get("live_status") == "is_live", "sponsor": sb.get("s", []),
+    }
+
+
+_vprog = {}  # id -> {"pct":…, "stage":…}
+
+
+def c_vfetch(a):
+    """Respaldo seguro: baja el video (MP4 ≤ altura pedida) a la caché con yt-dlp y lo sirve desde ahí."""
+    import yt_dlp
+    vid, h = a["id"], int(a.get("height") or 720)
+    if not re.fullmatch(r"[\w-]{11}", vid or ""):
+        raise UserError("Video no válido.")
+    out_dir = os.environ.get("ONX_VCACHE") or os.path.join(os.path.dirname(COOKIES or ".") or ".", "video_cache")
+    os.makedirs(out_dir, exist_ok=True)
+    _evict(out_dir, 4 * 1024 ** 3)
+    for ext in ("mp4", "webm", "mkv"):
+        done = os.path.join(out_dir, f"{vid}_{h}.{ext}")
+        if os.path.isfile(done):
+            _vprog[vid] = {"pct": 100, "stage": "Listo"}
+            return {"video": _register("file:" + done, {}), "path": done}
+    _vprog[vid] = {"pct": 0, "stage": "Preparando…"}
+
+    def hook(d):
+        if d.get("status") == "downloading":
+            tot = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            pct = (d.get("downloaded_bytes", 0) / tot * 100) if tot else 0
+            kind = "audio" if (d.get("info_dict") or {}).get("vcodec") in (None, "none") else "imagen"
+            _vprog[vid] = {"pct": round(pct, 1), "stage": f"Descargando {kind}…"}
+        elif d.get("status") == "finished":
+            _vprog[vid] = {"pct": 100, "stage": "Uniendo…"}
+    o, tmp = _ydl_opts({
+        "skip_download": False, "noplaylist": True, "progress_hooks": [hook],
+        "format": f"bv*[height<={h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<={h}]+ba/b[height<={h}]/b",
+        "merge_output_format": "mp4", "outtmpl": os.path.join(out_dir, f"{vid}_{h}.%(ext)s"),
+        "retries": 3, "fragment_retries": 5, "concurrent_fragment_downloads": 6, "updatetime": False,
+    })
+    try:
+        with yt_dlp.YoutubeDL(o) as y:
+            info = y.extract_info(f"https://www.youtube.com/watch?v={vid}", download=True)
+            path = (info.get("requested_downloads") or [{}])[0].get("filepath") or y.prepare_filename(info)
+    except Exception as e:  # noqa: BLE001
+        _vprog[vid] = {"pct": 0, "stage": "Error"}
+        raise UserError(re.sub(r"\x1b\[[0-9;]*m", "", str(e))) from e
+    finally:
+        if tmp:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+    _vprog[vid] = {"pct": 100, "stage": "Listo"}
+    return {"video": _register("file:" + path, {}), "path": path}
+
+
+def _evict(d, limit):
+    """Mantiene la caché de videos bajo `limit` bytes (borra los más antiguos)."""
+    try:
+        fs = [os.path.join(d, f) for f in os.listdir(d)]
+        fs = sorted((f for f in fs if os.path.isfile(f)), key=os.path.getmtime)
+        total = sum(os.path.getsize(f) for f in fs)
+        while fs and total > limit:
+            f = fs.pop(0)
+            total -= os.path.getsize(f)
+            os.remove(f)
+    except OSError:
+        pass
+
+
+def c_jslog(a):
+    log("reproductor: " + str(a.get("msg", ""))[:600])
+    return {}
+
+
+def c_vprog(a):
+    return _vprog.get(a.get("id"), {"pct": 0, "stage": ""})
+
+
+def c_vstat(a):
+    """Diagnóstico: último código HTTP que devolvió YouTube para un stream del proxy."""
+    k = (a.get("url") or "").rstrip("/").split("/")
+    return {"status": _stat.get(k[-2] if len(k) >= 2 else "", None)}
+
+
+COMMANDS = {
+    "fetch": c_fetch, "songof": c_songof, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
+    "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
+    "liked": c_liked, "library": c_library, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
+}
+
+
+# ----------------------------------------------------------------- modo de prueba (sin internet)
+def fake(cmd, a):
+    time.sleep(0.25)
+    cols = ["#ff2a55", "#7b2ff7", "#ff8a5c", "#1db9a0", "#e0b400", "#3a7bff"]
+    audio = os.environ.get("ONX_FAKE_AUDIO")
+    def t(i, title, artist="Artista Demo", album="Álbum Demo", dur=200):
+        return {"id": f"{audio}?v={i}" if audio else f"vid{i:03d}", "title": title, "artist": artist, "artistId": "UCdemo", "album": album, "albumId": "MPREdemo",
+                "duration": dur + i * 7, "thumb": "", "explicit": i % 5 == 0, "liked": i % 3 == 0, "color": cols[i % len(cols)]}
+    names = ["Neón en la ciudad", "Medianoche", "Ruta 68", "Cristal", "Eco", "Satélite", "Marea alta", "Polvo de estrellas",
+             "Viento sur", "Aurora", "Kilómetro cero", "Luz de freno"]
+    songs = [t(i, n) for i, n in enumerate(names)]
+    if cmd == "status":
+        return {"auth": True}
+    if cmd == "search":
+        return {"top": dict(songs[0], kind="song"), "songs": songs[:8],
+                "artists": [{"kind": "artist", "id": "UCdemo", "title": "Artista Demo", "sub": "1,2 M suscriptores", "thumb": ""},
+                            {"kind": "artist", "id": "UCdemo2", "title": "La Banda", "sub": "Artista", "thumb": ""}],
+                "albums": [{"kind": "album", "id": f"MPRE{i}", "title": f"Álbum {i + 1}", "sub": f"Álbum · Artista Demo · 202{i}", "thumb": ""} for i in range(5)],
+                "playlists": [{"kind": "playlist", "id": f"PL{i}", "title": f"Lo mejor de {i + 2}000s", "sub": "YouTube Music · 50", "thumb": ""} for i in range(4)]}
+    if cmd == "artist":
+        return {"name": "Artista Demo", "thumb": "", "description": "Artista de prueba.", "subscribers": "1,2 M", "songs": songs[:5],
+                "albums": [{"kind": "album", "id": f"MPRE{i}", "title": f"Álbum {i + 1}", "sub": f"Álbum · 20{10 + i}", "thumb": ""} for i in range(10)],
+                "singles": [{"kind": "album", "id": f"MPRS{i}", "title": f"Sencillo {i + 1}", "sub": "Sencillo", "thumb": ""} for i in range(3)], "related": [], "radioId": None, "songsPlaylist": None}
+    if cmd in ("album", "playlist", "liked"):
+        title = {"album": "Álbum Demo", "playlist": "Playlist Demo", "liked": "Me gusta"}[cmd]
+        return {"kind": "album" if cmd == "album" else "playlist", "title": title, "thumb": "", "artist": "Artista Demo",
+                "sub": f"{'Álbum' if cmd == 'album' else 'Playlist'} · Artista Demo · 2024", "playlistId": "PLdemo", "tracks": songs}
+    if cmd == "library":
+        return {"playlists": [{"kind": "playlist", "id": f"PLlib{i}", "title": n, "sub": "Tú", "thumb": ""} for i, n in enumerate(["Para entrenar", "Chill", "Viaje en auto"])]}
+    if cmd == "radio":
+        return {"tracks": songs[4:12], "lyrics": "MPLYdemo"}
+    if cmd == "lyrics":
+        lines = ["Las luces de la ciudad", "se encienden al pasar", "y tú cantando al ritmo", "de un sueño sin final", "",
+                 "Neón en la ciudad", "brillando sin parar", "corremos por la noche", "nadie nos va a alcanzar"]
+        return {"lines": [{"t": 4 + i * 3.2, "text": l} for i, l in enumerate(lines)], "text": "", "synced": True, "source": "Fuente: Demo"}
+    if cmd == "rate":
+        return {"liked": bool(a.get("like"))}
+    if cmd == "fetch":
+        return c_fetch(a)
+    vtitles = ["Cómo hacer pan casero en 10 minutos", "Viaje por la Patagonia en 4K", "Top 10 jugadas del año", "Review: el nuevo teléfono",
+               "Lo-fi para estudiar 📚", "Documental: el océano profundo", "Aprende Rust desde cero", "Concierto en vivo completo",
+               "Receta de empanadas chilenas", "Los mejores goles 2026", "Tutorial de Photoshop", "Música para relajarse 3 horas"]
+    vids = [{"kind": "video", "id": f"v{i:010d}", "title": t, "channel": ["Canal Demo", "ONX TV", "Viajero", "Gamer Pro"][i % 4],
+             "channelId": "UCx", "duration": 180 + i * 97, "views": 12000 * (i + 1) ** 2, "thumb": "", "live": False} for i, t in enumerate(vtitles)]
+    if cmd in ("vhome", "vsearch", "vrelated"):
+        return {"videos": vids if cmd != "vrelated" else vids[3:], "source": "Basado en lo que viste"}
+    if cmd == "vprog":
+        return c_vprog(a)
+    if cmd == "songof":
+        return {"id": a["id"]}
+    if cmd == "jslog":
+        return c_jslog(a)
+    if cmd == "vfetch":
+        for i in range(5):
+            _vprog[a["id"]] = {"pct": i * 25, "stage": "Descargando imagen…"}; time.sleep(0.4)
+        _vprog[a["id"]] = {"pct": 100, "stage": "Listo"}
+        return {"video": _register(os.environ.get("ONX_FAKE_VFILE", ""), {})}
+    if cmd == "vinfo" and os.environ.get("ONX_FAKE_HLS"):
+        return {"id": a["id"], "title": "Video HLS de prueba", "channel": "Viajero", "views": 1000, "duration": 20, "chapters": [], "description": "",
+                "video": _register(os.environ["ONX_FAKE_HLS"], {}), "audio": None, "vtype": "hls", "atype": "file", "height": 360, "heights": [360], "sponsor": []}
+    if cmd == "vinfo" and os.environ.get("ONX_FAKE_Q"):
+        base = os.environ["ONX_FAKE_Q"]
+        out = [{"h": hh, "url": _register(f"{base}{'&' if '?' in base else '?'}h={hh}", {})} for hh in (1080, 720, 480, 360)]
+        want = int(a.get("height") or 720)
+        pick = next((x for x in out if x["h"] <= want), out[-1])
+        return {"id": a["id"], "title": "Video de prueba con calidades", "channel": "Viajero", "views": 1000, "duration": 20, "chapters": [], "description": "",
+                "streams": out, "video": pick["url"], "height": pick["h"], "heights": [1080, 720, 480, 360], "vtype": "file",
+                "muxed": [{"h": 360, "url": _register(os.environ.get("ONX_FAKE_MUX", ""), {}), "type": "file"}] if os.environ.get("ONX_FAKE_MUX") else [],
+                "audio": _register(os.environ.get("ONX_FAKE_AUDIO", ""), {}), "atype": "file", "sponsor": []}
+    if cmd == "vinfo":
+        v = os.environ.get("ONX_FAKE_VIDEO", ""); au = os.environ.get("ONX_FAKE_AUDIO", "")
+        return {"id": a["id"], "title": "Viaje por la Patagonia en 4K", "channel": "Viajero", "channelId": "UCx", "views": 1834000, "likes": 52000,
+                "date": "20260315", "description": "Un recorrido por los paisajes más impresionantes del sur.\n\n00:00 Intro\n00:05 Torres del Paine",
+                "duration": 20, "thumb": "", "chapters": [{"t": 0, "title": "Intro"}, {"t": 5, "title": "Torres del Paine"}],
+                "video": _register(v, {}) if v else "", "audio": _register(au, {}) if au else None, "height": 720, "heights": [1080, 720, 480, 360],
+                "sponsor": [{"start": 8, "end": 11, "category": "sponsor"}]}
+    raise UserError("Comando desconocido")
+
+
+def handle(msg):
+    rid = msg.get("id")
+    cmd = msg.get("cmd")
+    args = msg.get("args") or {}
+    t0 = time.time()
+    try:
+        if FAKE:
+            data = fake(cmd, args)
+        else:
+            fn = COMMANDS.get(cmd)
+            if not fn:
+                raise UserError(f"Comando desconocido: {cmd}")
+            data = fn(args)
+        send({"id": rid, "ok": True, "data": data})
+        if cmd not in ("vprog", "vstat", "status"):
+            log(f"{cmd} ok {time.time() - t0:.1f}s")
+    except UserError as e:
+        log(f"{cmd} error {time.time() - t0:.1f}s: {e}")
+        send({"id": rid, "ok": False, "error": str(e)})
+    except Exception as e:  # noqa: BLE001
+        text = str(e) or e.__class__.__name__
+        if "HTTPSConnectionPool" in text or "Max retries" in text or "NameResolution" in text:
+            text = "No hay conexión con YouTube Music. Revisa tu internet."
+        elif "401" in text or "403" in text:
+            text = "YouTube Music rechazó la sesión. Renueva la sesión en Ajustes."
+        log(f"{cmd} EXCEPCIÓN {time.time() - t0:.1f}s: {traceback.format_exc()[-1500:]}")
+        send({"id": rid, "ok": False, "error": text, "trace": traceback.format_exc()[-1500:]})
+
+
+def main():
+    _start_proxy()
+    try:
+        import yt_dlp.version as _v
+        log(f"--- motor iniciado · yt-dlp interno {_v.__version__} · deno {'sí' if __import__('shutil').which('deno') else 'NO'} · yt-dlp programa {'sí' if __import__('shutil').which('yt-dlp') else 'NO'}")
+    except Exception as e:  # noqa: BLE001
+        log(f"--- motor iniciado · yt-dlp interno NO disponible: {e}")
+    send({"id": 0, "ok": True, "data": {"ready": True, "fake": FAKE}})
+    if not FAKE:
+        threading.Thread(target=_warm, daemon=True).start()
+        threading.Thread(target=lambda: (yt(), None), daemon=True).start()
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except ValueError:
+            continue
+        # Cada petición en su hilo: una búsqueda lenta no bloquea a las demás
+        threading.Thread(target=handle, args=(msg,), daemon=True).start()
+
+
+if __name__ == "__main__":
+    main()

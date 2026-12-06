@@ -1,0 +1,325 @@
+//! Inicio de sesión guiado:
+//! 1) cierra cualquier navegador viejo que use el perfil de ONX,
+//! 2) abre Chrome/Edge/Brave con un perfil aparte y DevTools activado (puerto elegido por el navegador),
+//! 3) el usuario inicia sesión; ONX detecta la sesión (o el usuario pulsa «Ya inicié sesión»),
+//! 4) guarda las cookies y cierra el navegador.
+
+use crate::util;
+use serde_json::{json, Value};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
+
+const LOGIN_URL: &str = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fwww.youtube.com%2F";
+
+/// Señales que manda la interfaz mientras el login está en curso.
+#[derive(Default)]
+pub struct Control {
+    pub capture_now: AtomicBool,
+    pub cancel: AtomicBool,
+}
+
+pub fn find_browser() -> Option<(String, PathBuf)> {
+    let mut c: Vec<(&str, PathBuf)> = vec![];
+    #[cfg(windows)]
+    {
+        for var in ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"] {
+            if let Some(b) = std::env::var_os(var) {
+                let b = PathBuf::from(b);
+                c.push(("Chrome", b.join(r"Google\Chrome\Application\chrome.exe")));
+                c.push(("Edge", b.join(r"Microsoft\Edge\Application\msedge.exe")));
+                c.push(("Brave", b.join(r"BraveSoftware\Brave-Browser\Application\brave.exe")));
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        c.push(("Chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome".into()));
+        c.push(("Edge", "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge".into()));
+        c.push(("Brave", "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser".into()));
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        for n in ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "brave-browser"] {
+            for d in ["/usr/bin", "/usr/local/bin", "/snap/bin"] {
+                c.push((n, Path::new(d).join(n)));
+            }
+        }
+    }
+    c.into_iter().find(|(_, p)| p.is_file()).map(|(n, p)| (n.to_string(), p))
+}
+
+/// Cierra navegadores que estén usando el perfil de ONX (de intentos anteriores).
+/// Si quedaba uno abierto, el nuevo se "fusionaba" con él y no había conexión de control.
+fn kill_profile_browsers(profile: &Path) {
+    let prof = profile.to_string_lossy().to_string();
+    #[cfg(windows)]
+    {
+        let pat = prof.replace('\'', "''").replace('[', "`[").replace(']', "`]");
+        let script = format!(
+            "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe' OR Name='msedge.exe' OR Name='brave.exe'\" | \
+             Where-Object {{ $_.CommandLine -like '*{pat}*' }} | ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }}"
+        );
+        let _ = util::command("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &script])
+            .output();
+    }
+    #[cfg(unix)]
+    {
+        let _ = std::process::Command::new("pkill").arg("-f").arg(format!("user-data-dir={prof}")).output();
+    }
+    std::thread::sleep(Duration::from_millis(400));
+    // Restos de bloqueo de una sesión que se cerró mal
+    for f in ["SingletonLock", "SingletonSocket", "SingletonCookie", "lockfile", "DevToolsActivePort"] {
+        let _ = std::fs::remove_file(profile.join(f));
+    }
+}
+
+/// El navegador escribe aquí el puerto y la ruta del WebSocket de control.
+fn read_devtools_port(profile: &Path) -> Option<String> {
+    let s = std::fs::read_to_string(profile.join("DevToolsActivePort")).ok()?;
+    let mut lines = s.lines();
+    let port: u16 = lines.next()?.trim().parse().ok()?;
+    let path = lines.next()?.trim().to_string();
+    Some(format!("ws://127.0.0.1:{port}{path}"))
+}
+
+pub fn cdp(ws_url: &str, method: &str, params: Value) -> Result<Value, String> {
+    let (mut ws, _) = tungstenite::connect(ws_url).map_err(|e| e.to_string())?;
+    if let tungstenite::stream::MaybeTlsStream::Plain(s) = ws.get_ref() {
+        let _ = s.set_read_timeout(Some(Duration::from_secs(6)));
+    }
+    let msg = json!({"id": 1, "method": method, "params": params}).to_string();
+    ws.send(tungstenite::Message::text(msg)).map_err(|e| e.to_string())?;
+    loop {
+        match ws.read() {
+            Ok(tungstenite::Message::Text(t)) => {
+                let v: Value = serde_json::from_str(t.as_str()).unwrap_or(Value::Null);
+                if v["id"] == 1 {
+                    let _ = ws.close(None);
+                    if let Some(err) = v.get("error") {
+                        return Err(err.to_string());
+                    }
+                    return Ok(v["result"].clone());
+                }
+            }
+            Ok(_) => {}
+            Err(e) => return Err(e.to_string()),
+        }
+    }
+}
+
+fn has(cookies: &[Value], domain: &str, names: &[&str]) -> bool {
+    cookies.iter().any(|c| {
+        c["domain"].as_str().unwrap_or("").ends_with(domain) && names.contains(&c["name"].as_str().unwrap_or(""))
+    })
+}
+/// Sesión de YouTube lista (lo que yt-dlp necesita).
+/// Hace falta SAPISID de youtube.com: con eso funcionan yt-dlp *y* YouTube Music.
+/// (LOGIN_INFO solo no basta: puede quedar de una sesión vieja y YouTube Music pediría iniciar sesión.)
+pub fn youtube_ready(c: &[Value]) -> bool {
+    has(c, "youtube.com", &["SAPISID", "__Secure-3PAPISID"])
+}
+/// Sesión de Google iniciada (puede faltar pasar por youtube.com).
+fn google_ready(c: &[Value]) -> bool {
+    has(c, "google.com", &["SAPISID", "__Secure-3PAPISID", "SID"])
+}
+
+/// Guarda cookies de YouTube/Google en formato Netscape (el que lee yt-dlp).
+pub fn save_netscape(cookies: &[Value], path: &Path) -> std::io::Result<usize> {
+    let far = util::now() + 180 * 86400;
+    let mut out = String::from("# Netscape HTTP Cookie File\n# Generado por ONX\n\n");
+    let mut n = 0;
+    for c in cookies {
+        let d = c["domain"].as_str().unwrap_or("");
+        if !(d.ends_with("youtube.com") || d.ends_with("google.com")) {
+            continue;
+        }
+        let exp = c["expires"].as_f64().unwrap_or(-1.0);
+        let exp = if exp > 0.0 { exp as u64 } else { far };
+        out.push_str(&format!(
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+            d,
+            if d.starts_with('.') { "TRUE" } else { "FALSE" },
+            c["path"].as_str().unwrap_or("/"),
+            if c["secure"].as_bool().unwrap_or(false) { "TRUE" } else { "FALSE" },
+            exp,
+            c["name"].as_str().unwrap_or(""),
+            c["value"].as_str().unwrap_or("")
+        ));
+        n += 1;
+    }
+    std::fs::write(path, out)?;
+    Ok(n)
+}
+
+fn get_cookies(ws: &str) -> Result<Vec<Value>, String> {
+    cdp(ws, "Storage.getCookies", json!({})).map(|v| v["cookies"].as_array().cloned().unwrap_or_default())
+}
+
+/// Cierra el navegador "con amabilidad" (como al cerrar la ventana) para que guarde las cookies en disco.
+fn close_gracefully(child: &mut std::process::Child, profile: &Path) {
+    #[cfg(windows)]
+    {
+        let _ = util::command("taskkill").args(["/PID", &child.id().to_string(), "/T"]).output();
+    }
+    #[cfg(unix)]
+    {
+        let _ = std::process::Command::new("kill").args(["-TERM", &child.id().to_string()]).output();
+    }
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(10) {
+        if let Ok(Some(_)) = child.try_wait() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(200));
+    }
+    let _ = child.kill();
+    kill_profile_browsers(profile);
+}
+
+/// Abre el perfil en segundo plano (sin ventana) con DevTools y espera la conexión.
+fn launch_headless(path: &Path, profile: &Path, url: &str, ua: Option<&str>) -> Result<(std::process::Child, String), String> {
+    kill_profile_browsers(profile);
+    let mut cmd = util::command(&path.to_string_lossy());
+    cmd.arg(format!("--user-data-dir={}", profile.display()))
+        .args(["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--mute-audio"]);
+    if let Some(ua) = ua {
+        cmd.arg(format!("--user-agent={ua}"));
+    }
+    let mut child = cmd.arg(url).spawn().map_err(|e| e.to_string())?;
+    let t0 = Instant::now();
+    loop {
+        if let Some(ws) = read_devtools_port(profile) {
+            if get_cookies(&ws).is_ok() {
+                return Ok((child, ws));
+            }
+        }
+        if t0.elapsed() > Duration::from_secs(25) {
+            let _ = child.kill();
+            kill_profile_browsers(profile);
+            return Err("El navegador no respondió al leer la sesión.".into());
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+}
+
+fn close_headless(mut child: std::process::Child, ws: &str, profile: &Path) {
+    let _ = cdp(ws, "Browser.close", json!({}));
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(5) {
+        if let Ok(Some(_)) = child.try_wait() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    let _ = child.kill();
+    kill_profile_browsers(profile);
+}
+
+/// Lee la sesión guardada en el perfil sin mostrar ventanas.
+/// Visita un inicio de sesión "pasivo" que solo redirige a YouTube si ya hay sesión de Google
+/// (así se crean las cookies de YouTube aunque se haya cerrado la ventana antes de llegar).
+fn capture_headless(path: &Path, profile: &Path) -> Result<Vec<Value>, String> {
+    // 1) Averiguar el user-agent real y quitarle "Headless" (algunas páginas lo miran).
+    let ua = {
+        let (child, ws) = launch_headless(path, profile, "about:blank", None)?;
+        let ua = cdp(&ws, "Browser.getVersion", json!({}))
+            .ok()
+            .and_then(|v| v["userAgent"].as_str().map(|s| s.replace("HeadlessChrome", "Chrome").replace("Headless", "")));
+        close_headless(child, &ws, profile);
+        ua
+    };
+    // 2) Abrir YouTube pasando por el login pasivo y esperar a que aparezcan sus cookies.
+    let passive = "https://accounts.google.com/ServiceLogin?service=youtube&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2F";
+    let (child, ws) = launch_headless(path, profile, passive, ua.as_deref())?;
+    let t0 = Instant::now();
+    let mut cookies = vec![];
+    while t0.elapsed() < Duration::from_secs(25) {
+        std::thread::sleep(Duration::from_millis(800));
+        if let Ok(c) = get_cookies(&ws) {
+            cookies = c;
+            if youtube_ready(&cookies) {
+                std::thread::sleep(Duration::from_millis(1500)); // que terminen de crearse todas
+                if let Ok(c) = get_cookies(&ws) {
+                    if !c.is_empty() {
+                        cookies = c;
+                    }
+                }
+                break;
+            }
+        }
+    }
+    close_headless(child, &ws, profile);
+    Ok(cookies)
+}
+
+/// Flujo completo (bloqueante). `status(paso, mensaje)`; pasos: opening, waiting, capturing.
+///
+/// Importante: Google bloquea el inicio de sesión ("este navegador no es seguro") si el navegador
+/// tiene DevTools remoto activado. Por eso la ventana donde inicias sesión es un navegador normal,
+/// sin ningún control; las cookies se leen después, en segundo plano, cuando ya no hace falta iniciar sesión.
+pub fn run(ctl: &Control, status: impl Fn(&str, &str)) -> Result<usize, String> {
+    let (name, path) = find_browser().ok_or("No encontré Chrome, Edge ni Brave instalados.")?;
+    let profile = util::profile_dir();
+    let _ = std::fs::create_dir_all(&profile);
+
+    // 0) ¿El perfil ya tiene sesión? Entonces se captura directo, sin abrir ventanas.
+    status("opening", "Revisando si ya tienes una sesión guardada…");
+    if let Ok(c) = capture_headless(&path, &profile) {
+        if youtube_ready(&c) {
+            status("capturing", "Sesión encontrada. Guardando cookies…");
+            return save_netscape(&c, &util::cookies_path()).map_err(|e| e.to_string());
+        }
+    }
+    if ctl.cancel.load(Ordering::Relaxed) {
+        return Err("Cancelado.".into());
+    }
+
+    // 1) Navegador normal (sin DevTools) para que inicies sesión tú.
+    status("opening", &format!("Abriendo {name}…"));
+    kill_profile_browsers(&profile);
+    let mut child = std::process::Command::new(&path)
+        .arg(format!("--user-data-dir={}", profile.display()))
+        .args(["--no-first-run", "--no-default-browser-check", "--new-window", LOGIN_URL])
+        .spawn()
+        .map_err(|e| format!("No pude abrir {name}: {e}"))?;
+    status(
+        "waiting",
+        &format!("Inicia sesión con tu cuenta en la ventana de {name}. Cuando veas YouTube con tu cuenta, cierra esa ventana o pulsa «Ya inicié sesión»."),
+    );
+
+    let start = Instant::now();
+    loop {
+        if ctl.cancel.load(Ordering::Relaxed) {
+            close_gracefully(&mut child, &profile);
+            return Err("Cancelado.".into());
+        }
+        if ctl.capture_now.swap(false, Ordering::Relaxed) {
+            status("capturing", &format!("Cerrando {name} y guardando la sesión…"));
+            close_gracefully(&mut child, &profile);
+            break;
+        }
+        if let Ok(Some(_)) = child.try_wait() {
+            break; // el usuario cerró la ventana
+        }
+        if start.elapsed() > Duration::from_secs(20 * 60) {
+            close_gracefully(&mut child, &profile);
+            return Err("Pasaron 20 minutos sin terminar el inicio de sesión.".into());
+        }
+        std::thread::sleep(Duration::from_millis(400));
+    }
+    kill_profile_browsers(&profile); // por si quedó algún proceso hijo
+
+    // 2) Leer las cookies en segundo plano.
+    status("capturing", "Capturando cookies…");
+    let cookies = capture_headless(&path, &profile)?;
+    if !youtube_ready(&cookies) {
+        return Err(if google_ready(&cookies) {
+            "Entraste a Google pero YouTube no confirmó la sesión. Reintenta y espera a ver YouTube con tu cuenta antes de cerrar.".into()
+        } else {
+            "No encontré una sesión iniciada. Reintenta y termina de entrar con tu cuenta antes de cerrar la ventana.".into()
+        });
+    }
+    save_netscape(&cookies, &util::cookies_path()).map_err(|e| e.to_string())
+}

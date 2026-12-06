@@ -1,0 +1,7 @@
+/target
+/dist
+*.exe
+*.zip
+__pycache__/
+*.log
+cookies*.txt

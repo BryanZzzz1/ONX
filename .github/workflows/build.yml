@@ -1,0 +1,19 @@
+# Compila el .exe de Windows en GitHub (sin instalar nada en tu PC).
+# Sube el proyecto a un repo, ve a la pestaña Actions y descarga el artefacto "ONX-windows".
+name: build-windows
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - run: copy target\release\onx.exe "ONX.exe"
+        shell: cmd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ONX-windows
+          path: ONX.exe

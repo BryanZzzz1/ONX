@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ONX · mini</title>
+<style>
+:root{--acc1:#ff2a55;--acc2:#ff8a5c;--accent:linear-gradient(135deg,var(--acc1),var(--acc2))}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{font:13px/1.35 "Segoe UI Variable Text","Segoe UI",Roboto,system-ui,sans-serif;color:#fff;background:#14111a;user-select:none;-webkit-font-smoothing:antialiased}
+button{border:0;background:none;color:inherit;cursor:pointer;font:inherit}
+.bg{position:fixed;inset:-40px;background-size:cover;background-position:center;filter:blur(30px) saturate(1.6) brightness(.5);transform:scale(1.2);transition:background-image .6s}
+.bg.ph{background:linear-gradient(135deg,var(--c1,#5a22b8),var(--c2,#ff2a55));filter:brightness(.45)}
+.shade{position:fixed;inset:0;background:linear-gradient(90deg,rgba(14,12,20,.55),rgba(14,12,20,.8))}
+.wrap{position:relative;height:100%;display:flex;align-items:center;gap:12px;padding:12px 12px 16px 12px}
+.art{width:76px;height:76px;border-radius:10px;flex:none;overflow:hidden;position:relative;background:linear-gradient(135deg,var(--c1,#5a22b8),var(--c2,#ff2a55));display:grid;place-items:center;box-shadow:0 8px 22px -8px rgba(0,0,0,.9)}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mid{flex:1;min-width:0}
+.t{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a{color:rgba(255,255,255,.62);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln{color:var(--acc2);font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:15px;transition:opacity .3s}
+.ln:empty{display:none}
+.ctl{display:flex;align-items:center;gap:6px;margin-top:4px}
+.ib{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:rgba(255,255,255,.85);transition:background .15s,transform .2s}
+.ib:hover{background:rgba(255,255,255,.14);color:#fff}
+.ib.on{color:var(--acc1)}
+.play{width:36px;height:36px;border-radius:50%;background:#fff;color:#111;display:grid;place-items:center;transition:transform .2s cubic-bezier(.3,1.35,.5,1)}
+.play:hover{transform:scale(1.08)}
+.side{position:absolute;top:6px;right:6px;display:flex;gap:2px}
+.side .ib{width:26px;height:26px;color:rgba(255,255,255,.6)}
+.side .x:hover{background:#e81123;color:#fff}
+.prog{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.12);cursor:pointer}
+.prog:hover{height:7px}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+.none{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px;color:rgba(255,255,255,.7)}
+.none button{padding:8px 14px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(0,0,0,.2);border-top-color:#111;animation:r .8s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+.eq{position:absolute;left:6px;bottom:6px;display:flex;gap:2px;align-items:flex-end;height:12px}
+.eq i{width:3px;background:#fff;border-radius:1px;animation:eq .9s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
+.paused .eq{display:none}
+@keyframes eq{0%,100%{height:3px}50%{height:12px}}
+.wrap{animation:in .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+</style>
+</head>
+<body class="paused">
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13l11-6.5z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></symbol>
+  <symbol id="prev" viewBox="0 0 24 24"><path fill="currentColor" d="M18 6.2v11.6a.8.8 0 0 1-1.2.7L9 12.7a.8.8 0 0 1 0-1.4l7.8-5.8a.8.8 0 0 1 1.2.7zM6 5.5h2v13H6z"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path fill="currentColor" d="M6 6.2v11.6a.8.8 0 0 0 1.2.7l7.8-5.8a.8.8 0 0 0 0-1.4L7.2 5.5A.8.8 0 0 0 6 6.2zM16 5.5h2v13h-2z"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></symbol>
+  <symbol id="open" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-8 8M18 14v6H4V6h6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m7 7 10 10M17 7 7 17"/></symbol>
+  <symbol id="note" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="17" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+</svg>
+<div class="bg ph" id="bg"></div><div class="shade"></div>
+<div class="wrap" id="wrap"></div>
+<div class="side"><button class="ib" id="open" title="Abrir ONX"><svg width="15" height="15"><use href="#open"/></svg></button><button class="ib x" id="close" title="Cerrar mini reproductor"><svg width="15" height="15"><use href="#x"/></svg></button></div>
+<div class="prog" id="prog"><i id="bar"></i></div>
+<script>
+"use strict";
+{
+  const ipc = m => { try { window.ipc && window.ipc.postMessage(m); } catch {} };
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let np = { none: true }, at = 0, lastKey = "";
+  const hue = s => { let h = 0; for (const c of String(s || "")) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
+
+  function render() {
+    const key = np.none ? "none" : np.title + "|" + np.thumb + "|" + np.liked + "|" + np.yt;
+    document.body.classList.toggle("paused", !np.playing);
+    if (key !== lastKey) {
+      lastKey = key;
+      const h = hue(np.title);
+      document.documentElement.style.setProperty("--c1", `hsl(${h % 360} 70% 45%)`);
+      document.documentElement.style.setProperty("--c2", `hsl(${(h + 60) % 360} 75% 30%)`);
+      const bg = $("#bg"); bg.className = "bg" + (np.thumb ? "" : " ph"); bg.style.backgroundImage = np.thumb ? `url("${np.thumb}")` : "";
+      $("#wrap").innerHTML = np.none
+        ? `<div class="art"><svg width="30" height="30"><use href="#note"/></svg></div><div class="none"><span>Nada sonando</span><button id="go">Abrir ONX</button></div>`
+        : `<div class="art"><svg width="30" height="30"><use href="#note"/></svg>${np.thumb ? `<img src="${esc(np.thumb)}" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}<span class="eq"><i></i><i></i><i></i></span></div>
+           <div class="mid"><div class="t">${esc(np.title)}</div><div class="a">${esc(np.artist)}</div><div class="ln" id="ln"></div>
+           <div class="ctl"><button class="ib" data-c="prev" title="Anterior"><svg width="17" height="17"><use href="#prev"/></svg></button>
+           <button class="play" data-c="toggle" id="pp"></button>
+           <button class="ib" data-c="next" title="Siguiente"><svg width="17" height="17"><use href="#next"/></svg></button>
+           ${np.yt ? `<button class="ib ${np.liked ? "on" : ""}" data-c="like" title="Me gusta"><svg width="16" height="16"><use href="#heart"/></svg></button>` : ""}</div></div>`;
+      const go = $("#go"); if (go) go.onclick = () => ipc("show");
+    }
+    const ln = $("#ln"); if (ln && ln.textContent !== (np.line || "")) ln.textContent = np.line || "";
+    const pp = $("#pp");
+    if (pp) pp.innerHTML = np.loading ? `<span class="spin"></span>` : `<svg width="16" height="16"><use href="#${np.playing ? "pause" : "play"}"/></svg>`;
+  }
+  function tick() {
+    if (!np.none && np.dur) {
+      const pos = np.playing ? np.pos + (Date.now() - at) / 1000 : np.pos;
+      $("#bar").style.width = Math.min(100, pos / np.dur * 100) + "%";
+    } else $("#bar").style.width = "0";
+  }
+  window.__np = d => {
+    np = d || { none: true }; at = Date.now();
+    if (np.theme && np.theme.acc1) { const st = document.documentElement.style; st.setProperty("--acc1", np.theme.acc1); st.setProperty("--acc2", np.theme.acc2 || np.theme.acc1); }
+    render(); tick();
+  };
+  setInterval(tick, 250);
+
+  document.addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (b) ipc("cmd:" + b.dataset.c); });
+  $("#open").onclick = () => ipc("show");
+  $("#close").onclick = () => ipc("close");
+  $("#prog").addEventListener("click", e => { if (np.none || !np.dur) return; const f = e.clientX / innerWidth; ipc("cmd:seek:" + (f * np.dur).toFixed(1)); });
+  document.addEventListener("mousedown", e => { if (e.button === 0 && !e.target.closest("button,.prog")) ipc("drag"); });
+  document.addEventListener("dblclick", e => { if (!e.target.closest("button,.prog")) ipc("show"); });
+  render();
+  ipc("ready");
+}
+</script>
+</body>
+</html>
