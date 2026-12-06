@@ -78,11 +78,18 @@ class MainActivity : TauriActivity() {
   override fun onPause() {
     super.onPause()
     if (bgPlay) { web?.onResume(); web?.resumeTimers() }
+    web?.evaluateJavascript("window.onxBg && window.onxBg(true)", null)
+  }
+
+  override fun onResume() {
+    super.onResume()
+    web?.evaluateJavascript("window.onxBg && window.onxBg(false)", null)
   }
 
   override fun onStop() {
     super.onStop()
     if (bgPlay) { web?.onResume(); web?.resumeTimers() }
+    web?.evaluateJavascript("window.onxBg && window.onxBg(true)", null)
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
