@@ -46,6 +46,42 @@ class MainActivity : TauriActivity() {
     }
 
     @JavascriptInterface
+    fun version(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
+
+    /** Actualización: baja el APK nuevo (avisando el avance a la página) y abre el instalador de Android. */
+    @JavascriptInterface
+    fun update(url: String) {
+      Thread {
+        fun js(c: String) = web?.post { web?.evaluateJavascript(c, null) }
+        try {
+          val dir = java.io.File(cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+          val f = java.io.File(dir, "ONX-update.apk")
+          val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+          c.instanceFollowRedirects = true; c.connectTimeout = 15000; c.readTimeout = 30000
+          val total = c.contentLengthLong
+          c.inputStream.use { i -> f.outputStream().use { o ->
+            val buf = ByteArray(65536); var n: Int; var got = 0L; var last = -1
+            while (i.read(buf).also { n = it } > 0) {
+              o.write(buf, 0, n); got += n
+              val pct = if (total > 0) (got * 100 / total).toInt() else 0
+              if (pct != last) { last = pct; js("window.onxUpdate && window.onxUpdate($pct)") }
+            }
+          } }
+          runOnUiThread {
+            if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+              js("window.onxUpdate && window.onxUpdate(-2)")
+              startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")))
+              return@runOnUiThread
+            }
+            val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", f)
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+            js("window.onxUpdate && window.onxUpdate(101)")
+          }
+        } catch (e: Throwable) { js("window.onxUpdate && window.onxUpdate(-1)") }
+      }.start()
+    }
+
+    @JavascriptInterface
     fun login() {
       runOnUiThread {
         launchActivityForResult(Intent(this@MainActivity, LoginActivity::class.java)) { r ->

@@ -1451,6 +1451,7 @@ html.mobile .vmini .vm-bar{background:transparent!important;backdrop-filter:none
             <p>Vienen incluidas con la app; no necesitas instalar nada.</p>
             <div class="tools" id="tools"></div>
             <div class="row"><button class="btn btn-g btn-sm" id="updBtn"><svg width="16" height="16"><use href="#i-dl"/></svg>Actualizar yt-dlp</button><span class="sub" style="margin:0;font-size:12px" id="updMsg"></span></div>
+            <div class="row hide" id="appUpdRow" style="margin-top:10px"><button class="btn btn-g btn-sm" id="appUpdBtn"><svg width="16" height="16"><use href="#i-dl"/></svg><span id="appUpdTxt">Buscar actualización de ONX</span></button><span class="sub" style="margin:0;font-size:12px" id="appUpdMsg"></span></div>
           </div>
         </div>
       </section>
@@ -4213,6 +4214,42 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   };
   document.addEventListener("touchstart", pre, { passive: true, capture: true });
   document.addEventListener("pointerdown", pre, { passive: true, capture: true });
+})();
+/* Actualizaciones de la app (Android): se revisan las versiones publicadas en GitHub y se instala la nueva sin salir de ONX */
+(() => {
+  if (!window.OnxAndroid?.version) return;
+  const REPO = "BryanZzzz1/ONX", cur = OnxAndroid.version();
+  const num = v => String(v).replace(/^v/i, "").split(/[.\-]/).map(x => parseInt(x) || 0);
+  const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  const row = $("#appUpdRow"), btn = $("#appUpdBtn"), msg = $("#appUpdMsg"); row.classList.remove("hide");
+  msg.textContent = "Versión instalada: " + cur;
+  let found = null, busy = false;
+  const check = async (manual) => {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json(), tag = j.tag_name || j.name || "";
+      const as = (j.assets || []).find(a => /android.*\.apk$/i.test(a.name));
+      if (as && newer(tag, cur)) {
+        found = { tag, url: as.browser_download_url };
+        $("#appUpdTxt").textContent = "Instalar versión " + tag.replace(/^v/i, "");
+        msg.textContent = "Hay una versión nueva";
+        if (!sessionStorage.getItem("updAsked:" + tag)) { sessionStorage.setItem("updAsked:" + tag, "1"); toast("Hay una versión nueva de ONX (" + tag.replace(/^v/i, "") + "). Está en Ajustes."); }
+      } else if (manual) { msg.textContent = "Ya tienes la última versión (" + cur + ")"; }
+    } catch (e) { if (manual) msg.textContent = "No se pudo revisar. Revisa tu internet."; }
+  };
+  btn.onclick = () => {
+    if (busy) return;
+    if (!found) { msg.textContent = "Buscando…"; check(true); return; }
+    busy = true; msg.textContent = "Descargando 0%"; OnxAndroid.update(found.url);
+  };
+  window.onxUpdate = p => {
+    if (p >= 0 && p <= 100) msg.textContent = "Descargando " + p + "%";
+    else if (p === 101) { msg.textContent = "Listo: confirma la instalación"; busy = false; }
+    else if (p === -2) { msg.textContent = "Permite instalar desde ONX y vuelve a tocar el botón"; busy = false; }
+    else { msg.textContent = "Falló la descarga. Intenta otra vez."; busy = false; }
+  };
+  setTimeout(() => check(false), 4000);
 })();
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
 (() => {
