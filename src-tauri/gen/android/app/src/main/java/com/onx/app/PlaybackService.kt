@@ -99,7 +99,7 @@ class PlaybackService : Service() {
 
     val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
     val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CH) else Notification.Builder(this)
-    b.setSmallIcon(android.R.drawable.ic_media_play)
+    b.setSmallIcon(R.drawable.ic_stat_onx)
       .setContentTitle(title.ifEmpty { "ONX" }).setContentText(artist)
       .setContentIntent(open).setOngoing(playing).setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC)
     art?.let { b.setLargeIcon(it) }

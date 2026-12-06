@@ -1109,6 +1109,15 @@ html.mobile .pbar #pArt .art{position:absolute;inset:0;width:100%!important;heig
 html.mobile .p-np{align-items:center}
 /* ventanita del video en móvil: sin play/pausa (se pausaba al tocarla por error) */
 html.mobile #vmPlay{display:none!important}
+/* ===== Móvil v8: resultados de búsqueda estilo Spotify (foto + nombre en lista) ===== */
+html.mobile #mRoot[data-page="search"] .m-row{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;overflow:visible}
+html.mobile #mRoot[data-page="search"] .m-row .mcard:nth-child(n+5){display:none}
+html.mobile #mRoot[data-page="search"] .arr{display:none}
+html.mobile #mRoot[data-page="search"] .grid{display:flex!important;flex-direction:column;gap:2px;margin-top:6px}
+html.mobile #mRoot[data-page="search"] .mcard{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:14px;align-items:center;padding:6px 0;background:none}
+html.mobile #mRoot[data-page="search"] .mcard .art{width:64px;height:64px;aspect-ratio:auto;box-shadow:none}
+html.mobile #mRoot[data-page="search"] .mcard .t{margin:0;font-size:15.5px;font-weight:700}
+html.mobile #mRoot[data-page="search"] .mcard .s{margin-top:2px;font-size:13px;-webkit-line-clamp:1}
 </style>
 </head>
 <body>
@@ -2823,7 +2832,8 @@ function localTracks() {
 const M = { page: "home", q: "", filter: "all", id: null, data: null, err: "", stack: [], cache: {} };
 function openMusicPage(p, noPush) {
   if (html.dataset.mode === "simple") { setMode("advanced"); setTimeout(() => openMusicPage(p, noPush), 320); return; }
-  if (!noPush && M.page) M.stack.push({ page: M.page, q: M.q, filter: M.filter, id: M.id });
+  if (p.page === "home") M.stack = [];
+  else if (!noPush && M.page) M.stack.push({ page: M.page, q: M.q, filter: M.filter, id: M.id });
   Object.assign(M, { q: M.q, filter: "all", ...p, data: null, err: "" });
   if (aView !== "music") showView("music");
   toggleLyrics(false);
@@ -2862,7 +2872,7 @@ async function loadMusic() {
   renderMusic();
 }
 function musicHead() {
-  return `<div class="m-head"><button class="m-back" id="mBack" ${M.stack.length ? "" : "disabled"} data-tip="Atrás">${icon("i-chev", 18)}</button>
+  return `<div class="m-head"><button class="m-back" id="mBack" ${M.stack.length && M.page !== "home" ? "" : "disabled"} data-tip="Atrás">${icon("i-chev", 18)}</button>
     <form class="m-search" id="mForm" autocomplete="off">${icon("i-search", 17)}<input id="mQ" placeholder="¿Qué quieres escuchar?" value="${esc(M.page === "search" ? M.q : "")}" spellcheck="false"></form>
     <button class="icon-btn" id="mHome" data-tip="Inicio de Música">${icon("i-home", 19)}</button></div>`;
 }
@@ -2876,6 +2886,7 @@ function renderMusic() {
   else if (M.page === "search") body = searchHTML(M.data);
   else if (M.page === "artist") body = artistHTML(M.data);
   else body = collectionHTML(M.data);
+  root.dataset.page = M.page;
   root.innerHTML = musicHead() + body;
   $("#mForm").onsubmit = e => { e.preventDefault(); const q = $("#mQ").value.trim(); if (q) openMusicPage({ page: "search", q, filter: "all" }); };
   $("#mBack").onclick = musicBack; $("#mHome").onclick = () => openMusicPage({ page: "home" });
