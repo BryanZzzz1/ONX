@@ -22,8 +22,6 @@
 
 <br>
 
-<img src="docs/img/ui-musica.png" alt="ONX: descarga, escucha y mira YouTube desde una sola app" width="100%">
-
 </div>
 
 ---
