@@ -67,6 +67,7 @@ class LoginActivity : Activity() {
         return false
       }
       override fun onPageFinished(view: WebView, url: String) {
+        if (url.contains("accounts.google.com")) fillEmail(view)
         // Ya dentro de YouTube y con la sesión creada → capturar solo
         if (url.contains("youtube.com") && hasSession()) view.postDelayed({ finishWithCookies() }, 1500)
       }
@@ -77,7 +78,24 @@ class LoginActivity : Activity() {
 
   private var mail = ""
 
+  private var prefill = ""
+  private var prefilled = false
+
+  /** Escribe el correo en la pantalla de Google y pulsa «Siguiente» (solo queda la contraseña). */
+  private fun fillEmail(view: WebView, tries: Int = 0) {
+    if (prefill.isEmpty() || prefilled || tries > 6) return
+    val js = "(function(e){var i=document.querySelector('input[type=email],input#identifierId');if(!i)return 0;" +
+      "var s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,e);" +
+      "i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));" +
+      "setTimeout(function(){var b=document.querySelector('#identifierNext button')||document.querySelector('#identifierNext');if(b)b.click();},350);return 1;})(" +
+      org.json.JSONObject.quote(prefill) + ")"
+    view.evaluateJavascript(js) { r ->
+      if (r == "1") prefilled = true else view.postDelayed({ fillEmail(view, tries + 1) }, 700)
+    }
+  }
+
   private fun normalLogin(email: String) {
+    if (email.contains("@")) prefill = email
     val q = if (email.contains("@")) "&Email=" + java.net.URLEncoder.encode(email, "UTF-8") + "&login_hint=" + java.net.URLEncoder.encode(email, "UTF-8") else ""
     web.loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&hl=es&continue=https%3A%2F%2Fmusic.youtube.com%2F" + q)
   }

@@ -4492,9 +4492,9 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   /* Después de entrar a la cuenta ONX: si YouTube no está conectado, se ofrece conectarlo con un toque */
   async function offerYT() {
     try {
-      if (sessionStorage.getItem("ytOffered")) return;
+      if (LS.get("ytOffered", false)) return;
       const st = await mapi("status").catch(() => null); if (!st || st.auth) return;
-      sessionStorage.setItem("ytOffered", "1");
+      LS.set("ytOffered", true);
       document.getElementById("updSheet")?.remove();
       const d = document.createElement("div"); d.id = "updSheet";
       d.innerHTML = `<div class="us-card"><div class="us-ic">${icon("i-key", 26)}</div><h3>Conecta tu YouTube</h3>
