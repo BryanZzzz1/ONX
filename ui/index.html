@@ -1407,7 +1407,14 @@ function openLogin(opts = {}) {
   hideTip(); renderLogin(true);
   if (opts.autostart && state.login?.state !== "running") startLogin();
 }
-function startLogin() { api("/api/login", {}).then(poll).catch(e => toast(e.message, true)); state.login = { state: "running", step: "opening", msg: "Preparando el navegador…" }; renderLogin(true); }
+window.onxLoginDone = (ok, n) => { api("/api/login_done", { ok, n }).then(poll).catch(() => {}); if (!ok) { state.login = { state: "idle" }; renderLogin(true); } };
+function startLogin() {
+  if (window.OnxAndroid) { // Android: ventana de inicio de sesión nativa
+    state.login = { state: "running", step: "capturing", msg: "Inicia sesión en la ventana que se abrió. Se cierra sola al terminar." }; renderLogin(true);
+    window.OnxAndroid.login(); return;
+  }
+  api("/api/login", {}).then(poll).catch(e => toast(e.message, true)); state.login = { state: "running", step: "opening", msg: "Preparando el navegador…" }; renderLogin(true);
+}
 function renderLogin(force) {
   const m = $("#modal");
   if (!force && !(m.classList.contains("login") && $("#modalBg").classList.contains("show"))) return;
@@ -1432,13 +1439,13 @@ function renderLogin(force) {
     msg = `<div class="lg-msg err">${icon("i-warn", 17)}<div>${esc(L.msg || "")}</div></div>`;
     btns = `<button class="btn btn-acc" id="lgStart">Reintentar</button><button class="btn btn-g" data-close>Cerrar</button>`;
   } else {
-    btns = `<button class="btn btn-acc" id="lgStart">${icon("i-key", 17)}${state.session ? "Renovar sesión" : "Abrir navegador e iniciar sesión"}</button><button class="btn btn-g" data-close>Ahora no</button>`;
+    btns = `<button class="btn btn-acc" id="lgStart">${icon("i-key", 17)}${state.session ? "Renovar sesión" : (window.OnxAndroid ? "Iniciar sesión con Google" : "Abrir navegador e iniciar sesión")}</button><button class="btn btn-g" data-close>Ahora no</button>`;
   }
   modal(`
     <div class="lg-hd"><div class="kic">${icon("i-key", 22)}</div><div><h3>Iniciar sesión en YouTube</h3>${reason}</div><button class="icon-btn" data-close style="margin-left:auto">${icon("i-x", 18)}</button></div>
     <div class="lg-steps">${steps}</div>${msg}
     <div class="actions" style="justify-content:flex-end">${btns}</div>
-    <div class="lg-note">Es un navegador normal (sin control remoto), por eso Google te deja entrar. Tu Chrome de siempre no se toca y ONX nunca ve tu contraseña: solo guarda las cookies de YouTube en tu PC (carpeta .yvd).</div>`, "login");
+    <div class="lg-note">${window.OnxAndroid ? "Se abre una ventana segura de Google. ONX nunca ve tu contraseña: solo guarda las cookies de YouTube dentro de la app." : "Es un navegador normal (sin control remoto), por eso Google te deja entrar. Tu Chrome de siempre no se toca y ONX nunca ve tu contraseña: solo guarda las cookies de YouTube en tu PC (carpeta .yvd)."}</div>`, "login");
   const b = id => document.getElementById(id);
   if (b("lgStart")) b("lgStart").onclick = startLogin;
   if (b("lgNow")) b("lgNow").onclick = () => { api("/api/login_capture", {}).then(poll); b("lgNow").disabled = true; };

@@ -123,6 +123,24 @@ fn format_args(quality: &str, container: &str) -> Vec<String> {
     vec!["-f".into(), fmt, "--merge-output-format".into(), merge.into(), "-S".into(), sort]
 }
 
+/// Crea el trabajo en la lista (lo usa Android; en escritorio lo hace `start`).
+#[allow(dead_code)]
+pub fn new_job(jobs: &Shared, url: &str, quality: &str, meta: &Value) -> u64 {
+    let mut j = jobs.lock().unwrap();
+    j.next += 1;
+    let id = j.next;
+    j.list.push(Job {
+        id,
+        url: url.to_string(),
+        title: meta["title"].as_str().unwrap_or(url).to_string(),
+        thumbnail: meta["thumbnail"].as_str().unwrap_or("").to_string(),
+        quality: quality.to_string(),
+        status: "queued".into(),
+        ..Default::default()
+    });
+    id
+}
+
 pub fn start(jobs: &Shared, tool: Tool, cfg: Config, url: String, quality: String, playlist: bool, meta: Value) -> u64 {
     let id = {
         let mut j = jobs.lock().unwrap();

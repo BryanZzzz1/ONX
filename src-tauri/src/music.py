@@ -17,6 +17,7 @@ import time
 import traceback
 
 FAKE = os.environ.get("ONX_MUSIC_FAKE") == "1"
+ANDROID = bool(os.environ.get("ONX_ANDROID"))
 COOKIES = os.environ.get("ONX_COOKIES", "")
 
 if not FAKE:
@@ -616,6 +617,8 @@ def c_fetch(a):
         "cachedir": os.path.join(os.path.dirname(COOKIES) if COOKIES else tempfile.gettempdir(), "ytdlp_cache"),
         "updatetime": False,
     }
+    if os.environ.get("ONX_QJS"):
+        opts["js_runtimes"] = {"quickjs": {"path": os.environ["ONX_QJS"]}}
     tmp_cookies = None
     if COOKIES and os.path.isfile(COOKIES):
         # Copia propia por pedido: yt-dlp reescribe el archivo y puede haber varias descargas a la vez
@@ -970,6 +973,8 @@ def _ydl_opts(extra=None):
         os.close(fd)
         shutil.copyfile(COOKIES, tmp)
         o["cookiefile"] = tmp
+    if os.environ.get("ONX_QJS"):  # Android: motor JavaScript QuickJS (sin Deno)
+        o["js_runtimes"] = {"quickjs": {"path": os.environ["ONX_QJS"]}}
     o.update(extra or {})
     return o, tmp
 
@@ -1311,25 +1316,28 @@ def c_vfetch(a):
             _vprog[vid] = {"pct": round(pct, 1), "stage": f"Descargando {kind}…"}
         elif d.get("status") == "finished":
             _vprog[vid] = {"pct": 100, "stage": "Uniendo…"}
-    o, tmp = _ydl_opts({
-        "skip_download": False, "noplaylist": True, "progress_hooks": [hook],
-        "format": f"bv*[height<={h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<={h}]+ba/b[height<={h}]/b",
-        "merge_output_format": "mp4", "outtmpl": os.path.join(out_dir, f"{vid}_{h}.%(ext)s"),
-        "retries": 3, "fragment_retries": 5, "concurrent_fragment_downloads": 6, "updatetime": False,
-    })
-    try:
-        with yt_dlp.YoutubeDL(o) as y:
-            info = y.extract_info(f"https://www.youtube.com/watch?v={vid}", download=True)
-            path = (info.get("requested_downloads") or [{}])[0].get("filepath") or y.prepare_filename(info)
-    except Exception as e:  # noqa: BLE001
-        _vprog[vid] = {"pct": 0, "stage": "Error"}
-        raise UserError(re.sub(r"\x1b\[[0-9;]*m", "", str(e))) from e
-    finally:
-        if tmp:
-            try:
-                os.remove(tmp)
-            except OSError:
-                pass
+    if ANDROID:
+        path = _android_video(vid, h, out_dir, hook)
+    else:
+        o, tmp = _ydl_opts({
+            "skip_download": False, "noplaylist": True, "progress_hooks": [hook],
+            "format": f"bv*[height<={h}][vcodec^=avc1]+ba[ext=m4a]/bv*[height<={h}]+ba/b[height<={h}]/b",
+            "merge_output_format": "mp4", "outtmpl": os.path.join(out_dir, f"{vid}_{h}.%(ext)s"),
+            "retries": 3, "fragment_retries": 5, "concurrent_fragment_downloads": 6, "updatetime": False,
+        })
+        try:
+            with yt_dlp.YoutubeDL(o) as y:
+                info = y.extract_info(f"https://www.youtube.com/watch?v={vid}", download=True)
+                path = (info.get("requested_downloads") or [{}])[0].get("filepath") or y.prepare_filename(info)
+        except Exception as e:  # noqa: BLE001
+            _vprog[vid] = {"pct": 0, "stage": "Error"}
+            raise UserError(re.sub(r"\x1b\[[0-9;]*m", "", str(e))) from e
+        finally:
+            if tmp:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
     _vprog[vid] = {"pct": 100, "stage": "Listo"}
     return {"video": _register("file:" + path, {}), "path": path}
 
@@ -1363,8 +1371,390 @@ def c_vstat(a):
     return {"status": _stat.get(k[-2] if len(k) >= 2 else "", None)}
 
 
+# ----------------------------------------------------------------- Android: análisis y descargas sin FFmpeg
+def _android_ctx():
+    from com.chaquo.python import Python
+    return Python.getPlatform().getApplication()
+
+
+def _mux(vpath, apath, out):
+    """Une video + audio en un MP4 con MediaMuxer (Android no trae FFmpeg)."""
+    from java import jclass
+    Extractor = jclass("android.media.MediaExtractor")
+    Muxer = jclass("android.media.MediaMuxer")
+    Fmt = jclass("android.media.MediaMuxer$OutputFormat")
+    Buf = jclass("java.nio.ByteBuffer")
+    Info = jclass("android.media.MediaCodec$BufferInfo")
+    mux = Muxer(out, Fmt.MUXER_OUTPUT_MPEG_4)
+    tracks = []
+    for path, kind in ((vpath, "video/"), (apath, "audio/")):
+        ex = Extractor()
+        ex.setDataSource(path)
+        for i in range(ex.getTrackCount()):
+            f = ex.getTrackFormat(i)
+            if str(f.getString("mime")).startswith(kind):
+                ex.selectTrack(i)
+                tracks.append((ex, mux.addTrack(f)))
+                break
+        else:
+            ex.release()
+            raise UserError("No pude leer el video descargado.")
+    mux.start()
+    buf = Buf.allocate(2 * 1024 * 1024)
+    info = Info()
+    try:
+        for ex, t in tracks:
+            while True:
+                n = ex.readSampleData(buf, 0)
+                if n < 0:
+                    break
+                info.set(0, n, ex.getSampleTime(), ex.getSampleFlags())
+                mux.writeSampleData(t, buf, info)
+                ex.advance()
+            ex.release()
+    finally:
+        mux.stop()
+        mux.release()
+
+
+def _android_video(vid, h, out_dir, hook):
+    """Video para ver dentro de la app: baja video y audio por separado y los une."""
+    import yt_dlp
+    final = os.path.join(out_dir, f"{vid}_{h}.mp4")
+    info = _dl_formats(f"https://www.youtube.com/watch?v={vid}", h, out_dir, f"{vid}_{h}", hook)
+    vf, af = info
+    try:
+        if af:
+            _vprog[vid] = {"pct": 100, "stage": "Uniendo…"}
+            _mux(vf, af, final)
+            for f in (vf, af):
+                try:
+                    os.remove(f)
+                except OSError:
+                    pass
+        else:
+            os.replace(vf, final)
+    except Exception as e:  # noqa: BLE001
+        raise UserError(f"No pude preparar el video: {e}") from e
+    return final
+
+
+def _dl_formats(url, h, out_dir, stem, hook, extra=None):
+    """Descarga el mejor video H.264 (≤ h) y el audio M4A como archivos separados. Devuelve (video, audio|None)."""
+    import yt_dlp
+    sel = (f"bv*[height<={h}][vcodec^=avc1],ba[ext=m4a]/ba[ext=m4a]/ba")
+    attempts = [sel, f"b[height<={h}][ext=mp4]/b[ext=mp4]/b"]
+    last = None
+    for fmt in attempts:
+        o, tmp = _ydl_opts({
+            "skip_download": False, "noplaylist": True, "progress_hooks": [hook], "format": fmt,
+            "outtmpl": os.path.join(out_dir, f"{stem}.%(format_id)s.%(ext)s"),
+            "retries": 3, "fragment_retries": 5, "concurrent_fragment_downloads": 4, "updatetime": False,
+        })
+        o.update(extra or {})
+        try:
+            with yt_dlp.YoutubeDL(o) as y:
+                info = y.extract_info(url, download=True)
+            rd = info.get("requested_downloads") or []
+            vf = af = None
+            for d in rd:
+                fp = d.get("filepath")
+                if not fp:
+                    continue
+                if d.get("vcodec") not in (None, "none"):
+                    vf = fp
+                    if d.get("acodec") not in (None, "none"):
+                        af = None  # ya trae audio
+                else:
+                    af = fp
+            if vf:
+                return vf, af
+            last = "YouTube no entregó un video compatible."
+        except Exception as e:  # noqa: BLE001
+            last = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
+        finally:
+            if tmp:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+    raise UserError(last or "No pude descargar el video.")
+
+
+def c_ainfo(a):
+    """Analiza un link (equivale a yt-dlp -J --flat-playlist)."""
+    url = a["url"]
+    v = _ydl_inproc(url, {"extract_flat": "in_playlist", "noplaylist": False}, 90)
+    if v.get("_type") == "playlist":
+        entries = [e for e in (v.get("entries") or []) if e]
+        thumb = None
+        th = v.get("thumbnails") or (entries[0].get("thumbnails") if entries else None) or []
+        if th:
+            thumb = th[-1].get("url")
+        return {"playlist": True, "title": v.get("title"), "uploader": v.get("uploader") or v.get("channel"),
+                "count": len(entries), "thumbnail": thumb, "heights": [1080, 720, 480, 360]}
+    hs = sorted({f["height"] for f in (v.get("formats") or []) if f.get("vcodec") not in (None, "none") and f.get("height")}, reverse=True)
+    return {"playlist": False, "title": v.get("title"), "uploader": v.get("uploader") or v.get("channel"),
+            "duration": v.get("duration"), "thumbnail": v.get("thumbnail"), "views": v.get("view_count"), "heights": hs}
+
+
+def _publish(src, kind, name, mime):
+    """Guarda el archivo en Música/ONX o Películas/ONX (MediaStore). Devuelve la ruta final."""
+    from java import jclass, jint
+    ctx = _android_ctx()
+    res = ctx.getContentResolver()
+    audio = kind == "audio"
+    coll = jclass("android.provider.MediaStore$Audio$Media" if audio else "android.provider.MediaStore$Video$Media").EXTERNAL_CONTENT_URI
+    cv = jclass("android.content.ContentValues")()
+    cv.put("_display_name", name)
+    cv.put("mime_type", mime)
+    cv.put("relative_path", "Music/ONX" if audio else "Movies/ONX")
+    cv.put("is_pending", jint(1))
+    uri = res.insert(coll, cv)
+    if uri is None:
+        raise UserError("Android no me dejó crear el archivo en Música/Películas.")
+    pfd = res.openFileDescriptor(uri, "w")
+    fd = pfd.detachFd()
+    with os.fdopen(fd, "wb") as out, open(src, "rb") as f:
+        while True:
+            chunk = f.read(1024 * 1024)
+            if not chunk:
+                break
+            out.write(chunk)
+    cv2 = jclass("android.content.ContentValues")()
+    cv2.put("is_pending", jint(0))
+    res.update(uri, cv2, None, None)
+    path = None
+    try:
+        from java import jarray
+        cur = res.query(uri, jarray(jclass("java.lang.String"))(["_data"]), None, None, None)
+        if cur is not None:
+            if cur.moveToFirst():
+                path = cur.getString(0)
+            cur.close()
+    except Exception:  # noqa: BLE001
+        pass
+    return str(path) if path else f"/storage/emulated/0/{'Music' if audio else 'Movies'}/ONX/{name}"
+
+
+def _safe_name(s):
+    s = re.sub(r'[\\/:*?"<>|]+', " ", s or "").strip(". ")
+    return re.sub(r"\s+", " ", s)[:120] or "ONX"
+
+
+def _tag_m4a(path, info, thumb_bytes):
+    try:
+        from mutagen.mp4 import MP4, MP4Cover
+        t = MP4(path)
+        title = info.get("track") or info.get("title") or ""
+        artist = info.get("artist") or ", ".join(info.get("artists") or []) or info.get("uploader") or ""
+        if title:
+            t["\xa9nam"] = [title]
+        if artist:
+            t["\xa9ART"] = [artist]
+        if info.get("album"):
+            t["\xa9alb"] = [info["album"]]
+        if info.get("release_year") or info.get("upload_date"):
+            t["\xa9day"] = [str(info.get("release_year") or str(info.get("upload_date"))[:4])]
+        if thumb_bytes:
+            t["covr"] = [MP4Cover(thumb_bytes, imageformat=MP4Cover.FORMAT_JPEG)]
+        t.save()
+    except Exception as e:  # noqa: BLE001
+        log(f"etiquetas M4A: {e}")
+
+
+def _square_cover(url):
+    """Descarga la carátula y la recorta al cuadrado del centro (JPG)."""
+    try:
+        import io
+        import requests
+        from PIL import Image
+        r = requests.get(url, timeout=20)
+        im = Image.open(io.BytesIO(r.content)).convert("RGB")
+        w, h = im.size
+        m = min(w, h)
+        im = im.crop(((w - m) // 2, (h - m) // 2, (w - m) // 2 + m, (h - m) // 2 + m))
+        if m > 800:
+            im = im.resize((800, 800))
+        b = io.BytesIO()
+        im.save(b, "JPEG", quality=92)
+        return b.getvalue()
+    except Exception as e:  # noqa: BLE001
+        log(f"carátula: {e}")
+        return None
+
+
+_dls = {}
+
+
+class _Cancelled(Exception):
+    pass
+
+
+def _fmt_speed(b):
+    if not b:
+        return ""
+    for u in ("B/s", "KB/s", "MB/s", "GB/s"):
+        if b < 1024 or u == "GB/s":
+            return f"{b:.1f} {u}" if u != "B/s" else f"{b:.0f} {u}"
+        b /= 1024
+
+
+def _fmt_eta(s):
+    if s is None:
+        return ""
+    s = int(s)
+    return f"{s // 60}:{s % 60:02d}"
+
+
+def _dl_one(st, url, quality, tmpdir, playlist_title=""):
+    import yt_dlp
+    audio = quality == "audio"
+    h = int(quality) if str(quality).isdigit() else 1080
+    part = {"video": 0}
+
+    def hook(d):
+        if st["cancel"]:
+            raise _Cancelled()
+        if d.get("status") == "downloading":
+            tot = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
+            pct = (d.get("downloaded_bytes", 0) / tot * 100) if tot else 0
+            isv = (d.get("info_dict") or {}).get("vcodec") not in (None, "none")
+            if audio:
+                st["progress"] = pct * 0.97
+            else:
+                st["progress"] = pct * 0.9 if isv else 90 + pct * 0.08
+            st["phase"] = "video" if isv else "audio"
+            st["status"] = "downloading"
+            st["speed"] = _fmt_speed(d.get("speed"))
+            st["eta"] = _fmt_eta(d.get("eta"))
+        elif d.get("status") == "finished":
+            st["status"] = "processing"
+            st["speed"] = st["eta"] = ""
+    stem = "dl"
+    meta = {}
+    if audio:
+        o, tmp = _ydl_opts({
+            "skip_download": False, "noplaylist": True, "progress_hooks": [hook],
+            "format": "140/ba[ext=m4a]/ba", "outtmpl": os.path.join(tmpdir, "a.%(ext)s"),
+            "retries": 3, "fragment_retries": 5, "concurrent_fragment_downloads": 4, "updatetime": False,
+        })
+        try:
+            with yt_dlp.YoutubeDL(o) as y:
+                info = y.extract_info(url, download=True)
+            meta = info
+            path = (info.get("requested_downloads") or [{}])[0].get("filepath")
+        finally:
+            if tmp:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+        if not path or not os.path.isfile(path):
+            raise UserError("No pude descargar el audio.")
+        st["title"] = meta.get("track") or meta.get("title") or st["title"]
+        st["thumbnail"] = meta.get("thumbnail") or st["thumbnail"]
+        st["status"] = "processing"
+        _tag_m4a(path, meta, _square_cover(meta.get("thumbnail")) if meta.get("thumbnail") else None)
+        artist = meta.get("artist") or ", ".join(meta.get("artists") or [])
+        base = _safe_name((artist + " - " if artist else "") + (meta.get("track") or meta.get("title") or "ONX"))
+        return _publish(path, "audio", base + ".m4a", "audio/mp4"), meta
+    vf, af = _dl_formats(url, h, tmpdir, "v", hook)
+    st["status"] = "processing"
+    st["progress"] = 98
+    info = _ydl_inproc(url, {"noplaylist": True}, 60) if not meta else meta
+    final = os.path.join(tmpdir, "final.mp4")
+    if af:
+        _mux(vf, af, final)
+    else:
+        final = vf
+    ht = info.get("height") or h
+    base = _safe_name(f"{info.get('title') or 'video'} [{ht}p]")
+    return _publish(final, "video", base + ".mp4", "video/mp4"), info
+
+
+def _dl_run(st, a):
+    import shutil
+    import tempfile
+    url, quality, playlist = a["url"], a.get("quality", "best"), bool(a.get("playlist"))
+    tmpbase = os.path.join(os.path.dirname(COOKIES) if COOKIES else tempfile.gettempdir(), "tmp")
+    os.makedirs(tmpbase, exist_ok=True)
+    try:
+        urls = [url]
+        if playlist:
+            v = _ydl_inproc(url, {"extract_flat": "in_playlist", "noplaylist": False}, 120)
+            urls = []
+            for e in v.get("entries") or []:
+                if e and (e.get("url") or e.get("id")):
+                    u = e.get("url") or ""
+                    urls.append(u if u.startswith("http") else f"https://www.youtube.com/watch?v={e.get('id')}")
+        errs = 0
+        for i, u in enumerate(urls):
+            if st["cancel"]:
+                raise _Cancelled()
+            tmpdir = tempfile.mkdtemp(dir=tmpbase)
+            try:
+                st["progress"] = 0
+                path, meta = _dl_one(st, u, quality, tmpdir)
+                st["file"] = path
+                st["items_done"] += 1
+                st["meta"] = {"title": meta.get("track") or meta.get("title") or "", "thumbnail": meta.get("thumbnail") or "",
+                              "uploader": meta.get("uploader") or "", "duration": meta.get("duration") or 0}
+                st["new_files"].append({"file": path, **st["meta"]})
+            except _Cancelled:
+                raise
+            except Exception as e:  # noqa: BLE001
+                errs += 1
+                log(f"descarga {u}: {traceback.format_exc()[-1200:]}")
+                if not playlist:
+                    raise
+                st["error"] = re.sub(r"\x1b\[[0-9;]*m", "", str(e))
+            finally:
+                shutil.rmtree(tmpdir, ignore_errors=True)
+        if st["items_done"] == 0 and errs:
+            raise UserError(st.get("error") or "No pude descargar nada.")
+        st["status"] = "done"
+        st["progress"] = 100
+    except _Cancelled:
+        st["status"] = "cancelled"
+    except UserError as e:
+        st["status"], st["error"] = "error", str(e)
+    except Exception as e:  # noqa: BLE001
+        log(f"descarga: {traceback.format_exc()[-1500:]}")
+        text = re.sub(r"\x1b\[[0-9;]*m", "", str(e)) or e.__class__.__name__
+        st["status"], st["error"] = "error", text
+    finally:
+        st["speed"] = st["eta"] = ""
+
+
+def c_dl_start(a):
+    st = {"status": "downloading", "phase": "", "progress": 0, "speed": "", "eta": "", "title": "", "thumbnail": "",
+          "file": None, "items_done": 0, "error": None, "cancel": False, "new_files": [], "sent": 0}
+    _dls[a["id"]] = st
+    threading.Thread(target=_dl_run, args=(st, a), daemon=True).start()
+    return {}
+
+
+def c_dl_status(a):
+    st = _dls.get(a["id"])
+    if not st:
+        raise UserError("Descarga desconocida")
+    new = st["new_files"][st["sent"]:]
+    st["sent"] = len(st["new_files"])
+    out = {k: v for k, v in st.items() if k not in ("cancel", "new_files", "sent", "meta")}
+    out["new_files"] = new
+    return out
+
+
+def c_dl_cancel(a):
+    st = _dls.get(a["id"])
+    if st:
+        st["cancel"] = True
+    return {}
+
+
 COMMANDS = {
-    "fetch": c_fetch, "songof": c_songof, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
+    "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
     "liked": c_liked, "library": c_library, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }

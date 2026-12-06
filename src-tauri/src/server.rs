@@ -29,16 +29,26 @@ pub struct App {
 }
 
 fn detect_tools(app: &App) {
-    let tool = util::find_ytdlp();
-    *app.tools.lock().unwrap() = json!({
-        "ytdlp": tool.as_ref().map(|t| t.version.clone()),
-        "bundled": tool.as_ref().map(|t| t.bundled).unwrap_or(false),
-        "ffmpeg": util::find_ffmpeg().is_some(),
-        "deno": util::find_deno().is_some(),
-        "browser": login::find_browser().map(|b| b.0),
-        "ready": true,
-    });
-    *app.tool.lock().unwrap() = tool;
+    #[cfg(target_os = "android")]
+    {
+        // Android: yt-dlp, FFmpeg (MediaMuxer) y QuickJS vienen dentro de la app
+        *app.tools.lock().unwrap() = json!({"ytdlp": "incluido", "bundled": true, "ffmpeg": true, "deno": true, "browser": "WebView", "ready": true});
+        *app.tool.lock().unwrap() = Some(Tool { program: String::new(), prefix: vec![], version: "incluido".into(), bundled: true });
+        return;
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let tool = util::find_ytdlp();
+        *app.tools.lock().unwrap() = json!({
+            "ytdlp": tool.as_ref().map(|t| t.version.clone()),
+            "bundled": tool.as_ref().map(|t| t.bundled).unwrap_or(false),
+            "ffmpeg": util::find_ffmpeg().is_some(),
+            "deno": util::find_deno().is_some(),
+            "browser": login::find_browser().map(|b| b.0),
+            "ready": true,
+        });
+        *app.tool.lock().unwrap() = tool;
+    }
 }
 
 pub fn random_token() -> String {
@@ -207,7 +217,11 @@ fn handle(app: &Arc<App>, mut req: Request) {
                 return send_json(req, 400, json!({"error": no_ytdlp()}));
             };
             let cfg = app.cfg.lock().unwrap().clone();
-            match ytdlp::analyze(&tool, &cfg, b["url"].as_str().unwrap_or("").trim()) {
+            #[cfg(target_os = "android")]
+            let res = app.music.call_t("ainfo", json!({"url": b["url"].as_str().unwrap_or("").trim()}), 120);
+            #[cfg(not(target_os = "android"))]
+            let res = ytdlp::analyze(&tool, &cfg, b["url"].as_str().unwrap_or("").trim());
+            match res {
                 Ok(v) => send_json(req, 200, v),
                 Err(e) => send_json(req, 400, json!({"error": e})),
             }
@@ -216,11 +230,21 @@ fn handle(app: &Arc<App>, mut req: Request) {
             let Some(tool) = app.tool.lock().unwrap().clone() else {
                 return send_json(req, 400, json!({"error": no_ytdlp()}));
             };
+            #[allow(unused_variables)]
             let cfg = app.cfg.lock().unwrap().clone();
             let url = b["url"].as_str().unwrap_or("").trim().to_string();
             if url.is_empty() {
                 return send_json(req, 400, json!({"error": "Falta el link."}));
             }
+            #[cfg(target_os = "android")]
+            let id = {
+                let (quality, playlist, meta) = (b["quality"].as_str().unwrap_or("best").to_string(), b["playlist"].as_bool().unwrap_or(false), b["meta"].clone());
+                let id = ytdlp::new_job(&app.jobs, &url, &quality, &meta);
+                let a = app.clone();
+                std::thread::spawn(move || android_job(a, id, url, quality, playlist));
+                id
+            };
+            #[cfg(not(target_os = "android"))]
             let id = ytdlp::start(
                 &app.jobs, tool, cfg, url,
                 b["quality"].as_str().unwrap_or("best").to_string(),
@@ -230,6 +254,8 @@ fn handle(app: &Arc<App>, mut req: Request) {
             send_json(req, 200, json!({"id": id}));
         }
         (Method::Post, "/api/cancel") => {
+            #[cfg(target_os = "android")]
+            { let _ = app.music.call_t("dl_cancel", json!({"id": b["id"].as_u64().unwrap_or(0)}), 10); }
             ytdlp::cancel(&app.jobs, b["id"].as_u64().unwrap_or(0));
             send_json(req, 200, json!({}));
         }
@@ -312,6 +338,19 @@ fn handle(app: &Arc<App>, mut req: Request) {
                     Err(e) => json!({"state": "error", "msg": e}),
                 };
             });
+            send_json(req, 200, json!({}));
+        }
+        (Method::Post, "/api/login_done") => {
+            // Android: la ventana de inicio de sesión ya guardó cookies.txt
+            let ok = b["ok"].as_bool().unwrap_or(false) && util::cookies_path().is_file();
+            *app.login.lock().unwrap() = if ok {
+                let mut cfg = app.cfg.lock().unwrap();
+                cfg.cookies = "session".into();
+                cfg.save();
+                json!({"state": "ok", "msg": format!("Sesión guardada ({} cookies).", b["n"].as_u64().unwrap_or(0))})
+            } else {
+                json!({"state": "idle"})
+            };
             send_json(req, 200, json!({}));
         }
         (Method::Post, "/api/login_ack") => {
@@ -433,6 +472,47 @@ fn no_ytdlp() -> String {
 }
 
 /// Solo se permite tocar archivos dentro de la carpeta de descargas o los registrados en la biblioteca.
+/// Android: lanza la descarga en el motor Python y refleja su progreso en la lista de descargas.
+#[cfg(target_os = "android")]
+fn android_job(app: Arc<App>, id: u64, url: String, quality: String, playlist: bool) {
+    let set = |f: &dyn Fn(&mut ytdlp::Job)| { if let Some(j) = app.jobs.lock().unwrap().list.iter_mut().find(|j| j.id == id) { f(j) } };
+    if let Err(e) = app.music.call_t("dl_start", json!({"id": id, "url": url, "quality": quality, "playlist": playlist}), 30) {
+        set(&|j| { j.status = "error".into(); j.error = Some(e.clone()); });
+        return;
+    }
+    loop {
+        std::thread::sleep(std::time::Duration::from_millis(700));
+        let cancelled = app.jobs.lock().unwrap().list.iter().any(|j| j.id == id && j.status == "cancelled");
+        if cancelled { return; }
+        let Ok(v) = app.music.call_t("dl_status", json!({"id": id}), 20) else { continue };
+        for f in v["new_files"].as_array().cloned().unwrap_or_default() {
+            util::library_add(util::LibEntry {
+                file: f["file"].as_str().unwrap_or("").to_string(),
+                title: f["title"].as_str().unwrap_or("").to_string(),
+                thumbnail: f["thumbnail"].as_str().unwrap_or("").to_string(),
+                uploader: f["uploader"].as_str().unwrap_or("").to_string(),
+                duration: f["duration"].as_f64().unwrap_or(0.0),
+                added: util::now(),
+                playlist: String::new(),
+            });
+        }
+        let status = v["status"].as_str().unwrap_or("downloading").to_string();
+        set(&|j| {
+            j.status = status.clone();
+            if let Some(x) = v["phase"].as_str() { j.phase = x.into(); }
+            j.progress = v["progress"].as_f64().unwrap_or(0.0);
+            j.speed = v["speed"].as_str().unwrap_or("").into();
+            j.eta = v["eta"].as_str().unwrap_or("").into();
+            if let Some(t) = v["title"].as_str().filter(|t| !t.is_empty()) { j.title = t.into(); }
+            if let Some(t) = v["thumbnail"].as_str().filter(|t| !t.is_empty()) { j.thumbnail = t.into(); }
+            j.items_done = v["items_done"].as_u64().unwrap_or(0) as u32;
+            if let Some(f) = v["file"].as_str() { j.file = Some(f.into()); }
+            if status == "error" { j.error = Some(v["error"].as_str().unwrap_or("Error desconocido").into()); }
+        });
+        if matches!(status.as_str(), "done" | "error" | "cancelled") { return; }
+    }
+}
+
 fn allowed(p: &Path, folder: &str) -> bool {
     let Ok(cp) = p.canonicalize() else { return false };
     if let Ok(cd) = music::cache_dir().canonicalize() {

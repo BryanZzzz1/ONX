@@ -62,6 +62,17 @@ android {
     buildFeatures {
         buildConfig = true
     }
+    // QuickJS (libqjs.so) se ejecuta como programa: debe quedar extraído en disco
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+    sourceSets {
+        getByName("main") {
+            jniLibs.srcDir("../../../android-libs")
+        }
+    }
 }
 
 kotlin {
