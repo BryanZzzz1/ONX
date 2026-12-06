@@ -1,6 +1,7 @@
 package com.onx.app
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.system.Os
 import android.webkit.JavascriptInterface
@@ -8,6 +9,7 @@ import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.WindowInsetsCompat
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
@@ -19,6 +21,17 @@ class MainActivity : TauriActivity() {
   inner class Bridge {
     @JavascriptInterface
     fun insets(): String = Insets().insets()
+
+    /** Video a pantalla completa: gira a horizontal y oculta las barras del sistema (como YouTube). */
+    @JavascriptInterface
+    fun landscape(on: Boolean) {
+      runOnUiThread {
+        requestedOrientation = if (on) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        val c = WindowCompat.getInsetsController(window, window.decorView)
+        c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (on) c.hide(WindowInsetsCompat.Type.systemBars()) else c.show(WindowInsetsCompat.Type.systemBars())
+      }
+    }
 
     @JavascriptInterface
     fun login() {

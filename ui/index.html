@@ -1021,6 +1021,29 @@ html.mobile #libGrid .card .more{position:static;opacity:1;grid-column:3;grid-ro
 .fs-t{font-weight:800;font-size:15px;margin:10px 6px 10px;color:var(--muted)}
 .fs-row{display:flex;flex-wrap:wrap;gap:8px;padding:0 4px 8px}
 .fs-row .chip{height:42px;padding:0 18px;font-size:14.5px;border-radius:999px}
+.vbox.vfs{position:fixed!important;inset:0;z-index:300;width:100vw;height:100dvh;max-height:none;aspect-ratio:auto!important;border-radius:0!important;margin:0;background:#000;box-shadow:none}
+.vbox.vfs video{width:100%;height:100%;object-fit:contain}
+html.vfs-on{--sat:0px!important;--sab:0px!important}
+html.vfs-on .vbox.vfs .vctl{padding:40px 28px 14px}
+.srch-top{display:none}
+html.mobile .srch-top{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--glass2);border:1px solid var(--stroke);color:#fff;grid-area:srch;transition:background .2s,border-color .2s}
+html.mobile .srch-top.on{background:rgba(var(--accRGB),.2);border-color:var(--acc1)}
+html.mobile .titlebar{grid-template-columns:1fr auto auto auto;grid-template-areas:"brand srch dl sess" "search search search search";row-gap:0;column-gap:8px}
+html.mobile .search{max-height:0;opacity:0;overflow:hidden;transform:translateY(-8px);pointer-events:none;margin:0;transition:max-height .3s var(--ease),opacity .25s,transform .3s var(--ease),margin .3s var(--ease)}
+html.mobile .titlebar.search-open .search{max-height:56px;opacity:1;transform:none;pointer-events:auto;margin-top:12px;overflow:visible}
+html.mobile .search .s-ctx{display:none}
+html.mobile .search .f{padding-left:18px}
+html.mobile .search input{font-size:16px}
+html.mobile .pbar{height:60px;bottom:calc(92px + var(--sab,0px));border-radius:20px;padding:0 10px 0 8px}
+html.mobile .pbar .p-art,html.mobile .pbar #pArt{width:44px;height:44px}
+html.mobile .vmini{right:12px;left:auto;width:200px;bottom:calc(160px + var(--sab,0px));border-radius:14px}
+html.mobile body:not(.has-track) .vmini{bottom:calc(98px + var(--sab,0px))}
+/* Móvil: la letra vive dentro del reproductor (misma pantalla, mismos controles) */
+html.mobile .lyrics{position:fixed;z-index:71;left:0!important;right:0!important;top:var(--ly-t,120px)!important;bottom:var(--ly-b,260px)!important;background:transparent!important;animation:none}
+html.mobile .lyrics .lyr-bg,html.mobile .lyrics .lyr-shade,html.mobile .lyr-top,html.mobile .lyr-x{display:none!important}
+html.mobile .lyr-wrap{padding:0 22px!important}
+html.mobile .mp.lyr .mp-art>*{visibility:hidden}
+html.mobile .lyrics{-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
 </style>
 </head>
 <body>
@@ -1101,6 +1124,7 @@ html.mobile #libGrid .card .more{position:static;opacity:1;grid-column:3;grid-ro
       <button class="s-go" data-tip="Analizar link"><svg width="19" height="19"><use href="#i-search"/></svg></button>
     </form>
     <div class="grow" data-drag></div>
+    <button class="srch-top" id="srchBtn" aria-label="Buscar"><svg width="22" height="22"><use href="#i-search"/></svg></button>
     <button class="dl-top" id="dlTop" aria-label="Descargas"><svg width="22" height="22"><use href="#i-dl"/></svg><span class="dl-badge hide" id="dlTopBadge">0</span></button>
     <button class="session-chip adv-only" id="sessionChip" data-tip="Sin sesión"><div class="av"><svg width="15" height="15"><use href="#i-key"/></svg></div></button>
     <button class="tb-btn glass" id="helpBtn" data-tip="Ayuda y preguntas frecuentes"><svg width="18" height="18"><use href="#i-help"/></svg></button>
@@ -2213,6 +2237,8 @@ const P = {
   vol: LS.get("vol", 0.8), muted: false, lyr: {}, radioBusy: false, auth: false,
 };
 P.audio.preload = "auto"; P.audio.volume = P.vol;
+/* Al sonar música: el video se pausa y su mini ventana flotante se quita */
+P.audio.addEventListener("play", () => { if (typeof VP !== "undefined" && VP.cur) { if (VP.want) vpause(); vMini(false); } });
 let history_ = LS.get("history", []);
 
 /** Siempre la versión canción de YouTube Music (no el videoclip) cuando existe. */
@@ -3685,6 +3711,22 @@ if (html.classList.contains("mobile")) {
   $("#mpQueue").onclick = () => { $("#pQueue").click(); };
   rangeDrag(mpSeek, f => { mpDrag = true; setRange(mpSeek, f); $("#mpC").textContent = mfmt(f * (P.audio.duration || 0)); },
     f => { mpDrag = false; if (P.audio.duration) P.audio.currentTime = f * P.audio.duration; });
+
+  /* Letra dentro del reproductor: ocupa el hueco de la carátula; la flecha ↓ cierra todo */
+  const lyEl = $("#lyrics");
+  const lyPlace = () => {
+    const r = $("#mpArt").getBoundingClientRect();
+    lyEl.style.setProperty("--ly-t", r.top + "px"); lyEl.style.setProperty("--ly-b", (innerHeight - r.bottom) + "px");
+  };
+  const lySync = () => {
+    const on = html.classList.contains("lyr-open");
+    mp.classList.toggle("lyr", on);
+    if (on) { if (!mp.classList.contains("open")) mpOpen(true); lyPlace(); }
+  };
+  new MutationObserver(lySync).observe(html, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", () => { if (html.classList.contains("lyr-open")) lyPlace(); });
+  $("#mpClose").addEventListener("click", () => toggleLyrics(false));
+  window.addEventListener("popstate", () => toggleLyrics(false));
   // Deslizar la barra compacta a los lados: siguiente / anterior.
   let sx = null;
   const pb = $("#pbar");
@@ -3705,6 +3747,19 @@ if (html.classList.contains("mobile")) {
   const act = () => top.classList.toggle("on", document.querySelector('.nav[data-view="download"]').classList.contains("active"));
   new MutationObserver(act).observe($(".side"), { subtree: true, attributes: true, attributeFilter: ["class"] });
   document.querySelector('.nav[data-view="music"]')?.click(); // en el celular se empieza en Música
+})();
+
+/* Móvil: el logo de ONX lleva al menú principal (Música · Inicio) */
+(() => {
+  if (!document.documentElement.classList.contains("mobile")) return;
+  const b = document.querySelector(".titlebar .brand"); if (!b) return;
+  b.style.cursor = "pointer";
+  b.addEventListener("click", () => {
+    toggleLyrics(false);
+    if (history.state?.mp === 1) history.back();
+    document.querySelector('.nav[data-view="music"]')?.click();
+    setTimeout(() => { const h = document.getElementById("mHome"); if (h) h.click(); $("#amain").scrollTop = 0; }, 60);
+  });
 })();
 
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
@@ -3753,6 +3808,36 @@ if (html.classList.contains("mobile")) {
     });
     requestAnimationFrame(() => el.classList.add("open"));
   };
+})();
+
+/* Móvil: video en pantalla completa como YouTube (se gira a horizontal y usa toda la pantalla) */
+(() => {
+  if (!document.documentElement.classList.contains("mobile")) return;
+  const box = $("#ytBox"); let ph = null, on = false;
+  const set = v => {
+    if (v === on) return; on = v;
+    if (v) {
+      ph = document.createComment("ytbox"); box.parentNode.insertBefore(ph, box); document.body.appendChild(box);
+      box.classList.add("vfs"); html.classList.add("vfs-on"); history.pushState({ vfs: 1 }, "");
+    } else {
+      ph.parentNode.insertBefore(box, ph); ph.remove(); box.classList.remove("vfs"); html.classList.remove("vfs-on");
+    }
+    try { window.OnxAndroid.landscape(v); } catch {}
+  };
+  $("#ytFs").onclick = e => { e.stopPropagation(); if (on) { if (history.state?.vfs) history.back(); else set(false); } else set(true); };
+  window.addEventListener("popstate", () => { if (on) set(false); });
+})();
+
+/* Móvil: la barra de búsqueda se oculta; la lupa la despliega y el texto es solo «Buscar» */
+(() => {
+  if (!html.classList.contains("mobile")) return;
+  const tb = $("#titlebar"), inp = $("#aUrl"), b = $("#srchBtn");
+  const open = v => { tb.classList.toggle("search-open", v); b.classList.toggle("on", v); if (v) setTimeout(() => inp.focus(), 120); };
+  b.onclick = () => open(!tb.classList.contains("search-open"));
+  $("#aSearch").addEventListener("submit", () => setTimeout(() => { inp.blur(); open(false); }, 60));
+  inp.addEventListener("blur", () => setTimeout(() => { if (!inp.value.trim() && document.activeElement !== inp) open(false); }, 200));
+  const fix = () => { if (inp.placeholder !== "Buscar") inp.placeholder = "Buscar"; };
+  fix(); new MutationObserver(fix).observe(inp, { attributes: true, attributeFilter: ["placeholder"] });
 })();
 } catch (e) { document.getElementById("spMsg").textContent = "Error al iniciar la interfaz: " + e; }
 </script>
