@@ -26,6 +26,10 @@
 
 ---
 
+> 📱 **¡Ya hay versión para Android!** Está en la rama [`android`](https://github.com/BryanZzzz1/ONX/tree/android) (hecha con **Tauri 2**):
+> música y videos en segundo plano, interfaz *glassmorph* para el celular y actualizaciones dentro de la app.
+> El APK se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases); no está en Google Play.
+
 ONX es una aplicación de escritorio para Windows escrita en **Rust**. Reúne en una interfaz tipo *glassmorph*
 un **descargador** en máxima calidad, un **reproductor de música** al estilo Spotify apoyado en YouTube Music
 (con letras sincronizadas) y un **reproductor de videos** con recomendaciones, SponsorBlock y sin anuncios.
