@@ -1286,6 +1286,7 @@ html.mobile .onb-foot{padding:12px 16px;gap:8px}
 html.mobile .onb-foot .btn{padding:0 16px}
 html.mobile .dots i.on{width:18px}
 html.mobile .onb .swatches{grid-template-columns:repeat(2,1fr)!important}
+.acc-cnt{margin:-4px 0 10px;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -3345,7 +3346,7 @@ const slim = it => it.kind === "video"
 let colT;
 function saveCol() { clearTimeout(colT); colT = setTimeout(() => api("/api/collections", COL).catch(() => toast("No se pudieron guardar tus playlists", true)), 300); }
 async function loadCol() {
-  try { COL = await api("/api/collections"); } catch {}
+  try { COL = await api("/api/collections"); window.__colOk = true; } catch {}
   COL.playlists = COL.playlists || []; COL.likes = COL.likes || { items: [], cats: [] }; COL.likes.items = COL.likes.items || []; COL.likes.cats = COL.likes.cats || []; COL.artists = COL.artists || [];
 }
 const likeEntry = it => it && COL.likes.items.find(x => ikey(x.item) === ikey(it));
@@ -4504,20 +4505,22 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   /* ---- sincronizar (local primero; si ambos cambiaron se unen) ---- */
   async function sync(manual) {
     if (!ok() || !sess || syncing) return;
+    if (!window.__colOk) { setTimeout(() => sync(manual), 2500); return; } // espera a que carguen tus listas
     const t = await token(); if (!t) { if (manual) lastErr = "Vuelve a iniciar sesión."; paint(); return; }
     syncing = true; if (manual) paint();
     try {
       const uid = uidOf(t);
-      const r = await rest("/rest/v1/onx_data?select=key,value,updated_at", {}, t);
-      if (!r.ok) throw new Error("tabla");
+      let r = await rest("/rest/v1/onx_data?select=key,value,updated_at", {}, t);
+      if (r.status === 401 && sess) { sess.exp = 0; const t2 = await token(); if (t2) r = await rest("/rest/v1/onx_data?select=key,value,updated_at", {}, t2); }
+      if (!r.ok) throw new Error(r.status === 401 ? "sesion" : "tabla");
       const remote = {}; (await r.json()).forEach(x => remote[x.key] = x);
-      const push = [];
+      const push = []; let changed = false;
       for (const k of Object.keys(collect)) {
         const loc = collect[k](), h = hash(loc), rm = remote[k], m = meta[k] || {};
         const rChanged = rm && rm.updated_at !== m.at, lDirty = h !== m.hash;
         if (!rm) { push.push({ user_id: uid, key: k, value: loc, updated_at: new Date().toISOString() }); }
-        else if (rChanged && !lDirty && m.at) { apply[k](rm.value); }
-        else if (rChanged && (lDirty || !m.at)) { const merged = union[k](loc, rm.value); apply[k](merged); push.push({ user_id: uid, key: k, value: merged, updated_at: new Date().toISOString() }); }
+        else if (rChanged && !lDirty && m.at) { apply[k](rm.value); meta[k] = { at: rm.updated_at, hash: hash(collect[k]()) }; changed = true; }
+        else if (rChanged && (lDirty || !m.at)) { const merged = union[k](loc, rm.value); apply[k](merged); changed = true; push.push({ user_id: uid, key: k, value: merged, updated_at: new Date().toISOString() }); }
         else if (lDirty) { push.push({ user_id: uid, key: k, value: loc, updated_at: new Date().toISOString() }); }
         else { meta[k] = { at: rm.updated_at, hash: h }; }
       }
@@ -4528,7 +4531,9 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
         push.forEach(p => { meta[p.key] = { at: up[p.key], hash: hash(collect[p.key]()) }; });
       }
       meta.last = Date.now(); LS.set(META, meta); lastErr = "";
-    } catch (e) { lastErr = e.message === "tabla" ? "La nube no está lista (falta crear la tabla)." : "No se pudo sincronizar. Se reintentará solo."; }
+      if (!LS.get("cloud.first", false)) { LS.set("cloud.first", true); toast("Tus datos ya se guardan en tu cuenta ONX"); }
+      if (changed) { try { if (typeof M !== "undefined" && M.page === "home" && $("#mRoot").children.length) renderMusic(); } catch {} } // muestra lo que llegó de la nube
+    } catch (e) { lastErr = e.message === "tabla" ? "La nube no está lista (falta crear la tabla)." : e.message === "sesion" ? "Vuelve a iniciar sesión." : "No se pudo sincronizar. Se reintentará solo."; }
     syncing = false; paint();
   }
   /* Después de entrar a la cuenta ONX: si YouTube no está conectado, se ofrece conectarlo con un toque */
@@ -4558,6 +4563,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     if (sess) {
       sub.textContent = "Tu música y tus ajustes se guardan en la nube y se sincronizan solos.";
       body.innerHTML = `<div class="acc-me"><div class="acc-av">${esc((sess.email || "?")[0].toUpperCase())}</div><div><b>${esc(sess.email || "Tu cuenta")}</b><div class="sub" style="margin:2px 0 0">${syncing ? "Sincronizando…" : lastErr ? esc(lastErr) : meta.last ? "Sincronizado " + ago(meta.last) : "Aún sin sincronizar"}</div></div></div>
+        <div class="sub acc-cnt">${(() => { const c = collect.col(); return (c.likes.items.length) + " me gusta · " + c.playlists.length + " playlists · " + c.artists.length + " artistas guardados"; })()}</div>
         <div class="row"><button class="btn btn-g btn-sm" id="accSync">Sincronizar ahora</button><button class="btn btn-g btn-sm" id="accOut">Cerrar sesión</button></div>`;
       $("#accSync").onclick = () => sync(true);
       $("#accOut").onclick = () => { save(null); meta = {}; LS.set(META, {}); lastErr = ""; paint(); toast("Sesión cerrada. Tus datos siguen en este equipo."); };
@@ -4624,9 +4630,17 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   };
   paint();
   if (ok()) {
-    setTimeout(() => sync(false), 5000);
-    setInterval(() => { if (sess && !syncing && dirty()) sync(false); }, 25000);
-    document.addEventListener("visibilitychange", () => { if (document.hidden && sess && dirty()) sync(false); });
+    let kickT;
+    const kick = ms => { clearTimeout(kickT); kickT = setTimeout(() => { if (sess && !syncing && dirty()) sync(false); }, ms); };
+    // Actividad: al guardar listas, me gusta, artistas, ajustes o historial se sincroniza a los pocos segundos
+    try { const _sc = saveCol; saveCol = function () { _sc.apply(this, arguments); kick(2500); }; } catch {}
+    try { const _st = setTheme; setTheme = function () { const r = _st.apply(this, arguments); kick(3000); return r; }; } catch {}
+    const _set = LS.set, WATCH = new Set([...PREF_KEYS, "history", "vhist", "searches"]);
+    LS.set = function (k, v) { _set.call(LS, k, v); if (WATCH.has(k) || String(k).startsWith("vprog.")) kick(6000); };
+    setTimeout(() => sync(false), 3000);
+    setInterval(() => { if (!sess || syncing) return; if (dirty() || Date.now() - (meta.last || 0) > 90000) sync(false); }, 20000);
+    document.addEventListener("visibilitychange", () => { if (sess && !syncing) sync(false); });
+    window.addEventListener("online", () => { if (sess) sync(false); });
   }
 })();
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
