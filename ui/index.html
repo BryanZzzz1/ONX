@@ -9,9 +9,10 @@
       document.documentElement.classList.add("mobile");
       document.documentElement.dataset.mode = "advanced";
       var ins = function () {
-        try { var v = window.OnxAndroid.insets().split(","); var st = document.documentElement.style; st.setProperty("--sat", v[0] + "px"); st.setProperty("--sab", v[1] + "px"); } catch (e) {}
+        try { var v = window.OnxAndroid.insets().split(","); var st = document.documentElement.style; st.setProperty("--sat", v[0] + "px"); st.setProperty("--sab", v[1] + "px"); st.setProperty("--sal", (v[2] || 0) + "px"); st.setProperty("--sar", (v[3] || 0) + "px"); } catch (e) {}
       };
       ins(); setTimeout(ins, 300); setTimeout(ins, 1200);
+      window.addEventListener("resize", function () { ins(); setTimeout(ins, 250); setTimeout(ins, 800); });
     }
   })();
 </script>
@@ -1023,7 +1024,7 @@ html.mobile #libGrid .card .more{position:static;opacity:1;grid-column:3;grid-ro
 .fs-row .chip{height:42px;padding:0 18px;font-size:14.5px;border-radius:999px}
 .vbox.vfs{position:fixed!important;inset:0;z-index:300;width:100vw;height:100dvh;max-height:none;aspect-ratio:auto!important;border-radius:0!important;margin:0;background:#000;box-shadow:none}
 .vbox.vfs video{width:100%;height:100%;object-fit:contain}
-html.vfs-on{--sat:0px!important;--sab:0px!important}
+html.vfs-on{--sat:0px!important;--sab:0px!important;--sal:0px!important;--sar:0px!important}
 html.vfs-on .vbox.vfs .vctl{padding:40px 28px 14px}
 .srch-top{display:none}
 html.mobile .srch-top{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--glass2);border:1px solid var(--stroke);color:#fff;grid-area:srch;transition:background .2s,border-color .2s}
@@ -1118,6 +1119,23 @@ html.mobile #mRoot[data-page="search"] .mcard{display:grid;grid-template-columns
 html.mobile #mRoot[data-page="search"] .mcard .art{width:64px;height:64px;aspect-ratio:auto;box-shadow:none}
 html.mobile #mRoot[data-page="search"] .mcard .t{margin:0;font-size:15.5px;font-weight:700}
 html.mobile #mRoot[data-page="search"] .mcard .s{margin-top:2px;font-size:13px;-webkit-line-clamp:1}
+/* ===== Móvil v9: collage, cámara en la pantalla (notch / punch-hole / isla) ===== */
+.collage{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.collage.one{grid-template-columns:1fr;grid-template-rows:1fr}
+.art .collage img{position:static;width:100%;height:100%;object-fit:cover;inset:auto}
+html.mobile .win{padding-left:var(--sal,0px);padding-right:var(--sar,0px)}
+html.mobile .side,html.mobile .pbar{left:calc(12px + var(--sal,0px))!important;right:calc(12px + var(--sar,0px))!important}
+html.mobile .vmini{right:calc(12px + var(--sar,0px))}
+html.mobile .mp{padding-left:calc(22px + var(--sal,0px));padding-right:calc(22px + var(--sar,0px))}
+html.mobile .toasts{max-width:calc(100vw - var(--sal,0px) - var(--sar,0px) - 24px)}
+/* Reproductor móvil: Letra · Radio · Descargar integrados como parte de los controles (icono + etiqueta, sin pastillas) */
+.mp-extra{display:flex;justify-content:space-around;gap:0;margin-top:10px;padding:10px 6px 0;border-top:1px solid var(--stroke)}
+.mp-chip{flex-direction:column;gap:5px;min-height:0;padding:6px 14px;border:0;border-radius:14px;background:none;font-weight:600;font-size:11.5px;color:var(--muted);position:relative;transition:color .2s,transform .15s}
+.mp-chip svg{width:24px;height:24px}
+.mp-chip:active{transform:scale(.92)}
+.mp-chip.on{background:none;color:var(--acc2)}
+.mp-chip.on svg{filter:drop-shadow(0 0 8px rgba(var(--accRGB),.8))}
+.mp-chip.on::after{content:"";position:absolute;bottom:-2px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--acc2)}
 </style>
 </head>
 <body>
@@ -2773,6 +2791,13 @@ document.addEventListener("click", e => {
   playList(list, i, { keepOrder: true });
 }, true);
 
+/* Portada tipo collage (2×2) con las carátulas de las canciones guardadas */
+function collageHTML(list) {
+  const th = [...new Set((list || []).map(t => t && (t.thumb || t.thumbnail)).filter(Boolean))].slice(0, 4);
+  if (!th.length) return "";
+  const cells = th.length === 1 ? [th[0]] : th.length === 2 ? [th[0], th[1], th[1], th[0]] : th.length === 3 ? [th[0], th[1], th[2], th[0]] : th;
+  return `<div class="collage ${cells.length === 1 ? "one" : ""}">${cells.map(u => `<img src="${esc(u)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.visibility='hidden'">`).join("")}</div>`;
+}
 function rowSec(title, items) {
   return `<div class="m-sec"><h4>${title}<span class="arr"><button class="l" data-scroll="-1" data-tip="Anterior">${icon("i-chev", 18)}</button><button class="r" data-scroll="1" data-tip="Más">${icon("i-chev", 18)}</button></span></h4><div class="rowwrap"><div class="m-row">${items.map(cardHTMLm).join("")}</div></div></div>`;
 }
@@ -2929,13 +2954,13 @@ function homeHTML(d) {
   tiles.push({ kind: "likes", id: "all", title: "Me gusta", thumb: "" });
   if (d.auth) tiles.push({ kind: "liked", id: "LM", title: "Me gusta en YouTube Music", thumb: "" });
   tiles.push({ kind: "local", id: "local", title: "Descargadas", thumb: "" });
-  COL.playlists.slice(0, 8).forEach(p => tiles.push({ kind: "onxpl", id: p.id, title: p.name, thumb: p.items.find(x => x.thumb)?.thumb || "" }));
+  COL.playlists.slice(0, 8).forEach(p => tiles.push({ kind: "onxpl", id: p.id, title: p.name, thumb: p.items.find(x => x.thumb)?.thumb || "", col: p.items }));
   tiles.push({ kind: "newpl", id: "new", title: "Nueva playlist", thumb: "" });
   (d.playlists || []).slice(0, 6).forEach(p => tiles.push(p));
   const recent = history_.slice(0, 12).map(t => ({ ...t, kind: "song", id: tkey(t), sub: t.artist }));
   return `<div class="m-title" style="font-size:28px">${greeting()}</div>
     ${d.auth ? "" : loginCard()}
-    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
+    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
     ${recentSearchesHTML()}
     <div id="recoBox"></div>
     ${recent.length ? rowSec("Escuchado recientemente", recent) : ""}
@@ -3004,7 +3029,8 @@ function collectionHTML(d) {
   if (d.kind === "onxpl" || d.kind === "likes") {
     const total = tr.reduce((a, t) => a + (t.duration || 0), 0), vids = d.videos || [];
     const cats = d.kind === "likes" ? `<div class="m-chips"><button class="chip ${M.id === "all" ? "on" : ""}" data-lcat="all">Todas</button>${COL.likes.cats.map(c => `<button class="chip ${M.id === c ? "on" : ""}" data-lcat="${esc(c)}">${esc(c)}</button>`).join("")}<button class="chip" data-lcat="+">${icon("i-plus", 13)}Nueva categoría</button></div>` : "";
-    const cover = d.kind === "likes" ? `<div class="art" style="width:200px;height:200px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${icon("i-heart", 70)}</div>` : artHTML(d, 200, false, 60);
+    const cov = collageHTML([...tr, ...vids]);
+    const cover = d.kind === "likes" ? `<div class="art" style="width:200px;height:200px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${cov || icon("i-heart", 70)}</div>` : (d.kind === "onxpl" && cov ? `<div class="art" style="width:200px;height:200px">${cov}</div>` : artHTML(d, 200, false, 60));
     return `<div class="coll">${cover}<div style="min-width:0"><div class="k">${d.kind === "likes" ? (M.id === "all" ? "Tus favoritos" : "Categoría") : "Playlist de ONX"}</div><h2>${esc(d.kind === "likes" && M.id !== "all" ? M.id : d.title)}</h2><div class="s">${tr.length} canciones${vids.length ? ` · ${vids.length} videos` : ""}${total ? ` · ${Math.round(total / 60)} min` : ""}</div></div></div>
       <div class="coll-bar"><button class="bigplay" id="mPlayAll" data-tip="Reproducir">${icon("i-play", 24)}</button>
         <button class="icon-btn" id="mShuffle" data-tip="Aleatorio" style="width:44px;height:44px">${icon("i-shuffle", 22)}</button>
@@ -3979,6 +4005,20 @@ if (html.classList.contains("mobile")) {
   $("#pPlay").onclick = togglePlay;
   P.audio.addEventListener("loadstart", () => { P.restored = false; });
 })();
+
+/* Móvil: el gesto/botón «atrás» de Android navega dentro de la app; solo si no hay nada que cerrar manda la app a segundo plano */
+window.onxBack = () => {
+  const sheet = document.querySelector(".tsheet.open");
+  if (sheet) { sheet.querySelector(".tsheet-bg")?.click(); return true; }
+  if (html.classList.contains("vfs-on")) { if (history.state?.vfs) history.back(); else $("#ytFs").click(); return true; }
+  if (qOpen) { toggleQueue(false); return true; }
+  if ($("#mp").classList.contains("open")) { $("#mpClose").click(); return true; }
+  if ($("#titlebar").classList.contains("search-open")) { $("#srchBtn").click(); return true; }
+  if (aView === "music" && M.stack.length && M.page !== "home") { musicBack(); return true; }
+  if (aView !== "music") { document.querySelector('.nav[data-view="music"]')?.click(); return true; }
+  if (M.page !== "home") { openMusicPage({ page: "home" }); return true; }
+  return false;
+};
 
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
 (() => {

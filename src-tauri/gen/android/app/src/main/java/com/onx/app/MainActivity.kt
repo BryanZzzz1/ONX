@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.system.Os
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -62,7 +63,7 @@ class MainActivity : TauriActivity() {
     fun insets(): String {
       val i = ViewCompat.getRootWindowInsets(window.decorView)?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
       val d = resources.displayMetrics.density
-      return "${(i?.top ?: (28 * d).toInt()) / d},${(i?.bottom ?: 0) / d}"
+      return "${(i?.top ?: (28 * d).toInt()) / d},${(i?.bottom ?: 0) / d},${(i?.left ?: 0) / d},${(i?.right ?: 0) / d}"
     }
   }
 
@@ -109,6 +110,18 @@ class MainActivity : TauriActivity() {
     super.onCreate(savedInstanceState)
     // Pantalla completa: la web se dibuja debajo de las barras del sistema (iconos claros)
     WindowCompat.setDecorFitsSystemWindows(window, false)
+    // Cámara en la pantalla (muesca, agujero en una esquina, isla): se dibuja hasta el borde y la web respeta el hueco
+    if (android.os.Build.VERSION.SDK_INT >= 28) {
+      window.attributes = window.attributes.apply { layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
+    }
+    // Atrás (botón o gesto): navega dentro de la app; si no hay nada que cerrar, pasa a segundo plano SIN cerrar ni pausar la música
+    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        val w = web
+        if (w == null) { moveTaskToBack(true); return }
+        w.evaluateJavascript("(window.onxBack ? window.onxBack() : false)") { r -> if (r != "true") moveTaskToBack(true) }
+      }
+    })
     window.decorView.setBackgroundColor(0xFF0B0A10.toInt())
     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = false
