@@ -16,6 +16,7 @@ import com.chaquo.python.android.AndroidPlatform
 
 class MainActivity : TauriActivity() {
   private var web: WebView? = null
+  @Volatile private var bgPlay = false
 
   /** Funciones nativas que la interfaz (web) puede pedir: window.OnxAndroid.* */
   inner class Bridge {
@@ -31,6 +32,16 @@ class MainActivity : TauriActivity() {
         c.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (on) c.hide(WindowInsetsCompat.Type.systemBars()) else c.show(WindowInsetsCompat.Type.systemBars())
       }
+    }
+
+    /** Reproducción en segundo plano: notificación con controles y servicio en primer plano. */
+    @JavascriptInterface
+    fun media(active: Boolean, playing: Boolean, title: String, artist: String, art: String) {
+      bgPlay = active && playing
+      val i = Intent(this@MainActivity, PlaybackService::class.java)
+      if (!active) { stopService(i); return }
+      i.putExtra("title", title).putExtra("artist", artist).putExtra("playing", playing).putExtra("art", art)
+      try { if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i) } catch (_: Throwable) {}
     }
 
     @JavascriptInterface
@@ -57,12 +68,20 @@ class MainActivity : TauriActivity() {
 
   override fun onWebViewCreate(webView: WebView) {
     web = webView
+    MediaBus.web = webView
     webView.addJavascriptInterface(Bridge(), "OnxAndroid")
     webView.addJavascriptInterface(Insets(), "OnxInsets")
   }
 
+  // Con la pantalla apagada o la app en segundo plano, el WebView no debe pausar el audio
+  override fun onPause() {
+    super.onPause()
+    if (bgPlay) { web?.onResume(); web?.resumeTimers() }
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
+    if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 11)
     val home = filesDir.absolutePath
     java.io.File(filesDir, ".onx").mkdirs()
     // Carpeta privada de la app: el lado Rust la usa como "home" (ONX_HOME/.onx)

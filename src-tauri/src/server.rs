@@ -64,6 +64,11 @@ pub fn random_token() -> String {
 }
 
 pub fn start() -> (Arc<App>, String) {
+    // En Android el puerto es fijo: el origen (http://127.0.0.1:puerto) no cambia entre sesiones y así
+    // se conservan el historial, las búsquedas y los ajustes guardados en la página (localStorage).
+    #[cfg(target_os = "android")]
+    let server = Server::http("127.0.0.1:47831").or_else(|_| Server::http("127.0.0.1:0")).expect("no se pudo abrir el servidor local");
+    #[cfg(not(target_os = "android"))]
     let server = Server::http("127.0.0.1:0").expect("no se pudo abrir el servidor local");
     let port = server.server_addr().to_ip().map(|a| a.port()).unwrap_or(0);
     let app = Arc::new(App {
@@ -161,7 +166,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
             let cfg = app.cfg.lock().unwrap().clone();
             let theme = json!({"theme": cfg.theme, "custom": cfg.custom_theme, "anim": cfg.anim}).to_string();
             let html = INDEX.replace("__TOKEN__", &app.token).replace("__MODE__", &cfg.mode).replace("__THEMECFG__", &theme);
-            let _ = req.respond(Response::from_string(html).with_header(header("Content-Type", "text/html; charset=utf-8")));
+            let _ = req.respond(Response::from_string(html).with_header(header("Content-Type", "text/html; charset=utf-8")).with_header(header("Cache-Control", "no-store")));
         }
         (Method::Get, "/hls.js") => {
             let _ = req.respond(Response::from_string(HLSJS).with_header(header("Content-Type", "text/javascript; charset=utf-8")).with_header(header("Cache-Control", "max-age=86400")));

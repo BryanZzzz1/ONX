@@ -37,6 +37,11 @@
             android:exported="false"
             android:label="Iniciar sesión en YouTube" />
 
+        <service
+            android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <provider
           android:name="androidx.core.content.FileProvider"
           android:authorities="${applicationId}.fileprovider"

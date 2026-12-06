@@ -1085,6 +1085,24 @@ html.mobile .settings .panel .pbody{display:none;padding:0 16px 18px}
 html.mobile .settings .panel.acc-open .pbody{display:block}
 html.mobile .settings .panel.acc-open>h4{padding-bottom:10px}
 html.mobile #v-settings>.sub{display:none}
+/* ===== Móvil v7 ===== */
+html.mobile #mHome{display:none!important}
+html.mobile .m-back[disabled]{display:none!important}
+html.mobile .m-head:has(.m-back[disabled]){display:none!important}
+html.mobile .pbar{height:64px;padding:0 12px 0 10px}
+html.mobile .p-np{gap:12px}
+html.mobile .p-np #pArt{flex:none;margin-right:2px}
+html.mobile .p-np .art{width:46px;height:46px;border-radius:12px}
+html.mobile .p-np>div:nth-child(2){padding-right:6px}
+.rs-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}
+.rs-chip{height:38px;padding:0 14px;border-radius:999px;background:var(--glass2);border:1px solid var(--stroke);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;max-width:100%}
+.rs-chip svg{color:var(--muted);flex:none}
+.rs-head{display:flex;align-items:center;margin-top:18px}
+.rs-head h4{font-size:18px;font-weight:800;flex:1}
+.rs-head button{color:var(--muted);font-size:13px;font-weight:600;padding:6px 8px}
+/* móvil: sin barras de desplazamiento visibles */
+html.mobile *{scrollbar-width:none!important}
+html.mobile *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 </style>
 </head>
 <body>
@@ -2318,7 +2336,7 @@ async function playAt(i) {
     return;
   }
   P.loading = false;
-  history_ = [t, ...history_.filter(x => tkey(x) !== k)].slice(0, 30); LS.set("history", history_);
+  history_ = [t, ...history_.filter(x => tkey(x) !== k)].slice(0, 80); LS.set("history", history_);
   npChanged(); prefetch();
   lyrLine = ""; $("#pLyr").classList.remove("has");
   if (lyrOpen) loadLyrics(); else setTimeout(() => { if (tkey(P.cur) === k) preloadLyrics(t); }, 1200);
@@ -2816,7 +2834,7 @@ async function loadMusic() {
       let libp = { playlists: [] }; if (P.auth) libp = await mapi("library").catch(() => ({ playlists: [] }));
       if (!lib.length) { try { lib = await api("/api/library"); } catch {} }
       d = { auth: P.auth, playlists: libp.playlists };
-    } else if (M.page === "search") d = M.q ? await mapi("search", { q: M.q, filter: M.filter === "all" ? null : M.filter }) : null;
+    } else if (M.page === "search") d = M.q ? (saveSearch(M.q), await mapi("search", { q: M.q, filter: M.filter === "all" ? null : M.filter })) : null;
     else if (M.page === "liked") d = await mapi("liked");
     else if (M.page === "likes") {
       const its = COL.likes.items.filter(x => M.id === "all" || x.cats.includes(M.id));
@@ -2901,6 +2919,7 @@ function homeHTML(d) {
   return `<div class="m-title" style="font-size:28px">${greeting()}</div>
     ${d.auth ? "" : loginCard()}
     <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
+    ${recentSearchesHTML()}
     <div id="recoBox"></div>
     ${recent.length ? rowSec("Escuchado recientemente", recent) : ""}
     ${(d.playlists || []).length ? rowSec("Tus playlists", d.playlists) : ""}
@@ -2932,14 +2951,34 @@ function artistHTML(d) {
     ${d.singles?.length ? rowSec("Sencillos y EP", d.singles) : ""}
     ${d.related?.length ? rowSec("A los fans también les gusta", d.related) : ""}`;
 }
+const searches_ = () => LS.get("searches", []);
+function saveSearch(q) { q = String(q || "").trim(); if (!q) return; LS.set("searches", [q, ...searches_().filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 12)); }
+function recentSearchesHTML() {
+  const l = searches_().slice(0, 8); if (!l.length) return "";
+  return `<div class="rs-head"><h4>Búsquedas recientes</h4><button id="rsClear">Borrar</button></div>
+    <div class="rs-row">${l.map(q => `<button class="rs-chip" data-rs="${esc(q)}">${icon("i-recent", 15)}<span>${esc(q)}</span></button>`).join("")}</div>`;
+}
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-rs]");
+  if (c) { const q = c.dataset.rs; const inp = $("#aUrl"); if (inp) inp.value = q; openMusicPage({ page: "search", q }); return; }
+  if (e.target.closest("#rsClear")) { LS.set("searches", []); if (M.page === "home") renderMusic(); loadReco(); }
+});
 async function loadReco() {
-  const box = $("#recoBox"), seed = P.cur?.id ? P.cur : history_.find(t => t.id); if (!box || !seed) return;
-  const k = "reco:" + seed.id;
+  const box = $("#recoBox"); if (!box) return;
+  // Semillas: lo último que escuchas, un artista distinto por cada una
+  const seeds = [], seen = new Set();
+  for (const t of [P.cur, ...history_]) { if (!t || !t.id) continue; const a = t.artist || t.id; if (seen.has(a)) continue; seen.add(a); seeds.push(t); if (seeds.length >= 3) break; }
+  if (!seeds.length) return;
   try {
-    const r = M.cache[k] || (M.cache[k] = await mapi("radio", { id: seed.id, limit: 20 }));
-    const tr = (r.tracks || []).filter(t => t.id !== seed.id).slice(0, 8); if (!tr.length || !$("#recoBox")) return;
-    $("#recoBox").innerHTML = `<div class="m-sec"><h4>Porque escuchaste «${esc(seed.title)}»<span class="more" id="recoPlay">Reproducir todo</span></h4>${trackRows(tr, { album: true })}</div>`;
-    $("#recoPlay").onclick = () => playList(tr, 0, { keepOrder: true });
+    const lists = await Promise.all(seeds.map(async sd => {
+      const k = "reco:" + sd.id;
+      try { return (M.cache[k] || (M.cache[k] = await mapi("radio", { id: sd.id, limit: 20 }))).tracks || []; } catch { return []; }
+    }));
+    const heard = new Set(history_.map(t => t.id)); const out = [], ids = new Set();
+    for (let r = 0; r < 6 && out.length < 12; r++) lists.forEach(l => { const t = l[r]; if (t && t.id && !ids.has(t.id) && !heard.has(t.id)) { ids.add(t.id); out.push(t); } });
+    if (!out.length || !$("#recoBox")) return;
+    $("#recoBox").innerHTML = `<div class="m-sec"><h4>Hecho para ti<span class="more" id="recoPlay">Reproducir todo</span></h4><div class="sub" style="margin:-6px 0 10px;font-size:13px">Según lo que escuchas últimamente</div>${trackRows(out, { album: true })}</div>`;
+    $("#recoPlay").onclick = () => playList(out, 0, { keepOrder: true });
     markNow(); refreshLikeUI();
   } catch {}
 }
@@ -3848,6 +3887,37 @@ if (html.classList.contains("mobile")) {
     h.onclick = () => { const o = pn.classList.toggle("acc-open"); if (o && pn.querySelector("#appearance")) renderAppearance(); };
   });
   const tc = $("#trayChips"); if (tc) { tc.previousElementSibling?.classList.add("hide"); tc.classList.add("hide"); tc.closest(".pbody")?.querySelector(":scope>p")?.classList.add("hide"); }
+})();
+
+/* Segundo plano: notificación con controles y servicio en primer plano (Android) */
+(() => {
+  if (!window.OnxAndroid || !OnxAndroid.media) return;
+  let last = "", mode = "music";
+  const snap = () => {
+    const vid = typeof VP !== "undefined" && VP.cur;
+    const musicOn = P.cur && (!P.audio.paused || P.loading);
+    if (musicOn) { mode = "music"; return { a: 1, p: 1, t: P.cur.title || "", r: P.cur.artist || "", i: P.cur.thumb || P.cur.thumbnail || "" }; }
+    if (vid && VP.want) { mode = "video"; return { a: 1, p: 1, t: VP.cur.title || "", r: VP.cur.channel || "", i: VP.cur.thumb || VP.cur.thumbnail || "" }; }
+    if (mode === "video" && vid) return { a: 1, p: 0, t: VP.cur.title || "", r: VP.cur.channel || "", i: VP.cur.thumb || VP.cur.thumbnail || "" };
+    if (P.cur) return { a: 1, p: 0, t: P.cur.title || "", r: P.cur.artist || "", i: P.cur.thumb || P.cur.thumbnail || "" };
+    return { a: 0, p: 0, t: "", r: "", i: "" };
+  };
+  const push = () => {
+    const x = snap(), k = JSON.stringify(x); if (k === last) return; last = k;
+    try { OnxAndroid.media(!!x.a, !!x.p, x.t, x.r, x.i); } catch {}
+  };
+  setInterval(push, 700);
+  window.onxMedia = a => {
+    if (mode === "video" && typeof VP !== "undefined" && VP.cur) {
+      if (a === "play") vplay(); else if (a === "pause") vpause(); return;
+    }
+    if (a === "play") { if (P.audio.paused) togglePlay(); }
+    else if (a === "pause") { if (!P.audio.paused) togglePlay(); }
+    else if (a === "next") next();
+    else if (a === "prev") prev();
+    else if (a.startsWith("seek:")) P.audio.currentTime = +a.slice(5) || 0;
+    setTimeout(push, 150);
+  };
 })();
 
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
