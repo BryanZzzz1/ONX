@@ -856,6 +856,75 @@ html.mobile .mp.open{transform:none;visibility:visible}
 .mp-chip.on{background:var(--acc-grad,linear-gradient(135deg,var(--acc1),var(--acc2)))}
 html.mobile .grid2,html.mobile .row2,html.mobile .cols{grid-template-columns:1fr!important}
 html.mobile .view h2,html.mobile .view h1{word-break:break-word}
+
+/* ===== ONX móvil · rediseño (estilo app de música, con el alma de ONX) ===== */
+.mmore,.tsheet{display:none}
+html.mobile .mmore{display:grid;place-items:center;width:40px;height:40px;color:var(--muted);flex:none}
+html.mobile .trk,html.mobile .trk.nolb{grid-template-columns:minmax(0,1fr) auto 40px;height:66px;padding:0 0 0 2px;border-radius:12px;gap:4px}
+html.mobile .trk .d{display:block;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+html.mobile .trk .main .art{width:50px!important;height:50px!important;border-radius:10px}
+html.mobile .trk .tt{font-size:15px;font-weight:700}
+html.mobile .trk .ta{font-size:13px}
+html.mobile .trk:active{background:var(--glass2)}
+/* cabecera: marca + sesión arriba, búsqueda como píldora debajo */
+html.mobile .titlebar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand sess" "search search";align-items:center;gap:10px 8px;padding:calc(env(safe-area-inset-top) + 10px) 16px 6px;min-height:0;height:auto}
+html.mobile .brand{grid-area:brand;margin:0;font-size:20px;letter-spacing:2px}
+html.mobile .brand>div:last-child{display:block!important;background:var(--accent);-webkit-background-clip:text;background-clip:text;color:transparent}
+html.mobile .brand .logo{width:34px;height:34px}
+html.mobile .session-chip{grid-area:sess}
+html.mobile .titlebar .grow{display:none}
+html.mobile .search{grid-area:search;position:static;transform:none;width:100%;min-width:0;height:46px;filter:drop-shadow(0 8px 18px rgba(var(--accRGB),.18))}
+html.mobile .search .f{border-radius:999px 0 0 999px;padding-left:12px}
+html.mobile .search .s-go{border-radius:0 999px 999px 0;width:54px}
+/* inicio */
+html.mobile .m-title{font-size:30px;font-weight:900;letter-spacing:-1px;margin:10px 0 16px}
+html.mobile .tiles{grid-template-columns:1fr 1fr;gap:9px}
+html.mobile .tile{height:56px;font-size:12.5px;line-height:1.25;border-radius:10px;gap:10px}
+html.mobile .tile .art{width:56px;height:56px}
+html.mobile .tile .playfab,html.mobile .mcard .playfab{display:none}
+html.mobile .rowwrap::before,html.mobile .rowwrap::after{display:none}
+html.mobile .mcard{padding:0}
+html.mobile .tile>div:last-child,html.mobile .tile>span{padding-right:8px}
+html.mobile .m-sec{margin-top:28px}
+html.mobile .m-sec h4{font-size:21px;letter-spacing:-.5px;margin-bottom:14px}
+html.mobile .m-sec h4 .arr{display:none}
+html.mobile .m-row{grid-auto-columns:142px;gap:14px;margin:0 -14px;padding:0 14px 6px;scroll-snap-type:x proximity}
+html.mobile .m-chips{flex-wrap:nowrap;overflow-x:auto;margin:2px -14px 16px;padding:0 14px;scrollbar-width:none}
+html.mobile .m-chips::-webkit-scrollbar{display:none}
+html.mobile .m-chips .chip{flex:none;height:36px;font-size:13.5px}
+html.mobile .login-card{flex-wrap:wrap;gap:12px;padding:16px;border-radius:18px}
+/* álbum / playlist / artista: portada centrada y botón de reproducir grande */
+html.mobile .coll{flex-direction:column;align-items:center;text-align:center;gap:16px;padding:12px 0 8px}
+html.mobile .coll .art{width:min(64vw,260px)!important;height:min(64vw,260px)!important;border-radius:18px;box-shadow:0 30px 60px -20px rgba(0,0,0,.9),0 0 80px -30px rgba(var(--accRGB),.8)}
+html.mobile .coll .art.round{border-radius:50%}
+html.mobile .coll h2{font-size:28px;letter-spacing:-1px;text-align:center}
+html.mobile .coll-bar{justify-content:center;flex-wrap:wrap;gap:12px}
+html.mobile .bigplay{width:62px;height:62px}
+html.mobile .top-grid{grid-template-columns:1fr;gap:6px}
+html.mobile .topcard{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:14px}
+html.mobile .topcard .art{width:72px;height:72px;grid-row:span 2}
+html.mobile .topcard .t{font-size:20px;margin-top:0}
+/* barra de navegación inferior flotante */
+html.mobile .side{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));border-radius:22px;border:1px solid var(--stroke2);background:rgba(18,14,26,.82);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 18px 40px -12px rgba(0,0,0,.8);padding:6px}
+html.mobile .side .nav{border-radius:16px;font-weight:700}
+html.mobile .side .nav.active{background:rgba(var(--accRGB),.16)}
+html.mobile .side .nav.active svg{color:var(--acc2);filter:drop-shadow(0 0 8px rgba(var(--accRGB),.8))}
+html.mobile .pbar{bottom:calc(84px + env(safe-area-inset-bottom));background:rgba(26,20,36,.9);border-color:var(--stroke2)}
+html.mobile .amain{padding-bottom:calc(112px + env(safe-area-inset-bottom))}
+html.mobile body.has-track .amain{padding-bottom:calc(188px + env(safe-area-inset-bottom))}
+html.mobile .toasts{bottom:calc(168px + env(safe-area-inset-bottom))!important}
+/* hoja inferior de acciones */
+html.mobile .tsheet{display:block;position:fixed;inset:0;z-index:95}
+.tsheet-bg{position:absolute;inset:0;background:rgba(5,0,12,.6);opacity:0;transition:opacity .22s;backdrop-filter:blur(3px)}
+.tsheet-box{position:absolute;left:0;right:0;bottom:0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:var(--pop,#1a1424);border:1px solid var(--stroke2);border-bottom:0;transform:translateY(100%);transition:transform .28s var(--ease)}
+.tsheet.open .tsheet-bg{opacity:1}.tsheet.open .tsheet-box{transform:none}
+.tsheet-grab{width:40px;height:4px;border-radius:4px;background:var(--stroke2);margin:2px auto 12px}
+.tsheet-head{display:flex;align-items:center;gap:14px;padding:4px 6px 14px;border-bottom:1px solid var(--stroke);margin-bottom:6px}
+.tsheet-head .tt{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsheet-head .ta{color:var(--muted);font-size:13px;margin-top:2px}
+.tsheet-it{display:flex;align-items:center;gap:16px;width:100%;height:54px;padding:0 10px;border-radius:14px;font-weight:600;font-size:15.5px;text-align:left}
+.tsheet-it:active{background:var(--glass2)}
+.tsheet-it svg{color:var(--acc2)}
 </style>
 </head>
 <body>
@@ -882,6 +951,7 @@ html.mobile .view h2,html.mobile .view h1{word-break:break-word}
   <symbol id="i-folder" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M3.5 6.5h5.5l2 2h9.5V18.5h-17z"/></symbol>
   <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></symbol>
   <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m11 12 8-8m-3 3 2 2m-4 0 2 2"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="17" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
@@ -2455,7 +2525,31 @@ function trackRows(tracks, opts = {}) {
         <button class="icon-btn" data-act="dl" data-tip="${t.path ? "Mostrar en carpeta" : "Descargar MP3"}">${icon(t.path ? "i-folder" : "i-dl", 16)}</button>
       </div>
       <div class="d">${t.duration ? mfmt(t.duration) : ""}</div>
+      <button class="icon-btn mmore" data-act="more" aria-label="Más opciones">${icon("i-dots", 20)}</button>
     </div>`).join("")}</div>`;
+}
+/* Hoja inferior con las acciones de una canción (móvil) */
+function trackSheet(anchor, t, row, list) {
+  document.getElementById("tsheet")?.remove();
+  const liked = isLiked(t), rm = row.querySelector('[data-act="rm"]');
+  const items = [
+    ["i-heart", liked ? "Quitar de Me gusta" : "Me gusta", () => heart(row.querySelector('[data-act="like"]'), t)],
+    ["i-plus", "Agregar a playlist", () => addToPlaylistMenu(anchor, [t])],
+    ["i-qadd", "Agregar a la cola", () => addToQueue(t)],
+    ["i-dl", t.path ? "Mostrar en carpeta" : "Descargar MP3", () => downloadTrack(t)],
+  ];
+  if (rm) items.push(["i-x", "Quitar de esta playlist", () => rm.click()]);
+  if (t.artistId) items.push(["i-user", "Ir al artista", () => openMusicPage({ page: "artist", id: t.artistId })]);
+  if (t.albumId) items.push(["i-disc", "Ir al álbum", () => openMusicPage({ page: "album", id: t.albumId })]);
+  const el = document.createElement("div"); el.id = "tsheet"; el.className = "tsheet";
+  el.innerHTML = `<div class="tsheet-bg"></div><div class="tsheet-box"><div class="tsheet-grab"></div>
+    <div class="tsheet-head">${artHTML(t, 52, false, 20)}<div style="min-width:0"><div class="tt">${esc(t.title)}</div><div class="ta">${esc(t.artist || "")}</div></div></div>
+    ${items.map((it, i) => `<button class="tsheet-it" data-i="${i}">${icon(it[0], 22)}<span>${it[1]}</span></button>`).join("")}</div>`;
+  document.body.appendChild(el);
+  const close = () => { el.classList.remove("open"); setTimeout(() => el.remove(), 220); };
+  el.querySelector(".tsheet-bg").onclick = close;
+  el.querySelectorAll(".tsheet-it").forEach(b => b.onclick = () => { close(); setTimeout(() => items[+b.dataset.i][2](), 30); });
+  requestAnimationFrame(() => el.classList.add("open"));
 }
 document.addEventListener("click", e => {
   const ar = e.target.closest("[data-artist]"); if (ar && ar.closest(".trk,.mcard,.topcard,.qi")) { e.stopPropagation(); return openMusicPage({ page: "artist", id: ar.dataset.artist }); }
@@ -2463,6 +2557,7 @@ document.addEventListener("click", e => {
   const row = e.target.closest(".trk"); if (!row) return;
   const list = lists[row.parentElement.dataset.list], i = +row.dataset.i, t = list[i];
   const act = e.target.closest("[data-act]")?.dataset.act;
+  if (act === "more") { e.stopPropagation(); return trackSheet(e.target.closest("[data-act]"), t, row, list); }
   if (act === "like") return heart(e.target.closest("[data-act]"), t);
   if (act === "pl") return addToPlaylistMenu(e.target.closest("[data-act]"), [t]);
   if (act === "rm") { const pl = COL.playlists.find(x => x.id === M.id); if (pl) { pl.items = pl.items.filter(x => ikey(x) !== ikey(t)); saveCol(); M.data = null; renderMusic(); loadMusic(); } return; }
