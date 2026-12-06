@@ -1179,6 +1179,16 @@ html.mobile .toasts{left:0!important;right:0!important;transform:none!important;
 html.mobile .toast{background:rgba(255,255,255,.12);backdrop-filter:blur(24px) saturate(1.5);-webkit-backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.2);box-shadow:0 14px 34px -12px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.14);color:#fff;text-align:center;justify-content:center;max-width:100%}
 .mp-extra{display:grid!important;grid-template-columns:repeat(3,1fr);justify-items:center;padding-left:0;padding-right:0}
 .mp-chip{width:100%;align-items:center;justify-content:center}
+/* ventanita flotante del video (móvil): tamaño fijo 16:9, sin zonas táctiles internas */
+html.mobile .vmini{width:216px!important;border-radius:16px;box-shadow:0 14px 34px -10px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.14)}
+html.mobile .vmini .vm-slot{cursor:pointer;aspect-ratio:16/9;width:100%;background:#000;overflow:hidden}
+html.mobile .vmini .vm-slot *{pointer-events:none!important}
+html.mobile .vmini .vbox{margin:0!important;width:100%!important;height:100%!important;aspect-ratio:16/9;border-radius:0!important;box-shadow:none}
+html.mobile .vmini .vbox video{width:100%;height:100%;object-fit:cover}
+html.mobile .vmini .vm-bar{padding:6px 4px 6px 12px;gap:2px;background:rgba(24,18,34,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+html.mobile .vmini .vm-t b{font-size:12px}
+html.mobile .vmini .vm-t span{font-size:11px}
+html.mobile .vmini .vm-bar .icon-btn{width:32px;height:32px;min-height:0}
 </style>
 </head>
 <body>
@@ -3470,6 +3480,8 @@ function vMini(on) {
   $("#vmPlayIc").setAttribute("href", VP.want ? "#i-pause" : "#i-play");
 }
 $("#vmSlot").onclick = () => showView("yt");
+// Ventanita flotante: tocarla SOLO abre el video (el área del reproductor tenía su propio "tocar = pausar" y lo pausaba)
+$("#vmSlot").addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); showView("yt"); }, true);
 $("#vmBack").onclick = () => showView("yt");
 $("#vmPlay").onclick = () => { vtoggle(); $("#vmPlayIc").setAttribute("href", VP.want ? "#i-pause" : "#i-play"); };
 $("#vmX").onclick = () => { vpause(); vMini(false); };
