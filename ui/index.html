@@ -940,6 +940,37 @@ html.mobile .pbar{bottom:calc(94px + env(safe-area-inset-bottom))}
 html.mobile .amain{padding-bottom:calc(122px + env(safe-area-inset-bottom))}
 html.mobile body.has-track .amain{padding-bottom:calc(198px + env(safe-area-inset-bottom))}
 html.mobile .toasts{bottom:calc(178px + env(safe-area-inset-bottom))!important}
+/* ===== ONX móvil · v3: dock tipo app de música, video y descargas ===== */
+html.mobile .side{left:0;right:0;bottom:0;border-radius:0;border:0;border-top:1px solid var(--stroke);background:#0b0911!important;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+html.mobile .side .nav{min-height:56px}
+html.mobile .pbar{left:8px;right:8px;bottom:calc(74px + env(safe-area-inset-bottom));height:58px;border-radius:14px;background:linear-gradient(90deg,rgba(var(--accRGB),.22),rgba(30,24,42,.96) 60%);border:1px solid var(--stroke2);box-shadow:0 8px 24px -10px rgba(0,0,0,.8)}
+html.mobile .p-ctl>#pPrev,html.mobile .p-ctl>#pNext{display:none}
+html.mobile .p-ctl .p-play{width:44px;height:44px}
+html.mobile .amain{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+html.mobile body.has-track .amain{padding-bottom:calc(176px + env(safe-area-inset-bottom))}
+html.mobile .toasts{bottom:calc(150px + env(safe-area-inset-bottom))!important}
+html.mobile .lyrics{z-index:80;top:0;bottom:0}
+html.mobile .qdrawer{z-index:80;top:0;right:0;left:0;bottom:0;width:auto;border-radius:0}
+/* Video (Viendo): reproductor arriba, todo en una columna */
+html.mobile .yt,html.mobile .watch{grid-template-columns:minmax(0,1fr)!important;gap:14px}
+html.mobile #v-yt .vbox-wrap{margin:-6px -14px 0;position:sticky;top:0;z-index:6;background:#000}
+html.mobile #v-yt .vbox{border-radius:0;box-shadow:none}
+html.mobile #v-yt .ambient-c{display:none}
+html.mobile .vrow .vgv,html.mobile .vrow .vchap,html.mobile #ytSp,html.mobile #ytNextB{display:none}
+html.mobile .vrow .icon-btn{width:44px;height:44px}
+html.mobile .yt-title{font-size:18px;margin-top:12px}
+html.mobile .yt-bar{gap:8px}
+html.mobile .yt-ch{flex:1 0 100%;margin:0}
+html.mobile .pill{height:40px;white-space:nowrap}
+html.mobile #ytAmbB,html.mobile #ytCine{display:none}
+html.mobile .yt-side{margin-top:6px}
+/* Hoja de descargas */
+html.mobile .tsheet-box.big{max-height:78vh;display:flex;flex-direction:column}
+.dl-sheet-hd{display:flex;align-items:center;gap:10px;padding:2px 6px 12px}
+.dl-sheet-hd h3{font-size:20px;font-weight:800;flex:1;margin:0}
+.dl-sheet-list{overflow:auto;flex:1;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.dl-sheet-list .job{margin:0}
+.dl-sheet-empty{padding:26px 10px;text-align:center;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1731,12 +1762,12 @@ function showQueuePop() {
 }
 
 /* ================= Lista de trabajos (compartida) ================= */
-function renderJobs(container, jobs, compact) {
+function renderJobs(container, jobs, compact, prefix) {
   if (!jobs.length) { container.innerHTML = `<div class="empty">Aún no hay descargas en esta sesión.</div>`; return; }
   container.querySelector(".empty")?.remove();
   const seen = new Set();
   jobs.forEach((j, idx) => {
-    const id = (compact ? "qj-" : "aj-") + j.id; seen.add(id);
+    const id = (prefix || (compact ? "qj-" : "aj-")) + j.id; seen.add(id);
     let el = document.getElementById(id);
     if (!el) {
       el = document.createElement("div"); el.id = id;
@@ -2062,6 +2093,7 @@ async function poll() {
     state = await api("/api/state");
     const jobs = [...state.jobs].reverse();
     renderJobs($("#aQueue"), jobs, false);
+    if (window.dlSheetRefresh) window.dlSheetRefresh(jobs);
     if ($("#pop").classList.contains("qpop") && $("#pop").classList.contains("show") && $("#qpList")) renderJobs($("#qpList"), jobs, true);
     renderZone(false); renderBottom(); renderSettings();
     const L = state.login?.state + (state.login?.msg || "");
@@ -2514,7 +2546,7 @@ $("#pQueue").onclick = () => { toggleLyrics(false); toggleQueue(); };
 $("#pDl").onclick = () => downloadTrack(P.cur);
 $("#pMini").onclick = () => ipc("mini:toggle");
 $("#pArtist").addEventListener("click", e => { const a = e.target.closest("[data-artist]"); if (a) openMusicPage({ page: "artist", id: a.dataset.artist }); });
-$("#pbar").addEventListener("click", e => { if (e.target.closest("#pArt")) toggleLyrics(); });
+$("#pbar").addEventListener("click", e => { if (e.target.closest("#pArt") && !html.classList.contains("mobile")) toggleLyrics(); });
 rangeDrag($("#pSeek"), f => { seekDrag = true; setRange($("#pSeek"), f); $("#pCur").textContent = mfmt(f * (P.audio.duration || 0)); }, f => { seekDrag = false; if (P.audio.duration) P.audio.currentTime = f * P.audio.duration; });
 rangeDrag($("#pVol"), f => { P.audio.volume = f; P.audio.muted = false; setRange($("#pVol"), f); volIcon(); }, f => LS.set("vol", f));
 $("#pVolB").onclick = () => { P.audio.muted = !P.audio.muted; volIcon(); };
@@ -3562,7 +3594,6 @@ loadCol();
 window.addEventListener("resize", () => { moveSeg(); moveNav(); });
 poll();
 requestAnimationFrame(() => requestAnimationFrame(() => ipc("ready")));
-} catch (e) { document.getElementById("spMsg").textContent = "Error al iniciar la interfaz: " + e; }
 
 /* ===================== MÓVIL: reproductor a pantalla completa ===================== */
 if (html.classList.contains("mobile")) {
@@ -3624,6 +3655,35 @@ if (html.classList.contains("mobile")) {
   new MutationObserver(act).observe($(".side"), { subtree: true, attributes: true, attributeFilter: ["class"] });
   document.querySelector('.nav[data-view="music"]')?.click(); // en el celular se empieza en Música
 })();
+
+/* Móvil: hoja de descargas (el icono del encabezado la abre) */
+(() => {
+  if (!document.documentElement.classList.contains("mobile")) return;
+  let open = false;
+  const render = jobs => {
+    const list = document.getElementById("dlSheetList"); if (!list) return;
+    if (!jobs.length) { list.innerHTML = `<div class="dl-sheet-empty">Aún no has descargado nada.<br>Usa el menú ⋯ de una canción o «Descargar» en un video.</div>`; return; }
+    list.querySelector(".dl-sheet-empty")?.remove();
+    renderJobs(list, jobs, false, "dj-");
+  };
+  window.dlSheetRefresh = jobs => { if (open) render(jobs); };
+  $("#dlTop").onclick = async () => {
+    document.getElementById("dlSheet")?.remove();
+    const el = document.createElement("div"); el.id = "dlSheet"; el.className = "tsheet";
+    el.innerHTML = `<div class="tsheet-bg"></div><div class="tsheet-box big"><div class="tsheet-grab"></div>
+      <div class="dl-sheet-hd"><h3>Descargas</h3><button class="btn btn-g btn-sm" id="dlClear">Limpiar</button><button class="btn btn-g btn-sm" id="dlLink">Pegar link</button></div>
+      <div class="dl-sheet-list" id="dlSheetList"></div></div>`;
+    document.body.appendChild(el); open = true;
+    const close = () => { open = false; el.classList.remove("open"); setTimeout(() => el.remove(), 220); };
+    el.querySelector(".tsheet-bg").onclick = close;
+    el.querySelector("#dlClear").onclick = () => api("/api/clear", {}).then(poll);
+    el.querySelector("#dlLink").onclick = () => { close(); document.querySelector('.nav[data-view="download"]').click(); };
+    requestAnimationFrame(() => el.classList.add("open"));
+    try { state = await api("/api/state"); } catch {}
+    render([...(state.jobs || [])].reverse());
+  };
+})();
+} catch (e) { document.getElementById("spMsg").textContent = "Error al iniciar la interfaz: " + e; }
 </script>
 </body>
 </html>
