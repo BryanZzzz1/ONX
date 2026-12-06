@@ -68,7 +68,7 @@ Las cookies y la configuración se guardan solo en tu PC.
 </tr>
 <tr>
 <td width="50%"><img src="docs/img/ui-bienvenida.png" alt="Bienvenida: conecta tu cuenta de YouTube"><br><sub><b>Primer inicio.</b> Conectar la cuenta es opcional; solo se guardan las cookies, en tu PC.</sub></td>
-<td width="50%"></td>
+<td width="50%"><img src="docs/img/app-modo-simple.png" alt="Modo simple: pega un link, elige calidad y formato, y descarga"><br><sub><b>Modo simple.</b> Una ventana compacta: busca o pega un link, elige calidad y formato, y descarga. «Todo en modo avanzado» abre la app completa.</sub></td>
 </tr>
 </table>
 
