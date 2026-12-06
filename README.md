@@ -4,21 +4,23 @@
 
 # ONX
 
-**Descarga, escucha y mira YouTube desde una sola app de escritorio.**
+**Descarga, escucha y mira YouTube desde una sola app: Windows y Android.**
 
 <br>
 
-[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.6-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
+[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.7-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
 [![Licencia](https://img.shields.io/badge/Licencia-MIT-f472b6?style=for-the-badge)](LICENSE)
 
 ![Rust](https://img.shields.io/badge/Rust-edici%C3%B3n%202024-dea584?style=flat-square&logo=rust&logoColor=black)
+![Android](https://img.shields.io/badge/Android-8%2B-3ddc84?style=flat-square&logo=android&logoColor=white)
+![Tauri](https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square&logo=tauri&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows11&logoColor=white)
 ![WebView2](https://img.shields.io/badge/WebView2-ventana-0078d4?style=flat-square&logo=microsoftedge&logoColor=white)
 ![yt-dlp](https://img.shields.io/badge/yt--dlp-descargas-ff0000?style=flat-square&logo=youtube&logoColor=white)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-conversi%C3%B3n-007808?style=flat-square&logo=ffmpeg&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)
 
-**[Qué hace](#-qué-hace) · [La aplicación](#-la-aplicación) · [Instalación](#-instalación) · [Tecnología](#-tecnología) · [Roadmap](#-roadmap) · [Compilar](#-compilar-desde-el-código-fuente) · [Licencia](#️-licencia-y-créditos)**
+**[Qué hace](#-qué-hace) · [La aplicación](#-la-aplicación) · [Instalación](#-instalación) · [Android](#-android) · [Tecnología](#-tecnología) · [Roadmap](#-roadmap) · [Compilar](#-compilar-desde-el-código-fuente) · [Licencia](#️-licencia-y-créditos)**
 
 <br>
 
@@ -26,7 +28,7 @@
 
 ---
 
-ONX es una aplicación de escritorio para Windows escrita en **Rust**. Reúne en una interfaz tipo *glassmorph*
+ONX es una aplicación para Windows y **Android** escrita en **Rust** con **Tauri 2**. Reúne en una interfaz tipo *glassmorph*
 un **descargador** en máxima calidad, un **reproductor de música** al estilo Spotify apoyado en YouTube Music
 (con letras sincronizadas) y un **reproductor de videos** con recomendaciones, SponsorBlock y sin anuncios.
 Las cookies y la configuración se guardan solo en tu PC.
@@ -99,12 +101,35 @@ Las cookies y la configuración se guardan solo en tu PC.
 
 Los datos de la app están en `%USERPROFILE%\.onx\` (configuración, cookies, caché y `engine.log`).
 
+## 📱 Android
+
+La rama [`android`](https://github.com/BryanZzzz1/ONX/tree/android) lleva ONX a **Android** con la misma base de código (**Tauri 2**).
+El APK se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases) de GitHub (no está en Google Play).
+
+- **Mismo motor:** el `music.py` corre dentro de la app con [Chaquopy](https://chaquo.com/chaquopy/) (Python 3.12) y yt-dlp resuelve los enlaces de YouTube con **QuickJS**.
+- **Interfaz móvil:** diseño *glassmorph* hecho para el celular, con barra inferior, mini reproductor, cámara/notch respetados y gesto «atrás» que no cierra la app.
+- **Segundo plano:** la música y los videos siguen sonando con la pantalla apagada, con notificación y controles (anterior / pausa / siguiente).
+- **Canciones rápidas:** se resuelven por adelantado y se guardan en caché; los videos se consultan al tocarlos y reproducen imagen y audio a la vez.
+- **Actualizaciones dentro de la app:** *Ajustes → Buscar actualización de ONX* revisa las *Releases*, descarga el APK nuevo y abre el instalador.
+
+**Instalar:** descarga `ONX-<versión>-android-arm64.apk` desde *Releases*, ábrelo en el celular y permite instalar desde esa fuente.
+Requiere Android 8 o superior (64 bits, `arm64-v8a`).
+
+**Compilar el APK** (Android SDK, NDK 27, JDK 17 y `cargo install tauri-cli`):
+
+```
+cd src-tauri
+cargo tauri android build --apk --target aarch64
+```
+
+Los detalles del port están en [`ONX-ANDROID.md`](ONX-ANDROID.md).
+
 ## 🧰 Tecnología
 
 | Pieza | Para qué |
 |---|---|
 | ![Rust](https://img.shields.io/badge/-Rust-dea584?logo=rust&logoColor=black) | Núcleo, ventana, servidor local y gestión de descargas. |
-| ![WebView2](https://img.shields.io/badge/-WebView2-0078d4?logo=microsoftedge&logoColor=white) | Ventana sin marco con la interfaz HTML incrustada (`tao` + `wry`). |
+| ![Tauri](https://img.shields.io/badge/-Tauri%202-24c8db?logo=tauri&logoColor=white) | Ventana (WebView2 en Windows, WebView en Android) con la interfaz HTML incrustada. |
 | ![yt-dlp](https://img.shields.io/badge/-yt--dlp-ff0000?logo=youtube&logoColor=white) | Análisis, descarga y *streaming* de video y audio. |
 | ![Python](https://img.shields.io/badge/-ytmusicapi-3776ab?logo=python&logoColor=white) | Motor de música: YouTube Music, letras, proxy de video y SponsorBlock. |
 | ![FFmpeg](https://img.shields.io/badge/-FFmpeg-007808?logo=ffmpeg&logoColor=white) | Unir, convertir e incrustar carátulas y metadatos. |
@@ -112,7 +137,7 @@ Los datos de la app están en `%USERPROFILE%\.onx\` (configuración, cookies, ca
 
 ## 🧭 Roadmap
 
-Estado actual: **v3.1.6**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
+Estado actual: **v3.1.7**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
 
 **✅ Hecho**
 - [x] Descargador con cola, playlists y máxima calidad
@@ -120,6 +145,8 @@ Estado actual: **v3.1.6**. El detalle y las prioridades están en [`ROADMAP.md`]
 - [x] Reproductor de videos con SponsorBlock y mini reproductor flotante
 - [x] Instalador con todas las herramientas incluidas
 - [x] Compilación automática en GitHub Actions
+- [x] Migración a **Tauri 2**
+- [x] **Android**: APK con música y video en segundo plano y actualizador integrado
 
 **🔧 v3.2 · Estabilizar**
 - [ ] Firma de código del instalador (evitar el aviso de SmartScreen)
@@ -132,8 +159,8 @@ Estado actual: **v3.1.6**. El detalle y las prioridades están en [`ROADMAP.md`]
 - [ ] Ecualizador, normalización de volumen y temporizador de apagado
 
 **🚀 v4.0 · Multiplataforma**
-- [ ] Migrar a **Tauri 2** para compartir base en Windows, Linux y macOS (Apple Silicon)
-- [ ] Android (APK por GitHub, no Google Play) e iOS
+- [ ] Linux y macOS (Apple Silicon) e iOS
+- [ ] Android: modo imagen en imagen, descargas en segundo plano y compilación del APK en GitHub Actions
 
 **🏁 v5.0 · Estable**
 - [ ] Ejecutables firmados, pruebas en todas las plataformas y guía de contribución
@@ -196,5 +223,5 @@ y [wry](https://github.com/tauri-apps/wry).
 
 ## 🧪 Estado y contacto
 
-Versión **3.1.6**. Si encuentras un problema, abre un *issue* con tu versión de Windows y, si puedes, el
+Versión **3.1.7**. Si encuentras un problema, abre un *issue* con tu versión de Windows y, si puedes, el
 contenido de `%USERPROFILE%\.onx\engine.log`.
