@@ -1103,6 +1103,10 @@ html.mobile .p-np>div:nth-child(2){padding-right:6px}
 /* móvil: sin barras de desplazamiento visibles */
 html.mobile *{scrollbar-width:none!important}
 html.mobile *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+/* mini reproductor: carátula centrada (el estilo en línea de 54px la dejaba pegada abajo) */
+html.mobile .pbar #pArt{width:46px!important;height:46px!important;flex:none;position:relative;align-self:center;margin:0}
+html.mobile .pbar #pArt .art{position:absolute;inset:0;width:100%!important;height:100%!important;border-radius:12px}
+html.mobile .p-np{align-items:center}
 </style>
 </head>
 <body>
