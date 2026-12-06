@@ -19,6 +19,7 @@ class MainActivity : TauriActivity() {
   private var web: WebView? = null
   @Volatile private var bgPlay = false
   @Volatile private var loginHint = ""
+  @Volatile private var authUrl = ""
 
   /** Funciones nativas que la interfaz (web) puede pedir: window.OnxAndroid.* */
   inner class Bridge {
@@ -122,13 +123,20 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun login() {
       runOnUiThread {
-        launchActivityForResult(Intent(this@MainActivity, LoginActivity::class.java).putExtra("hint", loginHint)) { r ->
+        val au = authUrl; authUrl = ""
+        launchActivityForResult(Intent(this@MainActivity, LoginActivity::class.java).putExtra("hint", loginHint).putExtra("authUrl", au)) { r ->
           val n = r?.data?.getIntExtra("n", 0) ?: 0
           val ok = r?.resultCode == RESULT_OK
           web?.evaluateJavascript("window.onxLoginDone && window.onxLoginDone($ok,$n)", null)
+          val frag = r?.data?.getStringExtra("frag")
+          if (frag != null) web?.evaluateJavascript("window.onxAuth && window.onxAuth(" + org.json.JSONObject.quote(frag) + ")", null)
         }
       }
     }
+
+    /** Un solo inicio de sesión de Google: conecta YouTube y entra a la cuenta ONX (url = autorización de Supabase). */
+    @JavascriptInterface
+    fun loginBoth(url: String) { authUrl = url; login() }
   }
 
   /** Alto de las barras del sistema en px de CSS (la web se dibuja debajo de ellas). */

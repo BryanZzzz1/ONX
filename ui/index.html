@@ -4551,6 +4551,8 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   let gNonce = "";
   const browserGoogle = () => OnxAndroid.google(CFG.url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent("onx://auth"));
   async function googleStart() {
+    // Un solo inicio de sesión: YouTube y la cuenta ONX con la misma cuenta de Google
+    if (OnxAndroid.loginBoth) { try { OnxAndroid.hint(""); } catch {} OnxAndroid.loginBoth(CFG.url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent("onx://auth")); return; }
     try {
       gNonce = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
       const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(gNonce));

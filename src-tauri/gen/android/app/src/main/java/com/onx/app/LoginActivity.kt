@@ -55,6 +55,17 @@ class LoginActivity : Activity() {
     CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
     web.webChromeClient = WebChromeClient()
     web.webViewClient = object : WebViewClient() {
+      // Fin del inicio de sesión de la cuenta ONX: onx://auth#access_token=… vuelve a la app
+      override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+        val u = request.url
+        if (u.scheme == "onx") {
+          done = true
+          setResult(RESULT_OK, intent.putExtra("n", lastN).putExtra("frag", u.fragment ?: u.query ?: ""))
+          finish()
+          return true
+        }
+        return false
+      }
       override fun onPageFinished(view: WebView, url: String) {
         // Ya dentro de YouTube y con la sesión creada → capturar solo
         if (url.contains("youtube.com") && hasSession()) view.postDelayed({ finishWithCookies() }, 1500)
@@ -124,9 +135,11 @@ class LoginActivity : Activity() {
   private fun hasSession(): Boolean =
     cookiesOf("https://www.youtube.com").any { it.first == "SAPISID" || it.first == "__Secure-3PAPISID" }
 
+  private var authStarted = false
+  private var lastN = 0
+
   private fun finishWithCookies() {
     if (done) return
-    done = true
     CookieManager.getInstance().flush()
     val sb = StringBuilder("# Netscape HTTP Cookie File\n")
     var n = 0
@@ -145,8 +158,14 @@ class LoginActivity : Activity() {
     if (hasSession()) {
       File(filesDir, ".onx").mkdirs()
       File(filesDir, ".onx/cookies.txt").writeText(sb.toString())
+      lastN = n
+      // Un solo inicio de sesión: YouTube ya quedó conectado; ahora la misma sesión de Google entra a la cuenta ONX
+      val au = intent.getStringExtra("authUrl") ?: ""
+      if (au.isNotEmpty() && !authStarted) { authStarted = true; web.loadUrl(au); return }
+      done = true
       setResult(RESULT_OK, intent.putExtra("n", n))
     } else {
+      done = true
       setResult(RESULT_CANCELED)
     }
     finish()
