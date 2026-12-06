@@ -3467,15 +3467,23 @@ function renderVideos() {
 
 /* ---------------- reproductor ---------------- */
 /** Al salir de «Viendo» con un video sonando, pasa a una ventanita flotante (como YouTube). */
+function moveEl(m) {
+  try { if (m.parent.moveBefore) { m.parent.moveBefore(m.el, m.before); return true; } } catch {}
+  return false;
+}
 function vMini(on) {
   const box = $("#ytBox"), mini = $("#vMini");
   // Mover el <video> en el DOM lo pausa solo: se ignora esa pausa y se reanuda si estaba sonando
-  const keep = fn => { const w = VP.want; vHold = true; fn(); setTimeout(() => { vHold = false; if (w && VP.cur) { VP.want = true; vplay(); } }, 90); };
+  const keep = fn => {
+    // moveBefore() cambia el elemento de sitio SIN reiniciarlo (sin cortes); si el sistema no lo trae, se reanuda a mano
+    if (moveEl(fn)) return;
+    const w = VP.want; vHold = true; fn.run(); setTimeout(() => { vHold = false; if (w && VP.cur) { VP.want = true; vplay(); } }, 50);
+  };
   if (on && box.parentElement.id !== "vmSlot") {
-    keep(() => $("#vmSlot").appendChild(box)); mini.classList.remove("hide");
+    keep({ parent: $("#vmSlot"), el: box, before: null, run() { this.parent.appendChild(this.el); } }); mini.classList.remove("hide");
     $("#vmT").textContent = VP.cur.title || ""; $("#vmC").textContent = VP.cur.channel || "";
   } else if (!on && box.parentElement.id === "vmSlot") {
-    keep(() => $("#ytBoxWrap").appendChild(box)); mini.classList.add("hide");
+    keep({ parent: $("#ytBoxWrap"), el: box, before: null, run() { this.parent.appendChild(this.el); } }); mini.classList.add("hide");
   }
   $("#vmPlayIc").setAttribute("href", VP.want ? "#i-pause" : "#i-play");
 }
@@ -4180,12 +4188,15 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   const box = $("#ytBox"); let ph = null, on = false;
   const set = v => {
     if (v === on) return; on = v;
-    const w = VP.want; vHold = true; setTimeout(() => { vHold = false; if (w && VP.cur) { VP.want = true; vplay(); } }, 90);
+    const w = VP.want, mv = !!document.body.moveBefore;
+    if (!mv) { vHold = true; setTimeout(() => { vHold = false; if (w && VP.cur) { VP.want = true; vplay(); } }, 50); }
     if (v) {
-      ph = document.createComment("ytbox"); box.parentNode.insertBefore(ph, box); document.body.appendChild(box);
+      ph = document.createComment("ytbox"); box.parentNode.insertBefore(ph, box);
+      if (!moveEl({ parent: document.body, el: box, before: null })) document.body.appendChild(box);
       box.classList.add("vfs"); html.classList.add("vfs-on"); history.pushState({ vfs: 1 }, "");
     } else {
-      ph.parentNode.insertBefore(box, ph); ph.remove(); box.classList.remove("vfs"); html.classList.remove("vfs-on");
+      if (!moveEl({ parent: ph.parentNode, el: box, before: ph })) ph.parentNode.insertBefore(box, ph);
+      ph.remove(); box.classList.remove("vfs"); html.classList.remove("vfs-on");
     }
     try { window.OnxAndroid.landscape(v); } catch {}
   };
