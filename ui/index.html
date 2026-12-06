@@ -3207,13 +3207,17 @@ function ytHeader() {
   vctlUI();
 }
 const fmtCount = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(".0", "") + " M" : n >= 1e3 ? Math.round(n / 1e3) + " K" : String(n);
-function loadRelated(id) {
-  VP.relErr = ""; VP.related = []; renderSide();
+function loadRelated(id, tries = 0) {
+  if (!tries) { VP.relErr = ""; VP.related = []; renderSide(); }
+  // Siempre debe haber recomendaciones: si llega vacío o falla, se reintenta solo antes de rendirse.
+  const retry = msg => {
+    if (tries < 2) setTimeout(() => { if (VP.cur && VP.cur.id === id) loadRelated(id, tries + 1); }, 1200);
+    else { VP.relErr = msg; renderSide(); }
+  };
   mapi("vrelated", { id, title: VP.cur.title || "", channel: VP.cur.channel || "" })
-    .then(r => { if (VP.cur.id === id) { VP.related = r.videos || []; if (!VP.related.length) VP.relErr = "YouTube no devolvió videos parecidos."; renderSide(); } })
-    .catch(e => { if (VP.cur.id === id) { VP.relErr = e.message; renderSide(); } });
-}
-function renderSide() {
+    .then(r => { if (VP.cur.id !== id) return; const v = r.videos || []; if (v.length) { VP.related = v; renderSide(); } else retry("YouTube no devolvió videos parecidos."); })
+    .catch(e => { if (VP.cur.id === id) retry(e.message); });
+}function renderSide() {
   const list = VP.queue || VP.related, lid = "Q" + (++vseq); vlists[lid] = list;
   $("#ytSideT").textContent = VP.queue ? `${VP.cur?.local ? "Tus videos" : "Playlist"} · ${VP.qi + 1}/${VP.queue.length}` : "A continuación";
   $("#ytAuto").classList.toggle("on", VP.autoplay);

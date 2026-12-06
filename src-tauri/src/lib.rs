@@ -262,7 +262,14 @@ fn open_mini(app: &AppHandle) {
         .theme(Some(Theme::Dark))
         .background_color(Color(20, 17, 26, 255))
         .shadow(true)
-        .data_directory(util::app_dir().join("webview"));
+        // Nace oculta: si no, se ve un instante en la posición por defecto antes de moverse a su esquina.
+        .visible(false)
+        .data_directory(util::app_dir().join("webview"))
+        .on_page_load(|webview, payload| {
+            if let PageLoadEvent::Finished = payload.event() {
+                show_mini(webview.app_handle());
+            }
+        });
     #[cfg(windows)]
     {
         b = b.skip_taskbar(true).additional_browser_args(BROWSER_ARGS);
@@ -275,6 +282,21 @@ fn open_mini(app: &AppHandle) {
         let x = mp.x + ms.width as i32 - ((MINI.0 + 24.0) * sf) as i32;
         let y = mp.y + ms.height as i32 - ((MINI.1 + 72.0) * sf) as i32;
         let _ = w.set_position(PhysicalPosition::new(x, y));
+    }
+    // Si por algún motivo no llega el aviso de carga, mostrarla igual.
+    let h = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(1500));
+        show_mini(&h);
+    });
+}
+
+/// Muestra el mini reproductor ya colocado y pintado.
+fn show_mini(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("mini") {
+        if !w.is_visible().unwrap_or(true) {
+            let _ = w.show();
+        }
     }
 }
 

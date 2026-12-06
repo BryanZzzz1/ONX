@@ -1096,22 +1096,56 @@ def c_vsearch(a):
     return {"videos": _flat(f"ytsearch{int(a.get('limit', 30))}:{q}", 40)}
 
 
-def c_vrelated(a):
-    """Videos parecidos: la «Mix» de YouTube para ese video (como la radio en música)."""
-    vid = a["id"]
-    vids = []
+def _try_flat(url, limit, why):
+    """_flat que nunca lanza: devuelve [] y deja el motivo en el registro."""
     try:
-        vids = [v for v in _flat(f"https://www.youtube.com/watch?v={vid}&list=RD{vid}", 30) if v["id"] != vid]
+        return _flat(url, limit)
     except Exception as e:  # noqa: BLE001
-        log(f"mix de {vid} falló: {e}")
-    if len(vids) < 5 and a.get("title"):
-        # Respaldo: búsqueda por el título/canal del video
-        q = re.sub(r"[\(\[].*?[\)\]]|official|video|oficial|lyrics?|letra", " ", a["title"], flags=re.I)
-        q = " ".join((q + " " + (a.get("channel") or "")).split())[:80]
-        seen = {v["id"] for v in vids} | {vid}
-        vids += [v for v in _flat(f"ytsearch25:{q}", 25) if v["id"] not in seen]
-    return {"videos": vids}
+        log(f"recomendaciones ({why}) fallaron: {str(e)[:200]}")
+        return []
 
+
+def c_vrelated(a):
+    """Videos parecidos. Siempre devuelve algo, sin importar el contenido del video.
+
+    Se prueba, en orden, hasta juntar suficientes: la «Mix» de YouTube para ese video, una búsqueda por
+    título + canal, el resto de videos del canal, palabras clave del título y, como último recurso,
+    videos populares."""
+    vid = a["id"]
+    title = (a.get("title") or "").strip()
+    channel = (a.get("channel") or "").strip()
+    vids, seen = [], {vid}
+    WANT = 15
+
+    def add(items):
+        for v in items:
+            if v["id"] not in seen:
+                seen.add(v["id"])
+                vids.append(v)
+
+    add(_try_flat(f"https://www.youtube.com/watch?v={vid}&list=RD{vid}", 30, "mix"))
+
+    if len(vids) < WANT and (title or channel):
+        clean = re.sub(r"[\(\[].*?[\)\]]|official|video|oficial|lyrics?|letra|\|.*$", " ", title, flags=re.I)
+        q = " ".join((clean + " " + channel).split())[:80] or title[:80] or channel
+        add(_try_flat(f"ytsearch25:{q}", 25, "título y canal"))
+
+    if len(vids) < WANT and channel:
+        add(_try_flat(f"ytsearch20:{channel}", 20, "canal"))
+
+    if len(vids) < WANT and title:
+        words = [w for w in re.findall(r"\w{4,}", title, flags=re.U)][:4]
+        if words:
+            add(_try_flat(f"ytsearch20:{' '.join(words)}", 20, "palabras clave"))
+
+    # Último recurso: si no hay nada, videos populares (nunca se deja la columna vacía).
+    if len(vids) < 5:
+        for q in ("ytsearch25:videos populares", "ytsearch25:música en tendencia", "ytsearch25:trending"):
+            add(_try_flat(q, 25, "populares"))
+            if len(vids) >= WANT:
+                break
+    log(f"recomendaciones de {vid}: {len(vids)}")
+    return {"videos": vids}
 
 def c_vhome(a):
     """Inicio: recomendaciones de tu cuenta; si no hay sesión, mezclas de lo último que viste."""
