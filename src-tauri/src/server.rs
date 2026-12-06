@@ -87,6 +87,23 @@ pub fn start() -> (Arc<App>, String) {
     (app, url)
 }
 
+/// Selectores de archivos del escritorio. En Android (todavía) no hay: la interfaz móvil oculta estos botones.
+#[cfg(not(target_os = "android"))]
+fn pick_folder_dialog(start: &str) -> Option<PathBuf> {
+    rfd::FileDialog::new().set_directory(start).pick_folder()
+}
+#[cfg(target_os = "android")]
+fn pick_folder_dialog(_start: &str) -> Option<PathBuf> {
+    None
+}
+#[cfg(not(target_os = "android"))]
+fn pick_cookies_dialog() -> Option<PathBuf> {
+    rfd::FileDialog::new().add_filter("cookies.txt", &["txt"]).pick_file()
+}
+#[cfg(target_os = "android")]
+fn pick_cookies_dialog() -> Option<PathBuf> {
+    None
+}
 fn header(k: &str, v: &str) -> Header {
     Header::from_bytes(k.as_bytes(), v.as_bytes()).unwrap()
 }
@@ -251,7 +268,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
         }
         (Method::Post, "/api/pick_folder") => {
             let start = app.cfg.lock().unwrap().folder.clone();
-            let picked = rfd::FileDialog::new().set_directory(&start).pick_folder();
+            let picked = pick_folder_dialog(&start);
             if let Some(p) = &picked {
                 let mut cfg = app.cfg.lock().unwrap();
                 cfg.folder = p.to_string_lossy().into_owned();
@@ -260,7 +277,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
             send_json(req, 200, json!({"folder": picked.map(|p| p.to_string_lossy().into_owned())}));
         }
         (Method::Post, "/api/pick_cookies") => {
-            let picked = rfd::FileDialog::new().add_filter("cookies.txt", &["txt"]).pick_file();
+            let picked = pick_cookies_dialog();
             if let Some(p) = &picked {
                 let mut cfg = app.cfg.lock().unwrap();
                 cfg.cookies = format!("file:{}", p.display());

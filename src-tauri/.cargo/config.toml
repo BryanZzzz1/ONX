@@ -1,0 +1,4 @@
+# Toolchain GNU de Windows: el cdylib (que Android necesita) exporta demasiados símbolos y no enlaza.
+# Este argumento evita exportarlos todos. No afecta a MSVC ni a Android.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "link-arg=-Wl,--exclude-all-symbols"]
