@@ -1296,6 +1296,30 @@ def _vcodec_rank(f):
     return 3 if vc.startswith("avc1") else 2 if vc.startswith("vp09") or vc.startswith("vp9") else 1 if vc.startswith("av01") else 0
 
 
+_vic = {}  # id -> (hora, info): la consulta a YouTube es lo más lento; se reutiliza 25 min
+_vic_lock = {}
+
+
+def _vcached(vid):
+    import time
+    lk = _vic_lock.setdefault(vid, threading.Lock())
+    with lk:
+        c = _vic.get(vid)
+        if c and time.time() - c[0] < 1500:
+            return c[1]
+        info = _ydl(f"https://www.youtube.com/watch?v={vid}", {"format": "bv*+ba/b"})
+        if len(_vic) > 40:
+            _vic.pop(next(iter(_vic)), None)
+        _vic[vid] = (time.time(), info)
+        return info
+
+
+def c_vpre(a):
+    """Precarga la consulta de un video (al tocarlo/verlo en pantalla) para que abra al instante."""
+    threading.Thread(target=lambda: _vcached(a["id"]), daemon=True).start()
+    return {"ok": True}
+
+
 def c_vinfo(a):
     """Datos y streams de un video para verlo dentro de ONX, con TODAS las calidades disponibles
     (así cambiar de 1080p a 360p es instantáneo, sin volver a consultar a YouTube)."""
@@ -1304,7 +1328,7 @@ def c_vinfo(a):
     sb = {}
     th = threading.Thread(target=lambda: sb.setdefault("s", sponsor_segments(vid)), daemon=True)
     th.start()
-    info = _ydl(f"https://www.youtube.com/watch?v={vid}", {"format": "bv*+ba/b"})
+    info = _vcached(vid)
     if info.get("live_status") == "is_upcoming":
         raise UserError("Este video todavía no se estrena.")
     fmts = [f for f in info.get("formats") or [] if f.get("url")]
@@ -1364,7 +1388,7 @@ def c_vinfo(a):
     heights = sorted(streams, reverse=True)
     out = [{"h": hh, "url": _register(streams[hh][1]["url"], streams[hh][1].get("http_headers")), "fmt": streams[hh][1].get("format_id")} for hh in heights]
     pick = next((x for x in out if x["h"] <= want), out[-1])
-    th.join(6)
+    th.join(1.5)
     return {
         "id": vid, "title": info.get("title"), "channel": info.get("channel") or info.get("uploader"), "channelId": info.get("channel_id"),
         "views": info.get("view_count"), "likes": info.get("like_count"), "date": info.get("upload_date"),
@@ -1842,7 +1866,7 @@ def c_dl_cancel(a):
 
 
 COMMANDS = {
-    "apre": c_apre, "aplay": c_aplay, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
+    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
     "liked": c_liked, "library": c_library, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }
