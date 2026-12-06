@@ -4393,7 +4393,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
 /* Cuentas de ONX (Supabase): guardan en la nube tus me gusta, playlists, artistas, ajustes e historial.
    Primero se usa lo que ya hay en el equipo; la nube solo suma y se sincroniza sola. */
 (() => {
-  const CFG = { url: "", key: "" }; // ← URL y clave «anon» pública del proyecto de Supabase (ver docs/CUENTAS-SUPABASE.md)
+  const CFG = { url: "https://ahmcphmioflpseixrrap.supabase.co", key: "sb_publishable_l7zoAHPdpOsTmOfAO7fsgg_h8PlUIAT" }; // ← URL y clave «anon» pública del proyecto de Supabase (ver docs/CUENTAS-SUPABASE.md)
   const SESS = "cloud.sess", META = "cloud.meta";
   const ok = () => !!(CFG.url && CFG.key);
   const mobileApp = !!window.OnxAndroid?.google;
@@ -4493,7 +4493,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   const ago = ts => { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? "hace un momento" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + " d"; };
   function paint() {
     if (!body) return;
-    if (!ok()) { sub.textContent = "Las cuentas se activan en una próxima versión."; body.innerHTML = ""; return; }
+    if (!ok()) { sub.textContent = "Las cuentas no están activas en esta versión."; body.innerHTML = ""; return; }
     if (sess) {
       sub.textContent = "Tu música y tus ajustes se guardan en la nube y se sincronizan solos.";
       body.innerHTML = `<div class="acc-me"><div class="acc-av">${esc((sess.email || "?")[0].toUpperCase())}</div><div><b>${esc(sess.email || "Tu cuenta")}</b><div class="sub" style="margin:2px 0 0">${syncing ? "Sincronizando…" : lastErr ? esc(lastErr) : meta.last ? "Sincronizado " + ago(meta.last) : "Aún sin sincronizar"}</div></div></div>
