@@ -106,6 +106,7 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     web = webView
     MediaBus.web = webView
+    webView.settings.setSupportZoom(false); webView.settings.builtInZoomControls = false; webView.settings.displayZoomControls = false
     webView.addJavascriptInterface(Bridge(), "OnxAndroid")
     webView.addJavascriptInterface(Insets(), "OnxInsets")
   }

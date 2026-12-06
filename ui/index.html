@@ -17,7 +17,7 @@
   })();
 </script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ONX</title>
 <script>
 // Paletas de ONX y aplicación del tema antes de pintar (evita parpadeo)
@@ -1226,6 +1226,33 @@ html.mobile .vmini .vm-slot{border-radius:14px;overflow:hidden}
 html.mobile .vmini .vm-bar{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 #lyrScroll{touch-action:none}
 #lyrScroll.plain{touch-action:pan-y;overflow-y:auto;overscroll-behavior:contain}
+/* Evitar el zoom con los dedos (pellizco y doble toque) */
+html.mobile{touch-action:pan-x pan-y}
+/* Reproductor de video estilo YouTube (móvil) */
+html.mobile .vbox .vctl{opacity:0;pointer-events:none;padding:34px 12px 6px;transition:opacity .25s}
+html.mobile .vbox.ctl-on .vctl{opacity:1;pointer-events:auto}
+html.mobile .vbox .vrow #ytPlay,html.mobile .vbox .vrow #ytNextB,html.mobile .vbox .vrow #ytPip,html.mobile .vbox .vrow .vgv,html.mobile .vbox .vrow .vchap{display:none!important}
+html.mobile .vbox .vrow #ytSp{display:inline-flex!important}
+html.mobile .vbox .vseek{height:26px}
+html.mobile .vbox .vseek .tr{height:4px}
+html.mobile .vbox .vseek .kn{width:14px;height:14px}
+.vtop,.vmid,.vskip{display:none}
+html.mobile .vbox:not(.vfs) .vtop,html.mobile .vtop{display:block;position:absolute;left:0;right:0;top:0;padding:10px 14px 28px;background:linear-gradient(rgba(0,0,0,.7),transparent);z-index:3;opacity:0;pointer-events:none;transition:opacity .25s;font-weight:700;font-size:14px;color:#fff}
+html.mobile .vtop span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+html.mobile .vmid{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;gap:28px;z-index:3;opacity:0;pointer-events:none;transition:opacity .25s}
+html.mobile .vbox.ctl-on .vtop{opacity:1}
+html.mobile .vbox.ctl-on .vmid{opacity:1}
+html.mobile .vbox.ctl-on .vmid .vm-b{pointer-events:auto}
+html.mobile .vbox.ctl-on::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.28);z-index:2;pointer-events:none}
+html.mobile .vm-b{width:50px;height:50px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(20,16,30,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18)}
+html.mobile .vm-b.big{width:68px;height:68px}
+html.mobile .vm-b:active{transform:scale(.92)}
+html.mobile .vskip{display:grid;position:absolute;top:0;bottom:0;width:36%;place-items:center;z-index:2;pointer-events:none;opacity:0;color:#fff;font-weight:800;font-size:15px;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%)}
+html.mobile .vskip.l{left:0}html.mobile .vskip.r{right:0}
+html.mobile .vskip.go{animation:vskip .6s ease}
+@keyframes vskip{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
+html.mobile .vbox.vfs .vmid{gap:60px}
+html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{display:none!important}
 </style>
 </head>
 <body>
@@ -4275,6 +4302,56 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     else { msg.textContent = "Falló la descarga. Intenta otra vez."; busy = false; }
   };
   setTimeout(() => check(false), 4000);
+})();
+/* Móvil: reproductor de video como el de YouTube
+   toque = mostrar/ocultar controles · doble toque a los lados = ±10 s · botones grandes al centro · título arriba */
+(() => {
+  if (!html.classList.contains("mobile")) return;
+  const box = $("#ytBox"), svg = (id, n) => `<svg width="${n}" height="${n}"><use href="#${id}"/></svg>`;
+  box.insertAdjacentHTML("beforeend", `
+    <div class="vtop" id="vTop"><span id="vTopT"></span></div>
+    <div class="vmid" id="vMid">
+      <button class="vm-b" id="vmPrev" aria-label="Anterior">${svg("i-prev", 26)}</button>
+      <button class="vm-b big" id="vmPP" aria-label="Reproducir o pausar">${svg("i-pause", 34)}</button>
+      <button class="vm-b" id="vmNext" aria-label="Siguiente">${svg("i-next", 26)}</button>
+    </div>
+    <div class="vskip l" id="vSkipL"><span></span></div><div class="vskip r" id="vSkipR"><span></span></div>`);
+  let hideT;
+  const showCtl = (stay) => {
+    box.classList.add("ctl-on"); $("#vTopT").textContent = VP.cur?.title || "";
+    clearTimeout(hideT);
+    if (!stay && VP.want) hideT = setTimeout(() => box.classList.remove("ctl-on"), 3200);
+  };
+  const hideCtl = () => { clearTimeout(hideT); box.classList.remove("ctl-on"); };
+  const ppUI = () => $("#vmPP use").setAttribute("href", VP.want ? "#i-pause" : "#i-play");
+  setInterval(() => {
+    ppUI();
+    if (!VP.want && VP.cur && !box.classList.contains("ctl-on") && box.parentElement.id !== "vmSlot") box.classList.add("ctl-on"); // en pausa siempre se ven
+  }, 300);
+  const skip = (dir) => {
+    if (!VP.info) return;
+    const d = VP.info.duration || yv.duration || 0;
+    seekTo(Math.max(0, Math.min(d - 0.3, (yv.currentTime || 0) + dir * 10)));
+    const el = $(dir < 0 ? "#vSkipL" : "#vSkipR"); el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+    el.firstElementChild.textContent = (dir < 0 ? "−" : "+") + "10 s";
+    showCtl();
+  };
+  let lastTap = 0, lastSide = 0, tapT;
+  box.addEventListener("click", e => {
+    if (box.parentElement.id === "vmSlot") return;                   // en la ventanita lo maneja su propio toque
+    if (e.target.closest(".vctl,.vm-b,.vload,.verr,button")) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    const r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, side = x < 0.36 ? -1 : x > 0.64 ? 1 : 0;
+    const now = Date.now();
+    if (side && now - lastTap < 320 && side === lastSide) { clearTimeout(tapT); lastTap = 0; skip(side); return; }
+    lastTap = now; lastSide = side; clearTimeout(tapT);
+    tapT = setTimeout(() => { box.classList.contains("ctl-on") && VP.want ? hideCtl() : showCtl(); }, side ? 260 : 0);
+  }, true);
+  $("#vmPP").onclick = e => { e.stopPropagation(); vtoggle(); ppUI(); showCtl(); };
+  $("#vmNext").onclick = e => { e.stopPropagation(); $("#ytNextB").click(); };
+  $("#vmPrev").onclick = e => { e.stopPropagation(); if ((yv.currentTime || 0) > 4 || !VP.queue || VP.qi <= 0) seekTo(0); else openVideo(VP.queue[VP.qi - 1], { queue: VP.queue, qi: VP.qi - 1 }); showCtl(); };
+  box.addEventListener("pointerup", e => { if (e.target.closest(".vctl")) showCtl(); }, true);   // tocar la barra mantiene los controles
+  new MutationObserver(() => { if (!VP.cur) hideCtl(); }).observe($("#v-yt"), { attributes: true, attributeFilter: ["class"] });
 })();
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
 (() => {
