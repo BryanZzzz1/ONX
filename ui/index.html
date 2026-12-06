@@ -807,7 +807,12 @@ html.mobile .side .nav svg{width:22px;height:22px}
 html.mobile .side .nav.hide{display:none}
 html.mobile .pbar{position:fixed;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));height:60px;z-index:39;display:none;grid-template-columns:1fr auto;gap:8px;padding:0 10px 0 8px;border:1px solid var(--stroke);border-radius:16px;overflow:hidden;box-shadow:0 12px 30px -10px rgba(0,0,0,.7)}
 html.mobile body.has-track .pbar{display:grid}
-html.mobile .p-np{min-width:0}
+html.mobile .p-np{min-width:0;gap:10px}
+html.mobile .p-np .art{width:44px;height:44px;flex:none;border-radius:8px}
+html.mobile .trk,html.mobile .trk.nolb{grid-template-columns:minmax(0,1fr);height:64px;gap:0;padding:0 8px}
+html.mobile .trk .n,html.mobile .trk .al,html.mobile .trk .acts{display:none}
+html.mobile .trk .main{min-width:0}
+html.mobile .trk .tt,html.mobile .trk .ta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.mobile .p-mid{display:flex;align-items:center;gap:2px}
 html.mobile .p-ctl{display:flex;align-items:center;gap:2px}
 html.mobile .p-ctl>#pShuf,html.mobile .p-ctl>#pRep{display:none}
@@ -818,6 +823,39 @@ html.mobile .p-prog .rng{width:100%;height:4px}
 html.mobile .p-prog .kn{display:none}
 html.mobile .icon-btn,html.mobile .btn,html.mobile .nav,html.mobile .dd{min-height:44px}
 html.mobile .toasts{bottom:calc(140px + env(safe-area-inset-bottom))!important;left:12px!important;right:12px!important;align-items:stretch!important;transform:none!important}
+
+html.mobile #libFolder,html.mobile #pickFolder,html.mobile #openFolder,html.mobile #pMini{display:none!important}
+.mp{display:none}
+html.mobile .mp{position:fixed;inset:0;z-index:70;flex-direction:column;padding:calc(env(safe-area-inset-top) + 8px) 22px calc(env(safe-area-inset-bottom) + 18px);background:#0b0a10;overflow:hidden;transform:translateY(100%);transition:transform .38s var(--ease);visibility:hidden;display:flex}
+html.mobile .mp.open{transform:none;visibility:visible}
+.mp-bg{position:absolute;inset:-20%;background-size:cover;background-position:center;filter:blur(70px) saturate(1.5);opacity:.55;pointer-events:none;transition:background-image .4s}
+.mp>*:not(.mp-bg){position:relative}
+.mp-top{display:flex;align-items:center;justify-content:space-between;height:48px;font-weight:700;font-size:14px;letter-spacing:.3px;color:rgba(255,255,255,.85)}
+.mp-top .icon-btn{width:44px;height:44px}
+#mpClose svg{transform:none}
+.mp-art{flex:1;min-height:0;display:grid;place-items:center;padding:14px 0}
+.mp-art .art{width:min(100%,calc(100vh - 430px),420px)!important;height:auto!important;aspect-ratio:1;border-radius:22px;box-shadow:0 30px 70px -20px rgba(0,0,0,.85)}
+.mp-info{display:flex;align-items:center;gap:12px;margin-top:6px}
+.mp-txt{min-width:0;flex:1}
+.mp-t{font-size:22px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-a{font-size:15px;color:rgba(255,255,255,.65);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-info .icon-btn{width:48px;height:48px}
+.mp-info .icon-btn.on svg{color:var(--acc2,#ec4899);fill:currentColor}
+.mp-seek{margin-top:14px}
+.mp-seek .rng{height:28px;display:flex;align-items:center;position:relative;cursor:pointer}
+.mp-seek .rng .tr{height:5px}
+.mp-seek .rng .kn{opacity:1;width:16px;height:16px}
+.mp-times{display:flex;justify-content:space-between;font-size:12px;color:rgba(255,255,255,.6);margin-top:2px;font-variant-numeric:tabular-nums}
+.mp-ctl{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.mp-ctl .icon-btn{width:52px;height:52px}
+.mp-ctl .icon-btn.big{width:64px;height:64px}
+.mp-ctl .icon-btn.on{color:var(--acc2,#ec4899)}
+.mp-play{width:76px!important;height:76px!important;border-radius:50%}
+.mp-extra{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.mp-chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid var(--stroke);font-weight:700;font-size:13.5px;color:#fff}
+.mp-chip.on{background:var(--acc-grad,linear-gradient(135deg,var(--acc1),var(--acc2)))}
+html.mobile .grid2,html.mobile .row2,html.mobile .cols{grid-template-columns:1fr!important}
+html.mobile .view h2,html.mobile .view h1{word-break:break-word}
 </style>
 </head>
 <body>
@@ -1072,6 +1110,33 @@ html.mobile .toasts{bottom:calc(140px + env(safe-area-inset-bottom))!important;l
   </div>
 </div>
 
+<div class="mp" id="mp" aria-hidden="true">
+  <div class="mp-bg" id="mpBg"></div>
+  <header class="mp-top">
+    <button class="icon-btn" id="mpClose" aria-label="Cerrar"><svg width="26" height="26" style="transform:rotate(0deg)"><use href="#i-caret"/></svg></button>
+    <span>Reproduciendo</span>
+    <button class="icon-btn" id="mpQueue" aria-label="Cola"><svg width="22" height="22"><use href="#i-queue"/></svg></button>
+  </header>
+  <div class="mp-art" id="mpArt"></div>
+  <div class="mp-info">
+    <div class="mp-txt"><div class="mp-t" id="mpT"></div><div class="mp-a" id="mpA"></div></div>
+    <button class="icon-btn" id="mpLike" aria-label="Me gusta"><svg width="24" height="24"><use href="#i-heart"/></svg></button>
+  </div>
+  <div class="mp-seek"><div class="rng" id="mpSeek"><div class="tr"><div class="bf"></div><div class="fl"></div></div><div class="kn"></div></div>
+    <div class="mp-times"><span id="mpC">0:00</span><span id="mpD">0:00</span></div></div>
+  <div class="mp-ctl">
+    <button class="icon-btn" id="mpShuf" aria-label="Aleatorio"><svg width="22" height="22"><use href="#i-shuffle"/></svg></button>
+    <button class="icon-btn big" id="mpPrev" aria-label="Anterior"><svg width="30" height="30"><use href="#i-prev"/></svg></button>
+    <button class="p-play mp-play" id="mpPlay" aria-label="Reproducir"><svg width="30" height="30"><use id="mpPlayIc" href="#i-play"/></svg></button>
+    <button class="icon-btn big" id="mpNext" aria-label="Siguiente"><svg width="30" height="30"><use href="#i-next"/></svg></button>
+    <button class="icon-btn" id="mpRep" aria-label="Repetir"><svg width="22" height="22"><use id="mpRepIc" href="#i-repeat"/></svg></button>
+  </div>
+  <div class="mp-extra">
+    <button class="mp-chip" id="mpLyr"><svg width="20" height="20"><use href="#i-lyrics"/></svg>Letra</button>
+    <button class="mp-chip" id="mpRadio"><svg width="20" height="20"><use href="#i-radio"/></svg>Radio</button>
+    <button class="mp-chip" id="mpDl"><svg width="20" height="20"><use href="#i-dl"/></svg>Descargar</button>
+  </div>
+</div>
 <div class="lyrics" id="lyrics"><div class="lyr-bg" id="lyrBg"><i></i><i></i><i></i></div><div class="lyr-shade"></div>
   <div class="lyr-wrap"><aside class="lyr-side" id="lyrSide"></aside><div class="lyr-scroll" id="lyrScroll"><div class="lyr-list" id="lyrInner"></div></div></div>
   <button class="lyr-back hide" id="lyrBack"><svg width="15" height="15"><use href="#i-music"/></svg>Volver a la línea actual</button>
@@ -1674,7 +1739,7 @@ function renderAArea() {
   if (an.phase === "analyzing") { area.innerHTML = `<div class="result glass"><div class="thumb sk"></div><div><div class="sk" style="height:24px;width:80%"></div><div class="sk" style="height:15px;width:40%;margin-top:12px"></div><div class="sk" style="height:32px;width:90%;margin-top:30px"></div></div></div>`; return; }
   if (an.phase === "error") { area.innerHTML = `<div class="hero glass"><div style="color:var(--bad)">${icon("i-warn", 44)}</div><h1 style="margin-top:8px">No se pudo analizar el link</h1><pre class="z-err" style="text-align:left;max-width:640px;margin:14px auto 0">${esc(an.err)}</pre><div class="actions" style="justify-content:center"><button class="btn btn-acc" id="aRetry">Reintentar</button></div></div>`; $("#aRetry").onclick = () => analyze(an.url); return; }
   if (an.phase !== "ready") {
-    area.innerHTML = `<div class="hero glass"><svg class="logo"><use href="#logo"/></svg><h1>Descarga en la mejor calidad</h1><p>Pega un link arriba o presiona <b>Ctrl+V</b> en cualquier parte. Hasta 4K/8K, MP3 o playlists completas.</p></div>`;
+    area.innerHTML = `<div class="hero glass"><svg class="logo"><use href="#logo"/></svg><h1>Descarga en la mejor calidad</h1><p>${html.classList.contains("mobile") ? "Pega un link arriba, o comparte uno desde YouTube." : "Pega un link arriba o presiona <b>Ctrl+V</b> en cualquier parte."} Hasta 4K/8K, MP3 o playlists completas.</p></div>`;
     return;
   }
   const a = an.info, cont = state.config.container || "mp4";
@@ -2147,15 +2212,18 @@ function progressUI() {
 function setRange(el, f) { f = Math.max(0, Math.min(1, f)); el.querySelector(".fl").style.width = f * 100 + "%"; el.querySelector(".kn").style.left = f * 100 + "%"; }
 let seekDrag = false;
 function rangeDrag(el, onMove, onEnd) {
-  el.addEventListener("mousedown", e => {
+  // Eventos de puntero: funcionan con ratón y con el dedo (en el celular no hay mousemove al arrastrar).
+  el.style.touchAction = "none";
+  el.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
     const r = el.getBoundingClientRect(), f = ev => Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
     el.classList.add("drag"); onMove(f(e), false);
+    try { el.setPointerCapture(e.pointerId); } catch {}
     const mm = ev => onMove(f(ev), false);
-    const mu = ev => { el.classList.remove("drag"); document.removeEventListener("mousemove", mm); document.removeEventListener("mouseup", mu); onEnd && onEnd(f(ev)); };
-    document.addEventListener("mousemove", mm); document.addEventListener("mouseup", mu);
+    const mu = ev => { el.classList.remove("drag"); el.removeEventListener("pointermove", mm); el.removeEventListener("pointerup", mu); el.removeEventListener("pointercancel", mu); onEnd && onEnd(f(ev)); };
+    el.addEventListener("pointermove", mm); el.addEventListener("pointerup", mu); el.addEventListener("pointercancel", mu);
   });
-}
-function markNow() {
+}function markNow() {
   const k = tkey(P.cur);
   document.querySelectorAll(".trk").forEach(r => {
     const on = r.dataset.k === k; r.classList.toggle("now", on);
@@ -3377,6 +3445,55 @@ window.addEventListener("resize", () => { moveSeg(); moveNav(); });
 poll();
 requestAnimationFrame(() => requestAnimationFrame(() => ipc("ready")));
 } catch (e) { document.getElementById("spMsg").textContent = "Error al iniciar la interfaz: " + e; }
+
+/* ===================== MÓVIL: reproductor a pantalla completa ===================== */
+if (html.classList.contains("mobile")) {
+  const mp = $("#mp"), mpSeek = $("#mpSeek");
+  let mpDrag = false;
+  const mpOpen = on => {
+    if (on && !P.cur) return;
+    mp.classList.toggle("open", on); mp.setAttribute("aria-hidden", on ? "false" : "true");
+    if (on) { mpSync(true); if (history.state?.mp !== 1) history.pushState({ mp: 1 }, ""); }
+  };
+  function mpSync(full) {
+    const t = P.cur; if (!t) return;
+    if (full || mp.dataset.k !== tkey(t)) {
+      mp.dataset.k = tkey(t);
+      $("#mpArt").innerHTML = artHTML(t, 0, false, 64);
+      $("#mpT").textContent = t.title || ""; $("#mpA").textContent = t.artist || (t.path ? "Archivo local" : "");
+      const src = t.thumb || t.thumbnail || ""; $("#mpBg").style.backgroundImage = src ? `url("${src}")` : "none";
+    }
+    const d = P.audio.duration || t.duration || 0, c = P.audio.currentTime || 0;
+    $("#mpC").textContent = mfmt(c); $("#mpD").textContent = mfmt(d);
+    if (!mpDrag) setRange(mpSeek, d ? c / d : 0);
+    $("#mpPlayIc").setAttribute("href", P.loading ? "#i-play" : P.audio.paused ? "#i-play" : "#i-pause");
+    $("#mpLike").classList.toggle("on", isLiked(t));
+    $("#mpShuf").classList.toggle("on", !!P.shuffle); $("#mpRep").classList.toggle("on", P.repeat !== "off");
+    $("#mpRepIc").setAttribute("href", P.repeat === "one" ? "#i-repeat1" : "#i-repeat");
+    $("#mpRadio").classList.toggle("on", !!P.radio);
+    $("#mpLyr").classList.toggle("on", document.documentElement.classList.contains("lyr-open"));
+  }
+  setInterval(() => { if (mp.classList.contains("open")) mpSync(false); }, 300);
+  // Tocar la barra compacta abre el reproductor (menos el corazón y los botones).
+  $(".p-np").addEventListener("click", e => { if (!e.target.closest("button")) mpOpen(true); });
+  $("#mpClose").onclick = () => { if (history.state?.mp === 1) history.back(); else mpOpen(false); };
+  window.addEventListener("popstate", () => mpOpen(false));
+  const hit = (id, target) => { $(id).onclick = () => { $(target).click(); mpSync(true); }; };
+  hit("#mpPlay", "#pPlay"); hit("#mpPrev", "#pPrev"); hit("#mpNext", "#pNext"); hit("#mpShuf", "#pShuf");
+  hit("#mpRep", "#pRep"); hit("#mpLike", "#pLike"); hit("#mpRadio", "#pRadio"); hit("#mpDl", "#pDl");
+  $("#mpLyr").onclick = () => { $("#pLyr").click(); setTimeout(() => mpSync(true), 50); };
+  $("#mpQueue").onclick = () => { $("#pQueue").click(); };
+  rangeDrag(mpSeek, f => { mpDrag = true; setRange(mpSeek, f); $("#mpC").textContent = mfmt(f * (P.audio.duration || 0)); },
+    f => { mpDrag = false; if (P.audio.duration) P.audio.currentTime = f * P.audio.duration; });
+  // Deslizar la barra compacta a los lados: siguiente / anterior.
+  let sx = null;
+  const pb = $("#pbar");
+  pb.addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
+  pb.addEventListener("touchend", e => {
+    if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 70) $(dx < 0 ? "#pNext" : "#pPrev").click();
+  }, { passive: true });
+}
 </script>
 </body>
 </html>
