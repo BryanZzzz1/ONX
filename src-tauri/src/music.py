@@ -458,6 +458,16 @@ def clean_title(t):
 
 
 def lrclib(title, artist, album, duration):
+    """Letras de LRCLIB; si se corta la conexión, reintenta una vez."""
+    for n in range(2):
+        r = _lrclib(title, artist, album, duration, n == 1)
+        if r != "ERR":
+            return r
+        time.sleep(0.5)
+    return None
+
+
+def _lrclib(title, artist, album, duration, last):
     """Letras de LRCLIB (base abierta de letras sincronizadas)."""
     import requests
     s = requests.Session()
@@ -490,8 +500,8 @@ def lrclib(title, artist, album, duration):
         lst.sort(key=lambda x: (not x.get("syncedLyrics"), (abs(float(x.get("duration") or 0) - dur) > 4) if dur else 0,
                                 abs(float(x.get("duration") or 0) - dur) if dur else 0))
         return lst[0]
-    except Exception:
-        return None
+    except Exception as e:  # noqa: BLE001
+        return None if last or not _is_net_err(str(e)) else "ERR"
 
 
 def yt_lyrics(vid):
@@ -1951,6 +1961,34 @@ def fake(cmd, a):
     raise UserError("Comando desconocido")
 
 
+_NET_WORDS = ("Connection aborted", "RemoteDisconnected", "Connection reset", "ConnectionError", "HTTPSConnectionPool", "Max retries",
+              "NameResolution", "timed out", "Read timed out", "ConnectTimeout", "ReadTimeout", "Temporary failure", "EOF occurred")
+_NO_RETRY = {"dl_start", "dl_cancel", "rate", "fetch", "vfetch", "aplay", "jslog", "vprog", "vstat", "status", "dl_status"}
+
+
+def _is_net_err(text):
+    return any(w in text for w in _NET_WORDS)
+
+
+def _run_retry(cmd, fn, args):
+    """Si se corta la conexión (típico: YouTube cierra una conexión reutilizada) se repite solo, hasta 2 veces."""
+    for n in range(3):
+        try:
+            return fn(args)
+        except UserError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            if cmd in _NO_RETRY or n == 2 or not _is_net_err(str(e) or e.__class__.__name__):
+                raise
+            log(f"{cmd}: conexión cortada, reintento {n + 1}: {str(e)[:120]}")
+            try:
+                if _yt is not None:
+                    _yt._session.close()  # descarta las conexiones viejas
+            except Exception:  # noqa: BLE001
+                pass
+            time.sleep(0.4 * (n + 1))
+
+
 def handle(msg):
     rid = msg.get("id")
     cmd = msg.get("cmd")
@@ -1963,7 +2001,7 @@ def handle(msg):
             fn = COMMANDS.get(cmd)
             if not fn:
                 raise UserError(f"Comando desconocido: {cmd}")
-            data = fn(args)
+            data = _run_retry(cmd, fn, args)
         send({"id": rid, "ok": True, "data": data})
         if cmd not in ("vprog", "vstat", "status"):
             log(f"{cmd} ok {time.time() - t0:.1f}s")
@@ -1972,8 +2010,8 @@ def handle(msg):
         send({"id": rid, "ok": False, "error": str(e)})
     except Exception as e:  # noqa: BLE001
         text = str(e) or e.__class__.__name__
-        if "HTTPSConnectionPool" in text or "Max retries" in text or "NameResolution" in text:
-            text = "No hay conexión con YouTube Music. Revisa tu internet."
+        if _is_net_err(text):
+            text = "Se cortó la conexión con YouTube. Toca «Reintentar»; si sigue pasando, revisa tu internet."
         elif "401" in text or "403" in text:
             text = "YouTube Music rechazó la sesión. Renueva la sesión en Ajustes."
         log(f"{cmd} EXCEPCIÓN {time.time() - t0:.1f}s: {traceback.format_exc()[-1500:]}")

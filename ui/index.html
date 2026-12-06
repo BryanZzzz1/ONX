@@ -1224,6 +1224,8 @@ html.mobile #navYt{display:none!important}
 html.mobile .vmini{background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.06))!important;backdrop-filter:blur(26px) saturate(1.6);-webkit-backdrop-filter:blur(26px) saturate(1.6);border:1px solid rgba(255,255,255,.22);padding:5px;border-radius:20px!important;box-shadow:0 16px 40px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.28)!important}
 html.mobile .vmini .vm-slot{border-radius:14px;overflow:hidden}
 html.mobile .vmini .vm-bar{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+#lyrScroll{touch-action:none}
+#lyrScroll.plain{touch-action:pan-y;overflow-y:auto;overscroll-behavior:contain}
 </style>
 </head>
 <body>
@@ -2456,7 +2458,9 @@ async function playAt(i) {
   const t = P.queue[i]; if (!t) return;
   P.idx = i; P.cur = t; P.loading = true;
   document.body.classList.add("has-track");
-  P.audio.pause(); npChanged();
+  // Se suelta por completo la canción anterior: así no queda su tiempo/barra ni suena con la carátula de la nueva
+  P.audio.pause(); P.audio.removeAttribute("src"); try { P.audio.load(); } catch {}
+  npChanged(); progressUI();
   const k = tkey(t);
   try {
     const s = await srcFor(t);
@@ -2545,6 +2549,7 @@ let lastTick = 0;
 P.audio.addEventListener("timeupdate", () => {
   if (P.loading && !P.audio.paused && P.audio.currentTime > 0) { P.loading = false; npChanged(); }
   progressUI(); syncLyrics();
+  if (lyrOpen && LY.lines.length && performance.now() - (LY.beat || 0) > 1200) lyrLoop(); // por si el seguimiento de la letra se detuvo
   const now = Date.now(); if (now - lastTick > 1000) { lastTick = now; ipcNP(); }
 });
 document.addEventListener("play", e => {
@@ -2654,7 +2659,7 @@ async function fetchLyrics(t) {
   const k = tkey(t);
   if (!P.lyr[k]) {
     try { P.lyr[k] = await mapi("lyrics", { id: t.path ? null : (t.sid || t.id || null), local: !!t.path, title: t.title, artist: t.artist, album: t.path ? "" : t.album, duration: t.duration || P.audio.duration || 0 }); }
-    catch (e) { P.lyr[k] = { error: e.message }; }
+    catch (e) { const er = { error: e.message }; setTimeout(() => { if (P.lyr[k] === er) delete P.lyr[k]; }, 0); P.lyr[k] = er; } // los errores no se guardan: la próxima vez se reintenta
   }
   return P.lyr[k];
 }
@@ -2713,6 +2718,7 @@ async function loadLyrics() {
   lyr.style.setProperty("--lyr", lyrColor(null, t.title));
   artColor(t.thumb).then(c => { if (c && tkey(P.cur) === k) lyr.style.setProperty("--lyr", lyrColor(c, t.title)); });
   LY.k = k; LY.lines = []; LY.idx = -2; LY.free = 0; LY.y = 0; $("#lyrBack").classList.add("hide");
+  $("#lyrScroll").classList.remove("plain"); $("#lyrScroll").scrollTop = 0;
   side.innerHTML = lyrSideHTML(t, P.lyr[k]); wireLyr();
   if (!P.lyr[k]) { list.style.transform = "none"; list.innerHTML = `<div class="lyr-msg" style="height:60vh"><span class="spin"></span></div>`; }
   const L = await fetchLyrics(t);
@@ -2733,7 +2739,7 @@ async function loadLyrics() {
     LY.els = [...list.querySelectorAll(".ll")];
     requestAnimationFrame(() => { lyrTick(true); lyrLoop(); });
   }
-  else if (L.text) list.innerHTML = `<div class="lyr-plain">${esc(L.text)}</div><div class="lyr-end" style="padding-bottom:30vh">Esta letra no viene sincronizada${L.source ? " · " + esc(L.source) : ""}</div>`;
+  else if (L.text) $("#lyrScroll").classList.add("plain"), list.innerHTML = `<div class="lyr-plain">${esc(L.text)}</div><div class="lyr-end" style="padding-bottom:30vh">Esta letra no viene sincronizada${L.source ? " · " + esc(L.source) : ""}</div>`;
   else list.innerHTML = `<div class="lyr-msg" style="height:60vh"><div>${icon("i-music", 40)}<h3>Esta canción no tiene letra disponible</h3><p>Ni YouTube Music ni LRCLIB la tienen todavía.</p></div></div>`;
 }
 function lyrFind(lines, t) { let lo = 0, hi = lines.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (lines[m].t <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; }
@@ -2768,7 +2774,12 @@ function lyrTick(force) {
 }
 function lyrLoop() {
   cancelAnimationFrame(LY.raf);
-  const f = () => { if (!lyrOpen) { LY.raf = 0; return; } lyrTick(); LY.raf = requestAnimationFrame(f); };
+  const f = () => {
+    if (!lyrOpen) { LY.raf = 0; return; }
+    LY.beat = performance.now();
+    try { lyrTick(); } catch (e) { console.warn("letra", e); } // un error no debe detener el seguimiento
+    LY.raf = requestAnimationFrame(f);
+  };
   LY.raf = requestAnimationFrame(f);
 }
 let lyrLine = "";
@@ -2803,6 +2814,21 @@ $("#lyrScroll").addEventListener("wheel", e => {
   const min = -(list.scrollHeight - box.clientHeight * 0.5), max = box.clientHeight * 0.3;
   LY.y = Math.max(min, Math.min(max, LY.y - e.deltaY)); list.style.transform = `translateY(${LY.y}px)`;
 }, { passive: false });
+// Dedo: arrastrar la letra sincronizada (en el celular no había forma de moverla); la letra sin tiempos usa el scroll normal
+{
+  let ty = null;
+  const box = $("#lyrScroll");
+  box.addEventListener("touchstart", e => { ty = e.touches[0].clientY; }, { passive: true });
+  box.addEventListener("touchmove", e => {
+    if (ty === null || !LY.lines.length) return;
+    const y = e.touches[0].clientY, dy = ty - y; ty = y;
+    const list = $("#lyrInner");
+    LY.free = Date.now(); list.classList.add("free"); $("#lyrBack").classList.remove("hide");
+    const min = -(list.scrollHeight - box.clientHeight * 0.5), max = box.clientHeight * 0.3;
+    LY.y = Math.max(min, Math.min(max, LY.y - dy)); list.style.transform = `translateY(${LY.y}px)`;
+  }, { passive: true });
+  box.addEventListener("touchend", () => { ty = null; }, { passive: true });
+}
 $("#lyrBack").onclick = () => { LY.free = 0; $("#lyrBack").classList.add("hide"); $("#lyrInner").classList.remove("free"); lyrPlace(LY.idx); };
 window.addEventListener("resize", () => { if (lyrOpen && LY.lines.length) lyrPlace(LY.idx, true); });
 
