@@ -60,15 +60,15 @@ Las cookies y la configuración se guardan solo en tu PC.
 <table>
 <tr>
 <td width="50%"><img src="docs/img/app-musica.png" alt="Inicio de Música con recomendaciones"><br><sub><b>Música.</b> Accesos a «Me gusta», descargadas y playlists, y recomendaciones según lo que escuchas.</sub></td>
-<td width="50%"><img src="docs/img/app-videos.png" alt="Inicio de Videos con recomendaciones"><br><sub><b>Videos.</b> Recomendados, historial, «Me gusta» y playlists, con reproductor de música en segundo plano.</sub></td>
-</tr>
-<tr>
 <td width="50%"><img src="docs/img/app-megusta.png" alt="Lista Me gusta con categorías"><br><sub><b>Me gusta.</b> Tus favoritos con categorías propias (entrenar, chill, estudiar…).</sub></td>
-<td width="50%"><img src="docs/img/app-cola.png" alt="Cola de reproducción con radio automática"><br><sub><b>Cola y radio automática.</b> Lo que suena ahora y lo que viene después.</sub></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/img/app-cola.png" alt="Cola de reproducción con radio automática"><br><sub><b>Cola y radio automática.</b> Lo que suena ahora y lo que viene después.</sub></td>
 <td width="50%"><img src="docs/img/ui-descargar.png" alt="Pestaña Descargar"><br><sub><b>Descargar.</b> Pega un link (o <code>Ctrl+V</code> en cualquier parte): video hasta 4K/8K, MP3 o playlists completas.</sub></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/img/ui-bienvenida.png" alt="Bienvenida: conecta tu cuenta de YouTube"><br><sub><b>Primer inicio.</b> Conectar la cuenta es opcional; solo se guardan las cookies, en tu PC.</sub></td>
+<td width="50%"></td>
 </tr>
 </table>
 
