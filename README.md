@@ -77,7 +77,7 @@ Los datos de la app están en `%USERPROFILE%\.onx\` (configuración, cookies, ca
 
 ## 🧭 Roadmap
 
-Estado actual: **v3.1.6**.
+Estado actual: **v3.1.6**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
 
 **✅ Hecho**
 - [x] Descargador con cola, playlists y máxima calidad
@@ -86,10 +86,22 @@ Estado actual: **v3.1.6**.
 - [x] Instalador con todas las herramientas incluidas
 - [x] Compilación automática en GitHub Actions
 
-**🔧 Próximamente**
+**🔧 v3.2 · Estabilizar**
 - [ ] Firma de código del instalador (evitar el aviso de SmartScreen)
+- [ ] Actualizador integrado de ONX y de yt-dlp
+- [ ] Mejor manejo de errores de YouTube y botón «Copiar diagnóstico»
+
+**🎯 v3.3 · Comodidad**
+- [ ] Cola de descargas con pausa y reintentos
+- [ ] Importar/exportar playlists y biblioteca
+- [ ] Ecualizador, normalización de volumen y temporizador de apagado
+
+**🚀 v4.0 · Multiplataforma**
 - [ ] Migrar a **Tauri 2** para compartir base en Windows, Linux y macOS (Apple Silicon)
-- [ ] Versión para Android (APK por GitHub) e iOS
+- [ ] Android (APK por GitHub, no Google Play) e iOS
+
+**🏁 v5.0 · Estable**
+- [ ] Ejecutables firmados, pruebas en todas las plataformas y guía de contribución
 
 ## 🔧 Compilar desde el código fuente
 
