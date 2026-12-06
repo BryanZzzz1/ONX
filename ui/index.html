@@ -1279,6 +1279,8 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .acc-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--accent);color:#fff;flex:none}
 /* Android: sin inicio de sesión de YouTube (solo la cuenta ONX) */
 html.mobile #sessionChip,html.mobile #ytSessPanel{display:none!important}
+/* Android: en Ajustes no se muestran los mini reproductores (música ni video) */
+html.mobile[data-view="settings"] .pbar,html.mobile[data-view="settings"] .vmini{display:none!important}
 html.mobile .trk .ta a,html.mobile .trk .al a{pointer-events:none;text-decoration:none!important}
 /* Android: las herramientas internas (yt-dlp) no se muestran; solo queda el botón de actualizar ONX */
 html.mobile #tools,html.mobile #updBtn,html.mobile #updMsg,html.mobile #toolsNote{display:none!important}
@@ -2158,7 +2160,7 @@ function moveNav() {
 function showView(v) {
   if (v === aView && html.classList.contains("mobile")) { $("#amain").scrollTo({ top: 0, behavior: "smooth" }); return; } // misma pestaña: no se recarga
   const dir = VIEW_ORDER.indexOf(v) - VIEW_ORDER.indexOf(aView);
-  aView = v;
+  aView = v; html.dataset.view = v;
   const sec = $("#v-" + v); sec.classList.remove("from-r", "from-l"); if (dir) sec.classList.add(dir > 0 ? "from-r" : "from-l");
   document.querySelectorAll(".nav").forEach(n => n.classList.toggle("active", n.dataset.view === v || (v === "yt" && n.dataset.view === "videos")));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "v-" + v));
