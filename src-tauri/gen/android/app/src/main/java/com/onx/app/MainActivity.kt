@@ -7,6 +7,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.chaquo.python.Python
 import com.chaquo.python.android.AndroidPlatform
@@ -16,6 +17,9 @@ class MainActivity : TauriActivity() {
 
   /** Funciones nativas que la interfaz (web) puede pedir: window.OnxAndroid.* */
   inner class Bridge {
+    @JavascriptInterface
+    fun insets(): String = Insets().insets()
+
     @JavascriptInterface
     fun login() {
       runOnUiThread {
@@ -28,9 +32,20 @@ class MainActivity : TauriActivity() {
     }
   }
 
+  /** Alto de las barras del sistema en px de CSS (la web se dibuja debajo de ellas). */
+  inner class Insets {
+    @JavascriptInterface
+    fun insets(): String {
+      val i = ViewCompat.getRootWindowInsets(window.decorView)?.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+      val d = resources.displayMetrics.density
+      return "${(i?.top ?: (28 * d).toInt()) / d},${(i?.bottom ?: 0) / d}"
+    }
+  }
+
   override fun onWebViewCreate(webView: WebView) {
     web = webView
     webView.addJavascriptInterface(Bridge(), "OnxAndroid")
+    webView.addJavascriptInterface(Insets(), "OnxInsets")
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,11 +70,10 @@ class MainActivity : TauriActivity() {
       java.io.File(filesDir, "engine-error.txt").writeText(e.stackTraceToString())
     }
     super.onCreate(savedInstanceState)
-    // Dejar la web debajo de la barra de estado y arriba de los botones del sistema
-    ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { v, insets ->
-      val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-      v.setPadding(b.left, b.top, b.right, b.bottom)
-      insets
-    }
+    // Pantalla completa: la web se dibuja debajo de las barras del sistema (iconos claros)
+    WindowCompat.setDecorFitsSystemWindows(window, false)
+    window.decorView.setBackgroundColor(0xFF0B0A10.toInt())
+    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = false
   }
 }
