@@ -1,4 +1,4 @@
-<div align="center">
+﻿<div align="center">
 
 <img src="assets/icon.png" alt="ONX" width="120">
 
@@ -49,13 +49,25 @@ Las cookies y la configuración se guardan solo en tu PC.
 
 ## 💻 La aplicación
 
+<div align="center">
+
+<img src="docs/img/app-letras.png" alt="Letras sincronizadas a pantalla completa" width="100%">
+
+*Letras sincronizadas a pantalla completa, con la carátula y el fondo que cambia de color.*
+
+</div>
+
 <table>
 <tr>
-<td width="50%"><img src="docs/img/ui-descargar.png" alt="Pestaña Descargar"><br><sub><b>Descargar.</b> Pega un link (o <code>Ctrl+V</code> en cualquier parte): video hasta 4K/8K, MP3 o playlists completas.</sub></td>
-<td width="50%"><img src="docs/img/ui-musica-neon.png" alt="Pestaña Música con el tema Neón"><br><sub><b>Música.</b> YouTube Music con «Me gusta», descargadas y playlists propias (tema Neón).</sub></td>
+<td width="50%"><img src="docs/img/app-musica.png" alt="Inicio de Música con recomendaciones"><br><sub><b>Música.</b> Accesos a «Me gusta», descargadas y playlists, y recomendaciones según lo que escuchas.</sub></td>
+<td width="50%"><img src="docs/img/app-videos.png" alt="Inicio de Videos con recomendaciones"><br><sub><b>Videos.</b> Recomendados, historial, «Me gusta» y playlists, con reproductor de música en segundo plano.</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/img/ui-neon.png" alt="Pestaña Descargar con el tema Neón"><br><sub><b>Temas animados.</b> El fondo y los acentos cambian con la paleta elegida.</sub></td>
+<td width="50%"><img src="docs/img/app-megusta.png" alt="Lista Me gusta con categorías"><br><sub><b>Me gusta.</b> Tus favoritos con categorías propias (entrenar, chill, estudiar…).</sub></td>
+<td width="50%"><img src="docs/img/app-cola.png" alt="Cola de reproducción con radio automática"><br><sub><b>Cola y radio automática.</b> Lo que suena ahora y lo que viene después.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/ui-descargar.png" alt="Pestaña Descargar"><br><sub><b>Descargar.</b> Pega un link (o <code>Ctrl+V</code> en cualquier parte): video hasta 4K/8K, MP3 o playlists completas.</sub></td>
 <td width="50%"><img src="docs/img/ui-bienvenida.png" alt="Bienvenida: conecta tu cuenta de YouTube"><br><sub><b>Primer inicio.</b> Conectar la cuenta es opcional; solo se guardan las cookies, en tu PC.</sub></td>
 </tr>
 </table>
