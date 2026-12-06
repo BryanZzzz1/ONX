@@ -1259,6 +1259,14 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .us-card h3{font-size:18px;font-weight:800}.us-card p{margin:8px 0 16px;font-size:13px;color:var(--muted)}
 .us-row{display:flex;gap:10px}.us-row .btn{flex:1;justify-content:center;height:44px}
 .us-bar{height:5px;border-radius:5px;background:rgba(255,255,255,.2);margin-top:14px;overflow:hidden}.us-bar i{display:block;height:100%;width:0;background:var(--acc1);transition:width .2s}
+.acc-form{display:flex;flex-direction:column;gap:10px;max-width:420px}
+.acc-form input{height:46px;padding:0 14px;border-radius:14px;background:var(--glass2);border:1px solid var(--stroke);color:#fff;font:inherit;outline:none}
+.acc-form input:focus{border-color:var(--acc1)}
+.acc-msg{min-height:18px;font-size:13px;color:#ff8a9b}.acc-msg.good{color:#6ee7a8}
+.acc-g{justify-content:center;height:44px}
+.acc-forgot{font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer;align-self:flex-start}
+.acc-me{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.acc-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--accent);color:#fff;flex:none}
 </style>
 </head>
 <body>
@@ -1451,6 +1459,11 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
       <section class="view" id="v-settings">
         <h1>Ajustes</h1><div class="sub">Se guardan automáticamente</div>
         <div class="settings">
+          <div class="panel glass wide" id="accPanel">
+            <h4><svg width="19" height="19"><use href="#i-key"/></svg>Cuenta ONX</h4>
+            <p id="accSub">Crea una cuenta para guardar tu música, playlists y ajustes, y verlos en todos tus equipos.</p>
+            <div id="accBody"></div>
+          </div>
           <div class="panel glass wide">
             <h4><svg width="19" height="19"><use href="#i-contrast"/></svg>Apariencia</h4>
             <p>Elige una paleta, crea la tuya y ajusta cuánto se mueven los colores del fondo.</p>
@@ -4376,6 +4389,159 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   $("#vmPrev").onclick = e => { e.stopPropagation(); if ((yv.currentTime || 0) > 4 || !VP.queue || VP.qi <= 0) seekTo(0); else openVideo(VP.queue[VP.qi - 1], { queue: VP.queue, qi: VP.qi - 1 }); showCtl(); };
   box.addEventListener("pointerup", e => { if (e.target.closest(".vctl")) showCtl(); }, true);   // tocar la barra mantiene los controles
   new MutationObserver(() => { if (!VP.cur) hideCtl(); }).observe($("#v-yt"), { attributes: true, attributeFilter: ["class"] });
+})();
+/* Cuentas de ONX (Supabase): guardan en la nube tus me gusta, playlists, artistas, ajustes e historial.
+   Primero se usa lo que ya hay en el equipo; la nube solo suma y se sincroniza sola. */
+(() => {
+  const CFG = { url: "", key: "" }; // ← URL y clave «anon» pública del proyecto de Supabase (ver docs/CUENTAS-SUPABASE.md)
+  const SESS = "cloud.sess", META = "cloud.meta";
+  const ok = () => !!(CFG.url && CFG.key);
+  const mobileApp = !!window.OnxAndroid?.google;
+  const body = $("#accBody"), sub = $("#accSub");
+  let sess = LS.get(SESS, null), meta = LS.get(META, {}), syncing = false, lastErr = "";
+  const rest = (path, opt = {}, token) => fetch(CFG.url + path, { ...opt, headers: { apikey: CFG.key, "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(opt.headers || {}) } });
+  const errTxt = j => {
+    const m = String(j?.msg || j?.error_description || j?.message || j?.error || "").toLowerCase();
+    if (m.includes("invalid login")) return "Correo o contraseña incorrectos.";
+    if (m.includes("already registered") || m.includes("already been registered")) return "Ese correo ya tiene cuenta. Entra con tu contraseña.";
+    if (m.includes("password") && m.includes("6")) return "La contraseña debe tener al menos 6 caracteres.";
+    if (m.includes("email not confirmed")) return "Falta confirmar tu correo: abre el mensaje que te enviamos.";
+    if (m.includes("rate limit") || m.includes("seconds")) return "Demasiados intentos. Espera un minuto y vuelve a probar.";
+    if (m.includes("invalid") && m.includes("email")) return "Escribe un correo válido.";
+    return m ? "No se pudo: " + m.slice(0, 90) : "No se pudo completar. Revisa tu internet.";
+  };
+  const save = s => { sess = s; LS.set(SESS, s); };
+  const fromTokens = (j) => ({ access: j.access_token, refresh: j.refresh_token, exp: Date.now() + (j.expires_in || 3600) * 1000 - 60000, email: j.user?.email || sess?.email || "", uid: j.user?.id || sess?.uid || "" });
+  const token = async () => {
+    if (!sess) return null;
+    if (Date.now() < sess.exp) return sess.access;
+    try {
+      const r = await rest("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: JSON.stringify({ refresh_token: sess.refresh }) });
+      const j = await r.json(); if (!r.ok) throw new Error();
+      save(fromTokens(j)); return sess.access;
+    } catch { return Date.now() < sess.exp + 55000 ? sess.access : null; }
+  };
+  const uidOf = t => { try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub; } catch { return sess?.uid; } };
+
+  /* ---- qué se guarda ---- */
+  const PREF_KEYS = ["shuffle", "repeat", "radio", "vol", "vvol", "vcinema", "vautoplay", "vambient", "vsponsor", "libkind", "libby"];
+  const collect = {
+    col: () => ({ playlists: COL.playlists || [], likes: COL.likes || { items: [], cats: [] }, artists: COL.artists || [] }),
+    prefs: () => { const o = { theme: state.config.theme, custom: state.config.custom_theme, anim: state.config.anim }; PREF_KEYS.forEach(k => { const v = LS.get(k, undefined); if (v !== undefined) o["ls_" + k] = v; }); return o; },
+    hist: () => {
+      const prog = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith("yvd.vprog.")) { try { prog[k.slice(10)] = JSON.parse(localStorage.getItem(k)); } catch {} } }
+      return { history: LS.get("history", []).slice(0, 80), vhist: LS.get("vhist", []).slice(0, 100), searches: LS.get("searches", []).slice(0, 12), vprog: prog };
+    },
+  };
+  const uniq = (a, b, kf, max) => { const seen = new Set(), out = []; [...(a || []), ...(b || [])].forEach(x => { const k = kf(x); if (k != null && !seen.has(k)) { seen.add(k); out.push(x); } }); return max ? out.slice(0, max) : out; };
+  const union = {
+    col: (l, r) => ({
+      likes: { items: uniq(l.likes?.items, r.likes?.items, ikey), cats: uniq(l.likes?.cats, r.likes?.cats, c => c.id || c.name || JSON.stringify(c)) },
+      artists: uniq(l.artists, r.artists, a => a.id),
+      playlists: (() => { const m = new Map(); (l.playlists || []).forEach(p => m.set(p.id, p)); (r.playlists || []).forEach(p => { const q = m.get(p.id); m.set(p.id, q ? { ...p, ...q, items: uniq(q.items, p.items, ikey) } : p); }); return [...m.values()]; })(),
+    }),
+    prefs: (l, r) => ({ ...r, ...l }),
+    hist: (l, r) => ({ history: uniq(l.history, r.history, tkey, 80), vhist: uniq(l.vhist, r.vhist, v => v.id, 100), searches: uniq(l.searches, r.searches, s => String(s).toLowerCase(), 12), vprog: { ...(r.vprog || {}), ...(l.vprog || {}) } }),
+  };
+  const apply = {
+    col: v => { COL = { playlists: v.playlists || [], likes: { items: v.likes?.items || [], cats: v.likes?.cats || [] }, artists: v.artists || [] }; saveCol(); },
+    prefs: v => {
+      PREF_KEYS.forEach(k => { if (("ls_" + k) in v) LS.set(k, v["ls_" + k]); });
+      if (v.theme) { try { setTheme({ theme: v.theme, custom: v.custom, anim: v.anim }, true); } catch {} }
+    },
+    hist: v => {
+      LS.set("history", v.history || []); LS.set("vhist", v.vhist || []); LS.set("searches", v.searches || []);
+      Object.entries(v.vprog || {}).forEach(([k, x]) => LS.set("vprog." + k, x));
+      try { history_ = LS.get("history", []); vhist = LS.get("vhist", []); } catch {}
+    },
+  };
+  const hash = o => { const s = JSON.stringify(o); let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h + ":" + s.length; };
+
+  /* ---- sincronizar (local primero; si ambos cambiaron se unen) ---- */
+  async function sync(manual) {
+    if (!ok() || !sess || syncing) return;
+    const t = await token(); if (!t) { if (manual) lastErr = "Vuelve a iniciar sesión."; paint(); return; }
+    syncing = true; if (manual) paint();
+    try {
+      const uid = uidOf(t);
+      const r = await rest("/rest/v1/onx_data?select=key,value,updated_at", {}, t);
+      if (!r.ok) throw new Error("tabla");
+      const remote = {}; (await r.json()).forEach(x => remote[x.key] = x);
+      const push = [];
+      for (const k of Object.keys(collect)) {
+        const loc = collect[k](), h = hash(loc), rm = remote[k], m = meta[k] || {};
+        const rChanged = rm && rm.updated_at !== m.at, lDirty = h !== m.hash;
+        if (!rm) { push.push({ user_id: uid, key: k, value: loc, updated_at: new Date().toISOString() }); }
+        else if (rChanged && !lDirty && m.at) { apply[k](rm.value); }
+        else if (rChanged && (lDirty || !m.at)) { const merged = union[k](loc, rm.value); apply[k](merged); push.push({ user_id: uid, key: k, value: merged, updated_at: new Date().toISOString() }); }
+        else if (lDirty) { push.push({ user_id: uid, key: k, value: loc, updated_at: new Date().toISOString() }); }
+        else { meta[k] = { at: rm.updated_at, hash: h }; }
+      }
+      if (push.length) {
+        const w = await rest("/rest/v1/onx_data?on_conflict=user_id,key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(push) }, t);
+        if (!w.ok) throw new Error("guardar");
+        const r2 = await rest("/rest/v1/onx_data?select=key,updated_at", {}, t); const up = {}; (await r2.json()).forEach(x => up[x.key] = x.updated_at);
+        push.forEach(p => { meta[p.key] = { at: up[p.key], hash: hash(collect[p.key]()) }; });
+      }
+      meta.last = Date.now(); LS.set(META, meta); lastErr = "";
+    } catch (e) { lastErr = e.message === "tabla" ? "La nube no está lista (falta crear la tabla)." : "No se pudo sincronizar. Se reintentará solo."; }
+    syncing = false; paint();
+  }
+  const dirty = () => Object.keys(collect).some(k => hash(collect[k]()) !== (meta[k] || {}).hash);
+
+  /* ---- pantalla ---- */
+  const ago = ts => { const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? "hace un momento" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + " d"; };
+  function paint() {
+    if (!body) return;
+    if (!ok()) { sub.textContent = "Las cuentas se activan en una próxima versión."; body.innerHTML = ""; return; }
+    if (sess) {
+      sub.textContent = "Tu música y tus ajustes se guardan en la nube y se sincronizan solos.";
+      body.innerHTML = `<div class="acc-me"><div class="acc-av">${esc((sess.email || "?")[0].toUpperCase())}</div><div><b>${esc(sess.email || "Tu cuenta")}</b><div class="sub" style="margin:2px 0 0">${syncing ? "Sincronizando…" : lastErr ? esc(lastErr) : meta.last ? "Sincronizado " + ago(meta.last) : "Aún sin sincronizar"}</div></div></div>
+        <div class="row"><button class="btn btn-g btn-sm" id="accSync">Sincronizar ahora</button><button class="btn btn-g btn-sm" id="accOut">Cerrar sesión</button></div>`;
+      $("#accSync").onclick = () => sync(true);
+      $("#accOut").onclick = () => { save(null); meta = {}; LS.set(META, {}); lastErr = ""; paint(); toast("Sesión cerrada. Tus datos siguen en este equipo."); };
+      return;
+    }
+    sub.textContent = "Crea una cuenta para guardar tu música, playlists y ajustes, y verlos en todos tus equipos.";
+    body.innerHTML = `<div class="acc-form"><input type="email" id="accMail" placeholder="Correo" autocomplete="email" inputmode="email"><input type="password" id="accPass" placeholder="Contraseña (mínimo 6)" autocomplete="current-password">
+      <div class="acc-msg" id="accMsg"></div>
+      <div class="row"><button class="btn btn-sm" id="accIn">Entrar</button><button class="btn btn-g btn-sm" id="accUp">Crear cuenta</button></div>
+      ${mobileApp ? `<button class="btn btn-g btn-sm acc-g" id="accG">Entrar con Google</button>` : ""}
+      <a class="acc-forgot" id="accForgot">Olvidé mi contraseña</a></div>`;
+    const msg = (t, good) => { const m = $("#accMsg"); m.textContent = t; m.classList.toggle("good", !!good); };
+    const creds = () => { const e = $("#accMail").value.trim(), p = $("#accPass").value; if (!e || !p) { msg("Escribe tu correo y tu contraseña."); return null; } return { email: e, password: p }; };
+    const done = async j => { save(fromTokens(j)); paint(); toast("Sesión iniciada"); sync(true); };
+    $("#accIn").onclick = async () => {
+      const c = creds(); if (!c) return; msg("Entrando…");
+      try { const r = await rest("/auth/v1/token?grant_type=password", { method: "POST", body: JSON.stringify(c) }); const j = await r.json(); if (!r.ok) return msg(errTxt(j)); done(j); } catch { msg(errTxt()); }
+    };
+    $("#accUp").onclick = async () => {
+      const c = creds(); if (!c) return; if (c.password.length < 6) return msg("La contraseña debe tener al menos 6 caracteres."); msg("Creando cuenta…");
+      try {
+        const r = await rest("/auth/v1/signup", { method: "POST", body: JSON.stringify(c) }); const j = await r.json(); if (!r.ok) return msg(errTxt(j));
+        if (j.access_token) done(j); else msg("Te enviamos un correo para confirmar la cuenta. Ábrelo y luego toca Entrar.", true);
+      } catch { msg(errTxt()); }
+    };
+    $("#accForgot").onclick = async () => {
+      const e = $("#accMail").value.trim(); if (!e) return msg("Escribe tu correo arriba y vuelve a tocar.");
+      try { await rest("/auth/v1/recover", { method: "POST", body: JSON.stringify({ email: e }) }); msg("Si el correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.", true); } catch { msg(errTxt()); }
+    };
+    const g = $("#accG"); if (g) g.onclick = () => OnxAndroid.google(CFG.url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent("onx://auth"));
+  }
+  // Regreso de «Entrar con Google» (la app recibe onx://auth#access_token=…)
+  window.onxAuth = frag => {
+    const p = new URLSearchParams(String(frag || "").replace(/^#/, ""));
+    const at = p.get("access_token"); if (!at) { toast(p.get("error_description") ? "Google: " + p.get("error_description") : "No se pudo entrar con Google", true); return; }
+    save({ access: at, refresh: p.get("refresh_token"), exp: Date.now() + (+p.get("expires_in") || 3600) * 1000 - 60000, email: "", uid: uidOf(at) || "" });
+    rest("/auth/v1/user", {}, at).then(r => r.json()).then(u => { if (u.email) save({ ...sess, email: u.email }); paint(); }).catch(() => {});
+    toast("Sesión iniciada con Google"); paint(); sync(true);
+  };
+  paint();
+  if (ok()) {
+    setTimeout(() => sync(false), 5000);
+    setInterval(() => { if (sess && !syncing && dirty()) sync(false); }, 25000);
+    document.addEventListener("visibilitychange", () => { if (document.hidden && sess && dirty()) sync(false); });
+  }
 })();
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
 (() => {

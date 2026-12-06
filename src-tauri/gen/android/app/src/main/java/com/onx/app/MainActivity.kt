@@ -81,6 +81,12 @@ class MainActivity : TauriActivity() {
       }.start()
     }
 
+    /** «Entrar con Google»: se abre en el navegador y vuelve a la app por onx://auth */
+    @JavascriptInterface
+    fun google(url: String) {
+      runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Throwable) {} }
+    }
+
     @JavascriptInterface
     fun login() {
       runOnUiThread {
@@ -109,6 +115,20 @@ class MainActivity : TauriActivity() {
     webView.settings.setSupportZoom(false); webView.settings.builtInZoomControls = false; webView.settings.displayZoomControls = false
     webView.addJavascriptInterface(Bridge(), "OnxAndroid")
     webView.addJavascriptInterface(Insets(), "OnxInsets")
+  }
+
+  /** Regreso de la cuenta de Google: onx://auth#access_token=… → se lo pasa a la página */
+  private fun deliverAuth(i: Intent?) {
+    val d = i?.data ?: return
+    if (d.scheme != "onx" || d.host != "auth") return
+    val frag = d.fragment ?: d.query ?: ""
+    val q = org.json.JSONObject.quote(frag)
+    web?.postDelayed({ web?.evaluateJavascript("window.onxAuth && window.onxAuth($q)", null) }, 400)
+  }
+
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    deliverAuth(intent)
   }
 
   // Con la pantalla apagada o la app en segundo plano, el WebView no debe pausar el audio
@@ -166,6 +186,7 @@ class MainActivity : TauriActivity() {
         w.evaluateJavascript("(window.onxBack ? window.onxBack() : false)") { r -> if (r != "true") moveTaskToBack(true) }
       }
     })
+    deliverAuth(intent)
     window.decorView.setBackgroundColor(0xFF0B0A10.toInt())
     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = false
