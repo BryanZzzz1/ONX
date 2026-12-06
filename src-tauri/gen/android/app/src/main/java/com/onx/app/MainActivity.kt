@@ -79,6 +79,11 @@ class MainActivity : TauriActivity() {
     if (bgPlay) { web?.onResume(); web?.resumeTimers() }
   }
 
+  override fun onStop() {
+    super.onStop()
+    if (bgPlay) { web?.onResume(); web?.resumeTimers() }
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     if (android.os.Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 11)

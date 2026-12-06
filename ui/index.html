@@ -3533,8 +3533,17 @@ function hold(el) { vHold = true; el.pause(); vHold = false; }
 yv.addEventListener("play", () => { vctlUI(); still(); });
 yv.addEventListener("pause", () => {
   if (!vHold && VP.want && !document.hidden && (!VP.dual || yv.readyState >= 3)) { VP.want = false; if (VP.dual) hold(ya); } // pausa externa (p. ej. ventana PiP)
+  if (!vHold && VP.want && document.hidden && VP.cur) setTimeout(bgResume, 60); // el sistema pausó al pasar a segundo plano: seguir
   vctlUI(); still(); idleOff();
 });
+/* Segundo plano (pantalla apagada u otra app): el video/audio debe seguir sonando */
+function bgResume() {
+  if (!VP.want || !VP.cur) return;
+  if (yv.paused) yv.play().catch(() => {});
+  if (VP.dual && ya.paused) ya.play().catch(() => {});
+}
+ya.addEventListener("pause", () => { if (!vHold && VP.want && document.hidden) setTimeout(bgResume, 60); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) [150, 600, 1500].forEach(ms => setTimeout(bgResume, ms)); });
 yv.addEventListener("waiting", () => showLoad(true, ""));
 yv.addEventListener("playing", () => { showLoad(false); clearTimeout(vWatch); });
 yv.addEventListener("canplay", () => { if (!VP.dual || ya.readyState >= 3) showLoad(false); });
