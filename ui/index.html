@@ -1069,7 +1069,7 @@ const QNAME = h => ({4320: "8K", 2160: "4K", 1440: "2K", 1080: "Full HD", 720: "
 const qLabel = q => q === "best" ? "Máxima" : q === "audio" ? "MP3" : q + "p";
 
 /* ---------- Ventana (IPC con Rust) ---------- */
-const ipc = m => { try { window.ipc && window.ipc.postMessage(m); } catch {} };
+const ipc = m => { try { if (window.__TAURI__) window.__TAURI__.core.invoke("ipc", { msg: m }).catch(() => {}); else if (window.ipc) window.ipc.postMessage(m); } catch {} };
 $("#titlebar").addEventListener("mousedown", e => {
   if (e.button !== 0 || e.target.closest("button,input,form,.seg")) return;
   ipc("drag");

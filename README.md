@@ -1,6 +1,6 @@
-﻿<div align="center">
+<div align="center">
 
-<img src="assets/icon.png" alt="ONX" width="120">
+<img src="src-tauri/assets/icon.png" alt="ONX" width="120">
 
 # ONX
 
@@ -142,7 +142,7 @@ Estado actual: **v3.1.6**. El detalle y las prioridades están en [`ROADMAP.md`]
 
 ### Solo el ejecutable
 
-En Windows ejecuta `build.bat` (instala Rust si falta) y obtendrás `ONX.exe`.
+En Windows ejecuta `build.bat` (instala Rust si falta) y obtendrás `ONX.exe`. El proyecto es una app de **Tauri 2** (`src-tauri/`); si la ruta de la carpeta tiene espacios, `build.bat` compila en `%LOCALAPPDATA%\onx-target`.
 GitHub Actions también lo compila en cada *push*: pestaña **Actions** → artefacto `ONX-windows`.
 
 ### Instalador completo
@@ -160,15 +160,15 @@ GitHub Actions también lo compila en cada *push*: pestaña **Actions** → arte
 ### Estructura
 
 ```
-src/main.rs        ventana sin marco (tao + wry/WebView2), IPC, modos, mini reproductor
-src/server.rs      servidor local 127.0.0.1 con token: API, biblioteca, streaming con Range
-src/ytdlp.rs       análisis, cola de descargas y progreso (yt-dlp)
-src/music.rs       lanza y habla con el motor de música
-src/music.py       motor: ytmusicapi, yt-dlp, letras, proxy de video, SponsorBlock
-src/login.rs       inicio de sesión en un navegador aparte y captura de cookies
-src/tray.rs        bandeja del sistema (Win32)
-src/taskbar.rs     botones en la vista previa de la barra de tareas (Win32)
-src/util.rs        configuración, herramientas incluidas, actualizador de yt-dlp
+src-tauri/src/lib.rs Tauri 2: ventana sin marco (WebView2), comando `ipc`, modos, mini reproductor
+src-tauri/src/server.rs      servidor local 127.0.0.1 con token: API, biblioteca, streaming con Range
+src-tauri/src/ytdlp.rs       análisis, cola de descargas y progreso (yt-dlp)
+src-tauri/src/music.rs       lanza y habla con el motor de música
+src-tauri/src/music.py       motor: ytmusicapi, yt-dlp, letras, proxy de video, SponsorBlock
+src-tauri/src/login.rs       inicio de sesión en un navegador aparte y captura de cookies
+src-tauri/src/tray.rs        bandeja del sistema (Win32)
+src-tauri/src/taskbar.rs     botones en la vista previa de la barra de tareas (Win32)
+src-tauri/src/util.rs        configuración, herramientas incluidas, actualizador de yt-dlp
 ui/                interfaz completa (index.html, mini.html, hls.min.js); se incrusta en el .exe
 installer/onx.nsi  instalador NSIS
 assets/            iconos

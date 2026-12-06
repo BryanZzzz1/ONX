@@ -63,7 +63,7 @@ button{border:0;background:none;color:inherit;cursor:pointer;font:inherit}
 <script>
 "use strict";
 {
-  const ipc = m => { try { window.ipc && window.ipc.postMessage(m); } catch {} };
+  const ipc = m => { try { if (window.__TAURI__) window.__TAURI__.core.invoke("ipc", { msg: m }).catch(() => {}); else if (window.ipc) window.ipc.postMessage(m); } catch {} };
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   let np = { none: true }, at = 0, lastKey = "";

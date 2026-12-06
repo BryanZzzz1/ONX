@@ -1,7 +1,13 @@
-/target
+target/
 /dist
 *.exe
 *.zip
 __pycache__/
 *.log
 cookies*.txt
+# Tauri / Android
+/src-tauri/gen/schemas
+*.apk
+*.aab
+*.jks
+*.keystore

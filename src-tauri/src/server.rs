@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tiny_http::{Header, Method, Request, Response, Server, StatusCode};
 
-const INDEX: &str = include_str!("../ui/index.html");
-const MINI: &str = include_str!("../ui/mini.html");
-const HLSJS: &str = include_str!("../ui/hls.min.js");
+const INDEX: &str = include_str!("../../ui/index.html");
+const MINI: &str = include_str!("../../ui/mini.html");
+const HLSJS: &str = include_str!("../../ui/hls.min.js");
 
 pub struct App {
     pub token: String,
