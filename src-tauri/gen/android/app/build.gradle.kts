@@ -78,6 +78,28 @@ val copyEngine by tasks.registering(Copy::class) {
 tasks.matching { it.name.startsWith("generate") && it.name.endsWith("PythonRequirements") || it.name.contains("PythonSources") }.configureEach { dependsOn(copyEngine) }
 tasks.named("preBuild") { dependsOn(copyEngine) }
 
+// Python (Chaquopy) no existe para 32 bits: solo arm64 (celulares) y x86_64 (emulador)
+androidComponents {
+    beforeVariants { v ->
+        if (v.productFlavors.any { it.second == "arm" || it.second == "x86" }) v.enable = false
+    }
+}
+
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        pip {
+            install("ytmusicapi")
+            install("yt-dlp")
+            install("yt-dlp-ejs")
+            install("requests")
+            install("certifi")
+            install("mutagen")
+            install("Pillow")
+        }
+    }
+}
+
 rust {
     rootDirRel = "../../../"
 }
