@@ -178,6 +178,22 @@ impl Music {
         }
     }
 
+    /// Arranque rápido (Android): si la canción ya está en caché devuelve la ruta; si no, un enlace directo
+    /// por el proxy del motor mientras la descarga la llena en segundo plano.
+    pub fn quick(&self, id: &str) -> Result<Value, String> {
+        if !(id.len() == 11 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
+            return Err("Identificador de canción inválido.".into());
+        }
+        let dir = cache_dir();
+        if let Some(p) = cached(&dir, id) {
+            touch(&p);
+            return Ok(json!({"path": p.to_string_lossy()}));
+        }
+        let out = dir.join(format!("{id}.%(ext)s")).to_string_lossy().into_owned();
+        let v = self.call_t("aplay", json!({"url": format!("https://music.youtube.com/watch?v={id}"), "out": out}), 60)?;
+        Ok(json!({"url": v["url"]}))
+    }
+
     /// Deja el audio de una canción en la caché y devuelve la ruta (dedupe de pedidos simultáneos).
     pub fn prepare(&self, tool: &Tool, cfg: &Config, id: &str) -> Result<String, String> {
         let (key, url) = if id.starts_with("http://") || id.starts_with("https://") {

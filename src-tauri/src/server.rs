@@ -406,6 +406,10 @@ fn handle(app: &Arc<App>, mut req: Request) {
                 Err(e) => send_json(req, 400, json!({"error": e})),
             }
         }
+        (Method::Post, "/api/music/quick") => match app.music.quick(b["id"].as_str().unwrap_or("")) {
+            Ok(v) => send_json(req, 200, v),
+            Err(e) => send_json(req, 400, json!({"error": e})),
+        },
         (Method::Post, "/api/music/prepare") => {
             let Some(tool) = app.tool.lock().unwrap().clone() else {
                 return send_json(req, 400, json!({"error": no_ytdlp()}));

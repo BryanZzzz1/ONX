@@ -642,6 +642,56 @@ def c_fetch(a):
     return {"path": path}
 
 
+def c_aplay(a):
+    """Arranque rápido de una canción: extrae UNA vez, devuelve ya el enlace directo (a través del proxy local)
+    y deja una descarga en segundo plano que llena la caché para la próxima vez. args: url, out (plantilla)."""
+    import yt_dlp
+    url, out = a["url"], a["out"]
+    o, tmp = _ydl_opts({"noplaylist": True, "format": "140/bestaudio[ext=m4a]/bestaudio/best"})
+    try:
+        with yt_dlp.YoutubeDL(o) as y:
+            info = y.extract_info(url, download=False)
+    except Exception as e:  # noqa: BLE001
+        raise UserError(re.sub(r"\[[0-9;]*m", "", str(e))) from e
+    finally:
+        if tmp:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+    f = info
+    if not f.get("url") and info.get("requested_formats"):
+        f = info["requested_formats"][0]
+    direct = f.get("url")
+    if not direct:
+        raise UserError("No se encontró el audio de esta canción.")
+    hdrs = dict(f.get("http_headers") or info.get("http_headers") or {})
+    ext = f.get("ext") or "m4a"
+    dest = out.replace("%(ext)s", ext)
+    if not _proxy_port:
+        _start_proxy()
+
+    def bg():
+        import requests
+        part = dest + ".part"
+        try:
+            with requests.get(direct, headers=hdrs, stream=True, timeout=30) as r:
+                r.raise_for_status()
+                with open(part, "wb") as fh:
+                    for chunk in r.iter_content(256 * 1024):
+                        if chunk:
+                            fh.write(chunk)
+            os.replace(part, dest)
+        except Exception as e:  # noqa: BLE001
+            log("aplay cache: " + str(e))
+            try:
+                os.remove(part)
+            except OSError:
+                pass
+    threading.Thread(target=bg, daemon=True).start()
+    return {"url": _register(direct, hdrs)}
+
+
 # ----------------------------------------------------------------- videos de YouTube
 import secrets
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1754,7 +1804,7 @@ def c_dl_cancel(a):
 
 
 COMMANDS = {
-    "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
+    "aplay": c_aplay, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
     "liked": c_liked, "library": c_library, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }

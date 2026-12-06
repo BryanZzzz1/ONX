@@ -1153,6 +1153,12 @@ html.mobile .qi .ar{font-size:13px}
 html.mobile .qi.now{background:rgba(var(--accRGB),.16);border:1px solid rgba(var(--accRGB),.3)}
 html.mobile .qi .x{opacity:.55}
 html.mobile .qdrawer .qf{padding:12px 20px calc(14px + 2px);background:rgba(255,255,255,.04);font-weight:600;font-size:14px}
+.art-like.on{color:var(--acc1)}.art-like.on svg{fill:currentColor}
+html.mobile #mRoot[data-page="myartists"] .grid{display:flex!important;flex-direction:column;gap:2px;margin-top:6px}
+html.mobile #mRoot[data-page="myartists"] .mcard{display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:14px;align-items:center;padding:6px 0;background:none}
+html.mobile #mRoot[data-page="myartists"] .mcard .art{width:64px;height:64px;aspect-ratio:auto;box-shadow:none}
+html.mobile #mRoot[data-page="myartists"] .mcard .t{margin:0;font-size:15.5px;font-weight:700}
+html.mobile #mRoot[data-page="myartists"] .mcard .s{margin-top:2px;font-size:13px;-webkit-line-clamp:1}
 </style>
 </head>
 <body>
@@ -2359,7 +2365,12 @@ async function songId(t, always) {
 }
 async function srcFor(t) {
   if (t.path) return media(t.path);
-  const r = await api("/api/music/prepare", { id: await songId(t) });
+  const id = await songId(t);
+  if (html.classList.contains("mobile") && id.length === 11) {
+    // Android: empieza a sonar con el enlace directo apenas se resuelve; la caché se llena sola en segundo plano
+    try { const q = await api("/api/music/quick", { id }); return q.path ? media(q.path) : q.url; } catch {}
+  }
+  const r = await api("/api/music/prepare", { id });
   return media(r.path);
 }
 function prefetch() {
@@ -2846,11 +2857,12 @@ function cardHTMLm(c) {
 document.addEventListener("click", e => {
   const c = e.target.closest(".mcard,.tile"); if (!c) return;
   const kind = c.dataset.kind, id = c.dataset.id;
-  if (e.target.closest(".playfab")) { e.stopPropagation(); return playCollection(kind, id); }
+  if (e.target.closest(".playfab") && kind !== "myartists") { e.stopPropagation(); return playCollection(kind, id); }
   if (kind === "liked") return openMusicPage({ page: "liked" });
   if (kind === "likes") return openMusicPage({ page: "likes", id: "all" });
   if (kind === "newpl") return newPlaylist();
   if (kind === "local") return openMusicPage({ page: "local" });
+  if (kind === "myartists") return openMusicPage({ page: "myartists" });
   if (kind === "song") { const t = history_.find(x => tkey(x) === id); return t && playList([t]); }
   openMusicPage({ page: kind, id });
 });
@@ -2901,6 +2913,7 @@ async function loadMusic() {
       const pl = COL.playlists.find(p => p.id === M.id); if (!pl) throw new Error("La playlist ya no existe.");
       d = { kind: "onxpl", title: pl.name, sub: "Playlist de ONX", thumb: pl.items[0]?.thumb, tracks: pl.items.filter(x => x.kind !== "video"), videos: pl.items.filter(x => x.kind === "video") };
     }
+    else if (M.page === "myartists") d = { kind: "myartists" };
     else if (M.page === "local") { lib = await api("/api/library"); d = { kind: "local", title: "Descargadas", sub: "Tu música descargada con ONX", tracks: localTracks() }; }
     else d = M.cache[key] || await mapi(M.page, { id: M.id });
     if (["artist", "album", "playlist"].includes(M.page)) M.cache[key] = d;
@@ -2927,6 +2940,7 @@ function renderMusic() {
   else if (M.page === "home") body = homeHTML(M.data);
   else if (M.page === "search") body = searchHTML(M.data);
   else if (M.page === "artist") body = artistHTML(M.data);
+  else if (M.page === "myartists") body = myArtistsHTML();
   else body = collectionHTML(M.data);
   root.dataset.page = M.page;
   root.innerHTML = musicHead() + body;
@@ -2943,6 +2957,16 @@ function renderMusic() {
   const pd = $("#mPlDel"); if (pd) pd.onclick = () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl && confirm(`¿Eliminar la playlist «${pl.name}»?`)) { COL.playlists = COL.playlists.filter(p => p.id !== M.id); saveCol(); toast("Playlist eliminada"); openMusicPage({ page: "home" }); } };
   root.querySelectorAll("[data-lcat]").forEach(c => c.onclick = async () => { if (c.dataset.lcat === "+") { const n = await ask("Nueva categoría de Me gusta", "Ej.: Para entrenar"); if (n && !COL.likes.cats.includes(n)) { COL.likes.cats.push(n); saveCol(); } renderMusic(); return; } openMusicPage({ page: "likes", id: c.dataset.lcat }, true); });
   if (M.page === "home") loadReco();
+  const al = $("#mArtLike");
+  if (al && M.page === "artist" && M.data) {
+    const has = () => COL.artists.some(a => a.id === M.id), paint = () => al.classList.toggle("on", has());
+    paint();
+    al.onclick = () => {
+      if (has()) { COL.artists = COL.artists.filter(a => a.id !== M.id); toast("Quitado de Mis artistas"); }
+      else { COL.artists.unshift({ id: M.id, name: M.data.name, thumb: M.data.thumb || M.data.thumbnail || "", added: Date.now() }); toast("Artista guardado en Mis artistas"); }
+      saveCol(); paint();
+    };
+  }
   const br = $("#mRadio"); if (br) br.onclick = async () => { const s = (M.data.songs || [])[0]; if (!s) return; try { const r = await mapi("radio", { id: s.id }); playList(r.tracks || [], 0, { keepOrder: true }); } catch (e) { toast(e.message, true); } };
   const tp = root.querySelector(".topcard"); if (tp) tp.onclick = e => { const d = M.data.top; if (d.kind === "song") playList([d]); else if (e.target.closest(".playfab")) playCollection(d.kind, d.id); else openMusicPage({ page: d.kind, id: d.id }); };
   rowArrows(root); hideTip();
@@ -2971,13 +2995,14 @@ function homeHTML(d) {
   tiles.push({ kind: "likes", id: "all", title: "Me gusta", thumb: "" });
   if (d.auth) tiles.push({ kind: "liked", id: "LM", title: "Me gusta en YouTube Music", thumb: "" });
   tiles.push({ kind: "local", id: "local", title: "Descargadas", thumb: "" });
+  tiles.push({ kind: "myartists", id: "myartists", title: "Mis artistas", thumb: "" });
   COL.playlists.slice(0, 8).forEach(p => tiles.push({ kind: "onxpl", id: p.id, title: p.name, thumb: p.items.find(x => x.thumb)?.thumb || "", col: p.items }));
   tiles.push({ kind: "newpl", id: "new", title: "Nueva playlist", thumb: "" });
   (d.playlists || []).slice(0, 6).forEach(p => tiles.push(p));
   const recent = history_.slice(0, 12).map(t => ({ ...t, kind: "song", id: tkey(t), sub: t.artist }));
   return `<div class="m-title" style="font-size:28px">${greeting()}</div>
     ${d.auth ? "" : loginCard()}
-    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
+    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "myartists" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#6d28d9,#c026d3)">${collageHTML(COL.artists) || icon("i-user", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
     ${recentSearchesHTML()}
     <div id="recoBox"></div>
     ${recent.length ? rowSec("Escuchado recientemente", recent) : ""}
@@ -3002,9 +3027,15 @@ function searchHTML(d) {
     ${d.albums?.length ? rowSec("Álbumes", d.albums) : ""}
     ${d.playlists?.length ? rowSec("Playlists", d.playlists) : ""}`;
 }
+function myArtistsHTML() {
+  const l = COL.artists;
+  return `<div class="m-title" style="font-size:28px">Mis artistas</div><div class="sub" style="margin:4px 0 14px">${l.length ? l.length + (l.length === 1 ? " artista guardado" : " artistas guardados") : ""}</div>` +
+    (l.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${l.map(a => cardHTMLm({ kind: "artist", id: a.id, title: a.name, thumb: a.thumb, sub: "Artista" })).join("")}</div>`
+      : `<div class="m-empty"><div class="ic">${icon("i-user", 32)}</div><h3>Aún no sigues a ningún artista</h3>Entra a un artista y toca el corazón para guardarlo aquí.</div>`);
+}
 function artistHTML(d) {
   return `<div class="coll">${artHTML({ ...d, title: d.name }, 200, true, 60)}<div style="min-width:0"><div class="k">Artista</div><h2>${esc(d.name)}</h2><div class="s">${d.subscribers ? esc(d.subscribers) + " suscriptores" : ""}</div></div></div>
-    <div class="coll-bar"><button class="bigplay" id="mPlayAll" data-tip="Reproducir">${icon("i-play", 24)}</button><button class="btn btn-g btn-sm" id="mRadio">${icon("i-radio", 16)}Radio del artista</button></div>
+    <div class="coll-bar"><button class="bigplay" id="mPlayAll" data-tip="Reproducir">${icon("i-play", 24)}</button><button class="icon-btn art-like" id="mArtLike" data-tip="Me gusta (artista)" style="width:44px;height:44px">${icon("i-heart", 24)}</button><button class="btn btn-g btn-sm" id="mRadio">${icon("i-radio", 16)}Radio del artista</button></div>
     ${d.songs?.length ? `<div class="m-sec" style="margin-top:6px"><h4>Populares</h4>${trackRows(d.songs, { album: true })}</div>` : ""}
     ${d.albums?.length ? rowSec("Álbumes", d.albums) : ""}
     ${d.singles?.length ? rowSec("Sencillos y EP", d.singles) : ""}
@@ -3114,7 +3145,7 @@ async function smLoad(kind, q) {
 /* ======================================================================
    COLECCIONES: playlists propias y Me gusta con categorías (canciones y videos)
    ====================================================================== */
-let COL = { playlists: [], likes: { items: [], cats: [] } };
+let COL = { playlists: [], likes: { items: [], cats: [] }, artists: [] };
 const ikey = it => (it.kind === "video" ? "v:" : "t:") + (it.id || it.path);
 const slim = it => it.kind === "video"
   ? { kind: "video", id: it.id, title: it.title, channel: it.channel, duration: it.duration, thumb: it.thumb }
@@ -3123,7 +3154,7 @@ let colT;
 function saveCol() { clearTimeout(colT); colT = setTimeout(() => api("/api/collections", COL).catch(() => toast("No se pudieron guardar tus playlists", true)), 300); }
 async function loadCol() {
   try { COL = await api("/api/collections"); } catch {}
-  COL.playlists = COL.playlists || []; COL.likes = COL.likes || { items: [], cats: [] }; COL.likes.items = COL.likes.items || []; COL.likes.cats = COL.likes.cats || [];
+  COL.playlists = COL.playlists || []; COL.likes = COL.likes || { items: [], cats: [] }; COL.likes.items = COL.likes.items || []; COL.likes.cats = COL.likes.cats || []; COL.artists = COL.artists || [];
 }
 const likeEntry = it => it && COL.likes.items.find(x => ikey(x.item) === ikey(it));
 const isLiked = it => !!likeEntry(it);
