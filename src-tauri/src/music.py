@@ -1525,9 +1525,13 @@ def serve(port_file=None):
             _tl.sink = out = []
             try:
                 handle(msg)
+                payload = out[-1] if out else {"id": msg.get("id"), "ok": False, "error": "Sin respuesta"}
+                body = json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")
+            except BaseException as e:  # noqa: BLE001
+                log(f"serve EXCEPCIÓN: {traceback.format_exc()[-1500:]}")
+                body = json.dumps({"id": msg.get("id"), "ok": False, "error": f"Error del motor: {e}"}).encode("utf-8")
             finally:
                 _tl.sink = None
-            body = json.dumps(out[-1] if out else {"id": msg.get("id"), "ok": False, "error": "Sin respuesta"}, ensure_ascii=False).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))

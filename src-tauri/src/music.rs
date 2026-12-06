@@ -139,8 +139,8 @@ Connection: close
         s.read_to_end(&mut buf).map_err(|_| "YouTube Music tardó demasiado en responder.".to_string())?;
         let at = buf.windows(4).position(|w| w == b"
 
-").ok_or("Respuesta inválida del motor")?;
-        let v: Value = serde_json::from_slice(&buf[at + 4..]).map_err(|_| "Respuesta inválida del motor".to_string())?;
+").ok_or_else(|| format!("Respuesta inválida del motor (sin cabecera, {} bytes)", buf.len()))?;
+        let v: Value = serde_json::from_slice(&buf[at + 4..]).map_err(|_| format!("Respuesta inválida del motor: {}", String::from_utf8_lossy(&buf[..buf.len().min(200)])))?;
         if v["ok"] == true { Ok(v["data"].clone()) } else { Err(v["error"].as_str().unwrap_or("Error desconocido").to_string()) }
     }
 
