@@ -3345,11 +3345,13 @@ function renderVideos() {
 /** Al salir de «Viendo» con un video sonando, pasa a una ventanita flotante (como YouTube). */
 function vMini(on) {
   const box = $("#ytBox"), mini = $("#vMini");
+  // Mover el <video> en el DOM lo pausa solo: se ignora esa pausa y se reanuda si estaba sonando
+  const keep = fn => { const w = VP.want; vHold = true; fn(); setTimeout(() => { vHold = false; if (w && VP.cur) { VP.want = true; vplay(); } }, 90); };
   if (on && box.parentElement.id !== "vmSlot") {
-    $("#vmSlot").appendChild(box); mini.classList.remove("hide");
+    keep(() => $("#vmSlot").appendChild(box)); mini.classList.remove("hide");
     $("#vmT").textContent = VP.cur.title || ""; $("#vmC").textContent = VP.cur.channel || "";
   } else if (!on && box.parentElement.id === "vmSlot") {
-    $("#ytBoxWrap").appendChild(box); mini.classList.add("hide");
+    keep(() => $("#ytBoxWrap").appendChild(box)); mini.classList.add("hide");
   }
   $("#vmPlayIc").setAttribute("href", VP.want ? "#i-pause" : "#i-play");
 }
@@ -4006,6 +4008,7 @@ if (html.classList.contains("mobile")) {
   const box = $("#ytBox"); let ph = null, on = false;
   const set = v => {
     if (v === on) return; on = v;
+    const w = VP.want; vHold = true; setTimeout(() => { vHold = false; if (w && VP.cur) { VP.want = true; vplay(); } }, 90);
     if (v) {
       ph = document.createComment("ytbox"); box.parentNode.insertBefore(ph, box); document.body.appendChild(box);
       box.classList.add("vfs"); html.classList.add("vfs-on"); history.pushState({ vfs: 1 }, "");
