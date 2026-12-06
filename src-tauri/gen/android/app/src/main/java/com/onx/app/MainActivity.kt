@@ -18,6 +18,7 @@ import com.chaquo.python.android.AndroidPlatform
 class MainActivity : TauriActivity() {
   private var web: WebView? = null
   @Volatile private var bgPlay = false
+  @Volatile private var loginHint = ""
 
   /** Funciones nativas que la interfaz (web) puede pedir: window.OnxAndroid.* */
   inner class Bridge {
@@ -81,6 +82,37 @@ class MainActivity : TauriActivity() {
       }.start()
     }
 
+    /** Cuentas de Google que ya tiene el teléfono: selector nativo («Continuar con Google»). Devuelve el id_token a la página. */
+    @JavascriptInterface
+    fun googleAccount(webClientId: String, hashedNonce: String) {
+      runOnUiThread {
+        fun js(c: String) = web?.evaluateJavascript(c, null)
+        try {
+          val opt = com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+            .setFilterByAuthorizedAccounts(false).setServerClientId(webClientId).setNonce(hashedNonce).setAutoSelectEnabled(false).build()
+          val req = androidx.credentials.GetCredentialRequest.Builder().addCredentialOption(opt).build()
+          androidx.credentials.CredentialManager.create(this@MainActivity).getCredentialAsync(this@MainActivity, req, null, mainExecutor,
+            object : androidx.credentials.CredentialManagerCallback<androidx.credentials.GetCredentialResponse, androidx.credentials.exceptions.GetCredentialException> {
+              override fun onResult(result: androidx.credentials.GetCredentialResponse) {
+                val c = result.credential
+                if (c is androidx.credentials.CustomCredential && c.type == com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                  val t = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.createFrom(c.data).idToken
+                  js("window.onxGoogleToken && window.onxGoogleToken(" + org.json.JSONObject.quote(t) + ",'')")
+                } else js("window.onxGoogleToken && window.onxGoogleToken('','tipo')")
+              }
+              override fun onError(e: androidx.credentials.exceptions.GetCredentialException) {
+                val cancel = e is androidx.credentials.exceptions.GetCredentialCancellationException
+                js("window.onxGoogleToken && window.onxGoogleToken(''," + org.json.JSONObject.quote((if (cancel) "cancel:" else "err:") + (e.type ?: "")) + ")")
+              }
+            })
+        } catch (e: Throwable) { js("window.onxGoogleToken && window.onxGoogleToken('','err:" + (e.javaClass.simpleName) + "')") }
+      }
+    }
+
+    /** Correo sugerido para el inicio de sesión de YouTube (ya viene escrito). */
+    @JavascriptInterface
+    fun hint(email: String) { loginHint = email }
+
     /** «Entrar con Google»: se abre en el navegador y vuelve a la app por onx://auth */
     @JavascriptInterface
     fun google(url: String) {
@@ -90,7 +122,7 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun login() {
       runOnUiThread {
-        launchActivityForResult(Intent(this@MainActivity, LoginActivity::class.java)) { r ->
+        launchActivityForResult(Intent(this@MainActivity, LoginActivity::class.java).putExtra("hint", loginHint)) { r ->
           val n = r?.data?.getIntExtra("n", 0) ?: 0
           val ok = r?.resultCode == RESULT_OK
           web?.evaluateJavascript("window.onxLoginDone && window.onxLoginDone($ok,$n)", null)

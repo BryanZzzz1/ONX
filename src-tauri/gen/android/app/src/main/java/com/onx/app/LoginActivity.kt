@@ -60,7 +60,9 @@ class LoginActivity : Activity() {
         if (url.contains("youtube.com") && hasSession()) view.postDelayed({ finishWithCookies() }, 1500)
       }
     }
-    web.loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&hl=es&continue=https%3A%2F%2Fmusic.youtube.com%2F")
+    val mail = intent.getStringExtra("hint") ?: ""
+    val hintQ = if (mail.contains("@")) "&Email=" + java.net.URLEncoder.encode(mail, "UTF-8") + "&login_hint=" + java.net.URLEncoder.encode(mail, "UTF-8") else ""
+    web.loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&hl=es&continue=https%3A%2F%2Fmusic.youtube.com%2F" + hintQ)
   }
 
   private fun cookiesOf(url: String): List<Pair<String, String>> {

@@ -1764,6 +1764,7 @@ window.onxLoginDone = (ok, n) => { api("/api/login_done", { ok, n }).then(poll).
 function startLogin() {
   if (window.OnxAndroid) { // Android: ventana de inicio de sesión nativa
     state.login = { state: "running", step: "capturing", msg: "Inicia sesión en la ventana que se abrió. Se cierra sola al terminar." }; renderLogin(true);
+    try { window.OnxAndroid.hint && window.OnxAndroid.hint(window.onxEmail ? window.onxEmail() : ""); } catch {}
     window.OnxAndroid.login(); return;
   }
   api("/api/login", {}).then(poll).catch(e => toast(e.message, true)); state.login = { state: "running", step: "opening", msg: "Preparando el navegador…" }; renderLogin(true);
@@ -4542,8 +4543,31 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
       const e = $("#accMail").value.trim(); if (!e) return msg("Escribe tu correo arriba y vuelve a tocar.");
       try { await rest("/auth/v1/recover", { method: "POST", body: JSON.stringify({ email: e }) }); msg("Si el correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.", true); } catch { msg(errTxt()); }
     };
-    const g = $("#accG"); if (g) g.onclick = () => OnxAndroid.google(CFG.url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent("onx://auth"));
+    const g = $("#accG"); if (g) g.onclick = () => googleStart();
   }
+  /* «Entrar con Google» con las cuentas que ya tiene el teléfono (selector nativo); si no se puede, se abre el navegador */
+  const WEB_ID = "203592118726-al7tudi7okl5nj8grfbphp54a0pcfgj0.apps.googleusercontent.com";
+  let gNonce = "";
+  const browserGoogle = () => OnxAndroid.google(CFG.url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent("onx://auth"));
+  async function googleStart() {
+    try {
+      gNonce = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");
+      const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(gNonce));
+      const hashed = Array.from(new Uint8Array(h)).map(b => b.toString(16).padStart(2, "0")).join("");
+      if (!OnxAndroid.googleAccount) return browserGoogle();
+      OnxAndroid.googleAccount(WEB_ID, hashed);
+    } catch { browserGoogle(); }
+  }
+  window.onxGoogleToken = async (idToken, err) => {
+    if (!idToken) { if (String(err).startsWith("cancel")) return; browserGoogle(); return; } // sin cuentas o sin Google Play: navegador
+    try {
+      const r = await rest("/auth/v1/token?grant_type=id_token", { method: "POST", body: JSON.stringify({ provider: "google", id_token: idToken, nonce: gNonce }) });
+      const j = await r.json();
+      if (!r.ok) { toast("Google: " + String(j.msg || j.error_description || j.message || "no se pudo entrar").slice(0, 80), true); return; }
+      save(fromTokens(j)); paint(); toast("Sesión iniciada con Google"); sync(true); setTimeout(offerYT, 1500);
+    } catch { toast("No se pudo entrar con Google. Revisa tu internet.", true); }
+  };
+  window.onxEmail = () => sess?.email || "";
   // Regreso de «Entrar con Google» (la app recibe onx://auth#access_token=…)
   window.onxAuth = frag => {
     const p = new URLSearchParams(String(frag || "").replace(/^#/, ""));
