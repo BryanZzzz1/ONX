@@ -995,7 +995,7 @@ html.mobile .win,html.mobile body{background:var(--bg1,#0b0a10)}
 /* video: reproductor más chico con esquinas redondas y solo título, me gusta y guardar */
 html.mobile #v-yt .vbox-wrap{margin:4px 2px 0;position:relative;top:auto;background:none}
 html.mobile #v-yt .vbox{border-radius:20px;box-shadow:0 18px 40px -16px rgba(0,0,0,.8)}
-html.mobile .yt-ch,html.mobile #ytDl,html.mobile .yt-desc,html.mobile #ytAmbB,html.mobile #ytCine{display:none!important}
+html.mobile .yt-ch,html.mobile .yt-desc,html.mobile #ytAmbB,html.mobile #ytCine{display:none!important}
 html.mobile .yt-title{font-size:19px;font-weight:800;margin-top:14px;padding:0 2px}
 html.mobile .yt-bar{margin-top:12px;gap:10px;flex-wrap:nowrap}
 html.mobile .yt-bar .pill{flex:1;justify-content:center;height:44px;font-size:14px}
@@ -1044,6 +1044,47 @@ html.mobile .lyrics .lyr-bg,html.mobile .lyrics .lyr-shade,html.mobile .lyr-top,
 html.mobile .lyr-wrap{padding:0 22px!important}
 html.mobile .mp.lyr .mp-art>*{visibility:hidden}
 html.mobile .lyrics{-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
+/* ===== Móvil v6 ===== */
+html.mobile .win{background:transparent!important}
+html.mobile body{background:linear-gradient(160deg,var(--bg1),var(--bg2))!important}
+/* mini reproductor: sin línea de tiempo, solo la duración */
+html.mobile .p-prog{position:static;height:auto;left:auto;right:auto;bottom:auto;padding:0;margin:0}
+html.mobile .p-prog .rng,html.mobile #pCur,html.mobile #pDur{display:none!important}
+html.mobile .ptime{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1.2;margin-top:1px}
+html.mobile .pbar .tt{font-size:14.5px}
+/* biblioteca: solo foto y nombre */
+html.mobile #libGrid .card{grid-template-columns:60px minmax(0,1fr) 40px;column-gap:14px;padding:6px 0}
+html.mobile #libGrid .card .thumb{grid-column:1;grid-row:1;width:60px;height:60px}
+html.mobile #libGrid .card-title{grid-column:2;grid-row:1;margin:0;font-size:15px;font-weight:600;-webkit-line-clamp:2}
+html.mobile #libGrid .card-meta{display:none!important}
+html.mobile #libGrid .card .more{grid-column:3;grid-row:1;align-self:center}
+/* descargas: tarjeta limpia */
+html.mobile .job{grid-template-columns:56px minmax(0,1fr) auto!important;gap:12px;padding:10px 12px;border-radius:18px;background:var(--glass2);border:1px solid var(--stroke)}
+html.mobile .job .thumb{width:56px;height:56px;aspect-ratio:1;border-radius:12px;overflow:hidden}
+html.mobile .job .thumb img{width:100%;height:100%;object-fit:cover}
+html.mobile .job-title{font-size:15px;font-weight:700}
+html.mobile .job .bar{height:6px;border-radius:6px;margin:8px 0 6px}
+html.mobile .job.done .bar{display:none}
+html.mobile .job.done .job-info .status{color:var(--ok);font-weight:700}
+html.mobile .job-btns [data-a="reveal"]{display:none}
+html.mobile .dl-sheet-list .job-info span:last-child:empty{display:none}
+/* video: botón descargar */
+html.mobile #ytDl{display:inline-flex!important}
+html.mobile .yt-bar .pill{font-size:13px;padding:0 8px;gap:6px}
+.vdl-opts{display:flex;flex-direction:column;gap:8px;padding:0 4px 6px}
+.vdl-opts button{display:flex;align-items:center;gap:14px;height:56px;padding:0 16px;border-radius:16px;background:var(--glass2);border:1px solid var(--stroke);font-weight:700;font-size:15.5px;text-align:left;width:100%}
+.vdl-opts button small{margin-left:auto;font-weight:500;color:var(--muted);font-size:12.5px}
+.vdl-opts button svg{color:var(--acc2)}
+/* ajustes por secciones */
+html.mobile .settings{display:flex!important;flex-direction:column;gap:10px;margin-top:14px}
+html.mobile .settings .panel{padding:0!important;border-radius:20px;overflow:hidden}
+html.mobile .settings .panel>h4{display:flex;align-items:center;gap:12px;margin:0!important;padding:18px 16px;font-size:16px;cursor:pointer}
+html.mobile .settings .panel>h4 .pchev{margin-left:auto;color:var(--muted);transition:transform .25s}
+html.mobile .settings .panel.acc-open>h4 .pchev{transform:rotate(90deg)}
+html.mobile .settings .panel .pbody{display:none;padding:0 16px 18px}
+html.mobile .settings .panel.acc-open .pbody{display:block}
+html.mobile .settings .panel.acc-open>h4{padding-bottom:10px}
+html.mobile #v-settings>.sub{display:none}
 </style>
 </head>
 <body>
@@ -3760,6 +3801,53 @@ if (html.classList.contains("mobile")) {
     document.querySelector('.nav[data-view="music"]')?.click();
     setTimeout(() => { const h = document.getElementById("mHome"); if (h) h.click(); $("#amain").scrollTop = 0; }, 60);
   });
+})();
+
+/* Móvil: duración en el mini reproductor (sin línea de tiempo) */
+(() => {
+  if (!document.documentElement.classList.contains("mobile")) return;
+  const np = $("#pArtist").parentElement, t = document.createElement("div"); t.className = "ptime"; np.appendChild(t);
+  const pd = $("#pDur"), up = () => { const v = pd.textContent; t.textContent = v && v !== "0:00" ? v : ""; };
+  setInterval(up, 500); up();
+})();
+
+/* Móvil: descargar el video que estás viendo (hoja con calidades) */
+(() => {
+  if (!document.documentElement.classList.contains("mobile")) return;
+  $("#ytDl").onclick = () => {
+    const cur = VP.cur; if (!cur) return;
+    document.getElementById("vdlSheet")?.remove();
+    const el = document.createElement("div"); el.id = "vdlSheet"; el.className = "tsheet";
+    const opts = [["1080", "i-film", "Video 1080p", "Mejor calidad"], ["720", "i-film", "Video 720p", "Equilibrado"], ["480", "i-film", "Video 480p", "Ocupa menos"], ["audio", "i-music", "Solo audio", "M4A"]];
+    el.innerHTML = `<div class="tsheet-bg"></div><div class="tsheet-box"><div class="tsheet-grab"></div>
+      <div class="dl-sheet-hd"><h3>Descargar</h3></div>
+      <div class="vdl-opts">${opts.map(([q, ic, l, n]) => `<button data-q="${q}">${icon(ic, 22)}${l}<small>${n}</small></button>`).join("")}</div></div>`;
+    document.body.appendChild(el);
+    const close = () => { el.classList.remove("open"); setTimeout(() => el.remove(), 220); };
+    el.querySelector(".tsheet-bg").onclick = close;
+    el.querySelector(".vdl-opts").onclick = async e => {
+      const b = e.target.closest("[data-q]"); if (!b) return; close();
+      try {
+        await api("/api/download", { url: "https://www.youtube.com/watch?v=" + cur.id, quality: b.dataset.q, playlist: false, meta: { title: cur.title, thumbnail: cur.thumb || cur.thumbnail || "" } });
+        toast("Descarga iniciada"); poll();
+      } catch (er) { errModal("No se pudo iniciar la descarga", er.message); }
+    };
+    requestAnimationFrame(() => el.classList.add("open"));
+  };
+})();
+
+/* Móvil: Ajustes en secciones plegables */
+(() => {
+  if (!document.documentElement.classList.contains("mobile")) return;
+  document.querySelectorAll("#v-settings .settings .panel").forEach((pn, i) => {
+    const h = pn.querySelector(":scope>h4"); if (!h) return;
+    const body = document.createElement("div"); body.className = "pbody";
+    [...pn.children].forEach(c => { if (c !== h) body.appendChild(c); });
+    pn.appendChild(body);
+    h.insertAdjacentHTML("beforeend", `<span class="pchev">${icon("i-chev", 18)}</span>`);
+    h.onclick = () => { const o = pn.classList.toggle("acc-open"); if (o && pn.querySelector("#appearance")) renderAppearance(); };
+  });
+  const tc = $("#trayChips"); if (tc) { tc.previousElementSibling?.classList.add("hide"); tc.classList.add("hide"); tc.closest(".pbody")?.querySelector(":scope>p")?.classList.add("hide"); }
 })();
 
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
