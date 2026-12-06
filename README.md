@@ -1,68 +1,153 @@
+<div align="center">
+
+<img src="assets/icon.png" alt="ONX" width="120">
+
 # ONX
 
-Aplicación de escritorio (Rust) para **descargar, escuchar y ver YouTube**: descargador en máxima calidad,
-reproductor de música estilo Spotify con YouTube Music (letras sincronizadas, cola, radio, segundo plano)
-y reproductor de videos con recomendaciones, SponsorBlock y sin anuncios. Interfaz glassmorph con modo
-simple y modo avanzado, temas animados y paleta personalizada.
+**Descarga, escucha y mira YouTube desde una sola app de escritorio.**
 
-> Proyecto personal. Usa [yt-dlp](https://github.com/yt-dlp/yt-dlp); descargar contenido de YouTube puede
-> ir contra sus términos de servicio: cada usuario es responsable de lo que descarga.
+<br>
 
-## Descargar
+[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.6-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
+[![Licencia](https://img.shields.io/badge/Licencia-MIT-f472b6?style=for-the-badge)](LICENSE)
 
-Ve a **Releases** y baja `ONX-Setup.exe` (Windows 10/11, 64 bits). Trae todo incluido:
-yt-dlp, FFmpeg, Deno y Python con ytmusicapi. No hay que instalar nada más.
+![Rust](https://img.shields.io/badge/Rust-edici%C3%B3n%202024-dea584?style=flat-square&logo=rust&logoColor=black)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows11&logoColor=white)
+![WebView2](https://img.shields.io/badge/WebView2-ventana-0078d4?style=flat-square&logo=microsoftedge&logoColor=white)
+![yt-dlp](https://img.shields.io/badge/yt--dlp-descargas-ff0000?style=flat-square&logo=youtube&logoColor=white)
+![FFmpeg](https://img.shields.io/badge/FFmpeg-conversi%C3%B3n-007808?style=flat-square&logo=ffmpeg&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)
 
-## Funciones
+**[Qué hace](#-qué-hace) · [Instalación](#-instalación) · [Tecnología](#-tecnología) · [Roadmap](#-roadmap) · [Compilar](#-compilar-desde-el-código-fuente) · [Licencia](#️-licencia-y-créditos)**
 
-- Descargas de video (hasta 4K/8K) y audio MP3 con carátula y metadatos; playlists completas.
-- Música: búsqueda en YouTube Music, artistas, álbumes, playlists, «Me gusta», radio, recomendaciones.
-- Letras sincronizadas (YouTube Music / LRCLIB) con seguimiento palabra por palabra.
-- Videos: inicio con recomendaciones, búsqueda, modo cine, modo ambiente, calidades instantáneas,
-  mini reproductor flotante, pantalla completa real, SponsorBlock.
-- Playlists propias y categorías de «Me gusta».
-- Biblioteca agrupada por fecha, artista, playlist o A–Z.
-- Bandeja del sistema, teclas multimedia, botones en la vista previa de la barra de tareas, mini reproductor.
-- Inicio de sesión en YouTube con captura de cookies (solo se guardan en tu PC).
+</div>
 
-## Estructura
+---
 
-| Archivo | Qué hace |
+ONX es una aplicación de escritorio para Windows escrita en **Rust**. Reúne en una interfaz tipo *glassmorph*
+un **descargador** en máxima calidad, un **reproductor de música** al estilo Spotify apoyado en YouTube Music
+(con letras sincronizadas) y un **reproductor de videos** con recomendaciones, SponsorBlock y sin anuncios.
+Las cookies y la configuración se guardan solo en tu PC.
+
+> ⚠️ Proyecto personal. Usa [yt-dlp](https://github.com/yt-dlp/yt-dlp); descargar contenido de YouTube puede ir
+> contra sus términos de servicio. Cada usuario es responsable de lo que descarga.
+
+## ✨ Qué hace
+
+| | |
 |---|---|
-| `src/main.rs` | Ventana sin marco (tao + wry/WebView2), IPC, modos, mini reproductor |
-| `src/server.rs` | Servidor local `127.0.0.1` con token: API, biblioteca, streaming con Range |
-| `src/ytdlp.rs` | Análisis, cola de descargas y progreso (yt-dlp) |
-| `src/music.rs` | Lanza y habla con el motor de música (Python) |
-| `src/music.py` | Motor: ytmusicapi, yt-dlp, letras, proxy de video, SponsorBlock |
-| `src/login.rs` | Inicio de sesión en un navegador aparte y captura de cookies |
-| `src/tray.rs`, `src/taskbar.rs` | Bandeja y botones de la barra de tareas (Win32) |
-| `src/util.rs` | Configuración, herramientas incluidas, actualizador de yt-dlp |
-| `ui/index.html`, `ui/mini.html` | Interfaz completa (se incrusta en el .exe) |
-| `ui/hls.min.js` | hls.js (Apache-2.0) para videos HLS |
-| `installer/onx.nsi` | Instalador NSIS |
+| ⬇️ **Descargas** | Video hasta 4K/8K y audio MP3 con carátula y metadatos. Playlists completas, cola con progreso y avisos de descarga agrupados. |
+| 🎵 **Música** | Búsqueda en YouTube Music, artistas, álbumes, playlists, «Me gusta», radio y recomendaciones. Cola, segundo plano y teclas multimedia. |
+| 🎤 **Letras** | Sincronizadas (YouTube Music / LRCLIB) con seguimiento palabra por palabra y a pantalla completa, también en canciones descargadas. |
+| 🎬 **Videos** | Inicio con recomendaciones, búsqueda, modo cine y modo ambiente, calidad instantánea (Auto / 1080p / 720p / …) con respaldo automático de sonido, mini reproductor flotante, pantalla completa real y **SponsorBlock**. |
+| 📚 **Biblioteca** | Agrupada por fecha, artista, playlist o A–Z. Playlists propias y categorías de «Me gusta». Una sola barra de búsqueda por pestaña. |
+| 🖥️ **Integración con Windows** | Bandeja del sistema, teclas multimedia, botones en la vista previa de la barra de tareas y mini reproductor. |
+| 🎨 **Tu estilo** | Modo simple y avanzado, temas animados y paleta personalizada. |
+| 🔒 **Privado** | Sin nube ni telemetría propia. El servidor interno solo escucha en `127.0.0.1` con un token. El inicio de sesión de YouTube captura cookies que **solo se guardan en tu PC**. |
 
-Datos de la app: `%USERPROFILE%\.onx\` (configuración, cookies, caché, `engine.log`).
+## 🚀 Instalación
 
-## Compilar
+1. Descarga **`ONX-Setup.exe`** desde la [última *release*](https://github.com/BryanZzzz1/ONX/releases/latest).
+2. Ejecútalo y sigue los pasos. Trae todo incluido: **yt-dlp, FFmpeg, Deno y Python con ytmusicapi**. No hay
+   que instalar nada más.
+
+> ⚠️ El instalador **aún no está firmado**: Windows SmartScreen puede avisar con «Windows protegió su PC».
+> Pulsa **Más información → Ejecutar de todas formas**.
+
+### Requisitos
+
+| | Mínimo |
+|---|---|
+| Sistema | Windows 10 o 11, 64 bits |
+| Componente | Microsoft Edge WebView2 Runtime (ya viene con Windows 11 y con Edge) |
+| Internet | Necesario para buscar, reproducir y descargar |
+
+Los datos de la app están en `%USERPROFILE%\.onx\` (configuración, cookies, caché y `engine.log`).
+
+## 🧰 Tecnología
+
+| Pieza | Para qué |
+|---|---|
+| ![Rust](https://img.shields.io/badge/-Rust-dea584?logo=rust&logoColor=black) | Núcleo, ventana, servidor local y gestión de descargas. |
+| ![WebView2](https://img.shields.io/badge/-WebView2-0078d4?logo=microsoftedge&logoColor=white) | Ventana sin marco con la interfaz HTML incrustada (`tao` + `wry`). |
+| ![yt-dlp](https://img.shields.io/badge/-yt--dlp-ff0000?logo=youtube&logoColor=white) | Análisis, descarga y *streaming* de video y audio. |
+| ![Python](https://img.shields.io/badge/-ytmusicapi-3776ab?logo=python&logoColor=white) | Motor de música: YouTube Music, letras, proxy de video y SponsorBlock. |
+| ![FFmpeg](https://img.shields.io/badge/-FFmpeg-007808?logo=ffmpeg&logoColor=white) | Unir, convertir e incrustar carátulas y metadatos. |
+| ![Deno](https://img.shields.io/badge/-Deno-000000?logo=deno&logoColor=white) | Entorno JS que yt-dlp usa para resolver los enlaces de YouTube. |
+
+## 🧭 Roadmap
+
+Estado actual: **v3.1.6**.
+
+**✅ Hecho**
+- [x] Descargador con cola, playlists y máxima calidad
+- [x] Reproductor de música con letras sincronizadas, radio y recomendaciones
+- [x] Reproductor de videos con SponsorBlock y mini reproductor flotante
+- [x] Instalador con todas las herramientas incluidas
+- [x] Compilación automática en GitHub Actions
+
+**🔧 Próximamente**
+- [ ] Firma de código del instalador (evitar el aviso de SmartScreen)
+- [ ] Migrar a **Tauri 2** para compartir base en Windows, Linux y macOS (Apple Silicon)
+- [ ] Versión para Android (APK por GitHub) e iOS
+
+## 🔧 Compilar desde el código fuente
 
 ### Solo el ejecutable
 
-Windows: ejecuta `build.bat` (instala Rust si falta) → `ONX.exe`.
-También lo compila GitHub Actions en cada push (pestaña **Actions** → artefacto `ONX-windows`).
+En Windows ejecuta `build.bat` (instala Rust si falta) y obtendrás `ONX.exe`.
+GitHub Actions también lo compila en cada *push*: pestaña **Actions** → artefacto `ONX-windows`.
 
 ### Instalador completo
 
 1. Copia a `dist\onx_stage\`:
    - `ONX.exe` (y `WebView2Loader.dll` si tu compilación lo pide)
-   - `bin\yt-dlp\` — build *onedir* de yt-dlp para Windows (`yt-dlp_win.zip`)
-   - `bin\ffmpeg\` — FFmpeg *gpl-shared* (ffmpeg.exe, ffprobe.exe y sus DLL)
+   - `bin\yt-dlp\`: build *onedir* de yt-dlp para Windows (`yt-dlp_win.zip`)
+   - `bin\ffmpeg\`: FFmpeg *gpl-shared* (ffmpeg.exe, ffprobe.exe y sus DLL)
    - `bin\deno\deno.exe`
-   - `bin\python\` — Python 3.12 embebido (python-build-standalone)
-   - `bin\music\` — `pip install --target bin\music ytmusicapi "yt-dlp[default]"`
-   - `licencias\` — licencias de los componentes anteriores
+   - `bin\python\`: Python 3.12 embebido (python-build-standalone)
+   - `bin\music\`: `pip install --target bin\music ytmusicapi "yt-dlp[default]"`
+   - `licencias\`: licencias de los componentes anteriores
 2. `makensis installer\onx.nsi` → `dist\ONX-Setup.exe`
 
-## Licencias de terceros
+### Estructura
 
-yt-dlp (Unlicense), FFmpeg (GPL), Deno (MIT), Python (PSF), ytmusicapi (MIT), hls.js (Apache-2.0),
-tao/wry (MIT/Apache-2.0).
+```
+src/main.rs        ventana sin marco (tao + wry/WebView2), IPC, modos, mini reproductor
+src/server.rs      servidor local 127.0.0.1 con token: API, biblioteca, streaming con Range
+src/ytdlp.rs       análisis, cola de descargas y progreso (yt-dlp)
+src/music.rs       lanza y habla con el motor de música
+src/music.py       motor: ytmusicapi, yt-dlp, letras, proxy de video, SponsorBlock
+src/login.rs       inicio de sesión en un navegador aparte y captura de cookies
+src/tray.rs        bandeja del sistema (Win32)
+src/taskbar.rs     botones en la vista previa de la barra de tareas (Win32)
+src/util.rs        configuración, herramientas incluidas, actualizador de yt-dlp
+ui/                interfaz completa (index.html, mini.html, hls.min.js); se incrusta en el .exe
+installer/onx.nsi  instalador NSIS
+assets/            iconos
+```
+
+## ⚖️ Licencia y créditos
+
+El código de ONX es **MIT** ([`LICENSE`](LICENSE)). El instalador incluye programas de terceros, cada uno con su
+propia licencia:
+
+| Componente | Licencia |
+|---|---|
+| yt-dlp | Unlicense |
+| FFmpeg (build *gpl-shared*, programa independiente) | GPL |
+| Deno | MIT |
+| Python | PSF |
+| ytmusicapi | MIT |
+| hls.js | Apache-2.0 |
+| tao / wry | MIT / Apache-2.0 |
+
+Gracias a los proyectos en los que se apoya: [yt-dlp](https://github.com/yt-dlp/yt-dlp),
+[ytmusicapi](https://github.com/sigma67/ytmusicapi), [FFmpeg](https://ffmpeg.org), [Deno](https://deno.com),
+[LRCLIB](https://lrclib.net), [SponsorBlock](https://sponsor.ajay.app), [hls.js](https://github.com/video-dev/hls.js)
+y [wry](https://github.com/tauri-apps/wry).
+
+## 🧪 Estado y contacto
+
+Versión **3.1.6**. Si encuentras un problema, abre un *issue* con tu versión de Windows y, si puedes, el
+contenido de `%USERPROFILE%\.onx\engine.log`.
