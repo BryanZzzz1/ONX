@@ -97,6 +97,55 @@ impl Music {
     }
 
     pub fn call_t(&self, cmd: &str, args: Value, secs: u64) -> Result<Value, String> {
+        #[cfg(target_os = "android")]
+        return self.call_android(cmd, args, secs);
+        #[cfg(not(target_os = "android"))]
+        self.call_desktop(cmd, args, secs)
+    }
+
+    /// Android: el motor corre dentro de la app (Python/Chaquopy) y responde por HTTP local.
+    #[cfg(target_os = "android")]
+    fn call_android(&self, cmd: &str, args: Value, secs: u64) -> Result<Value, String> {
+        use std::io::Read;
+        use std::net::{SocketAddr, TcpStream};
+        let id = self.next.fetch_add(1, Ordering::Relaxed) + 1;
+        let body = json!({"id": id, "cmd": cmd, "args": args}).to_string();
+        // El motor tarda unos segundos en arrancar: esperar a que escriba engine.json
+        let info_path = util::app_dir().join("engine.json");
+        let mut info = None;
+        for _ in 0..200 {
+            if let Some(v) = std::fs::read_to_string(&info_path).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) {
+                info = Some(v);
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let info = info.ok_or("El motor de música no arrancó. Reinicia la app.")?;
+        let port = info["port"].as_u64().unwrap_or(0) as u16;
+        let token = info["token"].as_str().unwrap_or("");
+        let addr: SocketAddr = ([127, 0, 0, 1], port).into();
+        let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(5)).map_err(|_| "El motor de música no responde. Reinicia la app.".to_string())?;
+        let _ = s.set_read_timeout(Some(Duration::from_secs(secs)));
+        let req = format!("POST /cmd HTTP/1.1
+Host: 127.0.0.1
+X-ONX-Token: {token}
+Content-Type: application/json
+Content-Length: {}
+Connection: close
+
+", body.len());
+        s.write_all(req.as_bytes()).and_then(|_| s.write_all(body.as_bytes())).map_err(|e| e.to_string())?;
+        let mut buf = Vec::new();
+        s.read_to_end(&mut buf).map_err(|_| "YouTube Music tardó demasiado en responder.".to_string())?;
+        let at = buf.windows(4).position(|w| w == b"
+
+").ok_or("Respuesta inválida del motor")?;
+        let v: Value = serde_json::from_slice(&buf[at + 4..]).map_err(|_| "Respuesta inválida del motor".to_string())?;
+        if v["ok"] == true { Ok(v["data"].clone()) } else { Err(v["error"].as_str().unwrap_or("Error desconocido").to_string()) }
+    }
+
+    #[cfg(not(target_os = "android"))]
+    fn call_desktop(&self, cmd: &str, args: Value, secs: u64) -> Result<Value, String> {
         let id = self.next.fetch_add(1, Ordering::Relaxed) + 1;
         let (tx, rx) = mpsc::channel();
         self.pending.lock().unwrap().insert(id, tx);

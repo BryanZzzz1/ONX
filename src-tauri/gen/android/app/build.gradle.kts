@@ -5,6 +5,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("rust")
+    id("com.chaquo.python")
 }
 
 val tauriProperties = Properties().apply {
@@ -68,6 +69,14 @@ kotlin {
         jvmTarget = JvmTarget.JVM_1_8
     }
 }
+
+// El motor es el mismo music.py de Windows: se copia al proyecto antes de compilar.
+val copyEngine by tasks.registering(Copy::class) {
+    from("../../../src/music.py")
+    into("src/main/python")
+}
+tasks.matching { it.name.startsWith("generate") && it.name.endsWith("PythonRequirements") || it.name.contains("PythonSources") }.configureEach { dependsOn(copyEngine) }
+tasks.named("preBuild") { dependsOn(copyEngine) }
 
 rust {
     rootDirRel = "../../../"
