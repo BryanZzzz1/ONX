@@ -3629,7 +3629,11 @@ let vHold = false;
 function hold(el) { vHold = true; el.pause(); vHold = false; }
 yv.addEventListener("play", () => { vctlUI(); still(); });
 yv.addEventListener("pause", () => {
-  if (!vHold && VP.want && !document.hidden && (!VP.dual || yv.readyState >= 3)) { VP.want = false; if (VP.dual) hold(ya); } // pausa externa (p. ej. ventana PiP)
+  // pausa externa (p. ej. ventana PiP). Se espera un instante: si la app pasó a segundo plano, el sistema pausó solo y se sigue
+  if (!vHold && VP.want && !document.hidden && (!VP.dual || yv.readyState >= 3)) setTimeout(() => {
+    if (document.hidden || document.visibilityState !== "visible") return bgResume();
+    if (!vHold && VP.want && yv.paused) { VP.want = false; if (VP.dual) hold(ya); vctlUI(); }
+  }, 450);
   if (!vHold && VP.want && document.hidden && VP.cur) setTimeout(bgResume, 60); // el sistema pausó al pasar a segundo plano: seguir
   vctlUI(); still(); idleOff();
 });
@@ -3651,7 +3655,7 @@ ya.addEventListener("error", () => { if (VP.dual && VP.info && (ya.getAttribute(
    a un formato con imagen y sonido juntos (como antes de separar las pistas). */
 const SND = { lastA: -1, stuck: 0, tried: "" };
 function audioCheck() {
-  if (!VP.dual || !VP.want || yv.paused || !VP.info || VP.info.local) { SND.stuck = 0; return; }
+  if (!VP.dual || !VP.want || yv.paused || !VP.info || VP.info.local || document.hidden) { SND.stuck = 0; return; }
   const moving = !ya.paused && Math.abs(ya.currentTime - SND.lastA) > 0.05; // (pausado no cuenta: el sincronizador le mueve el tiempo)
   SND.lastA = ya.currentTime;
   if (moving && !ya.muted && ya.volume > 0) { SND.stuck = 0; return; }
@@ -3681,6 +3685,12 @@ async function useMuxed(why) {
 setInterval(() => {
   audioCheck();
   if (!VP.info || !VP.want) return;
+  // Segundo plano (pantalla apagada / otra app): el sistema deja de dibujar el video; el audio debe seguir solo
+  if (document.hidden || document.visibilityState !== "visible") {
+    if (!VP.dual) { if (yv.paused) yv.play().catch(() => {}); }
+    else if (ya.paused && ya.readyState >= 2) ya.play().catch(() => {});
+    return;
+  }
   if (!VP.dual) { if (yv.paused && yv.readyState >= 3) yv.play().catch(() => {}); return; }
   const ready = yv.readyState >= 3 && ya.readyState >= 3;
   if (!ready) {
