@@ -4375,7 +4375,8 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
         found = { tag, url: as.browser_download_url };
         $("#appUpdTxt").textContent = "Instalar versión " + tag.replace(/^v/i, "");
         msg.textContent = "Hay una versión nueva";
-        if (!sessionStorage.getItem("updAsked:" + tag)) { sessionStorage.setItem("updAsked:" + tag, "1"); offer(tag.replace(/^v/i, ""), j.body); }
+        const ak = "updAsk." + tag, last = +localStorage.getItem(ak) || 0;
+        if (Date.now() - last > 3 * 3600 * 1000 && !document.getElementById("updSheet") && !document.querySelector(".onb.show")) { localStorage.setItem(ak, String(Date.now())); offer(tag.replace(/^v/i, ""), j.body); }
       } else if (manual) { msg.textContent = "Ya tienes la última versión (" + cur + ")"; }
     } catch (e) { if (manual) msg.textContent = "No se pudo revisar. Revisa tu internet."; }
   };
@@ -4405,10 +4406,11 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   };
   // Revisión automática: al abrir, al volver a la app y cada 6 horas
   let lastChk = 0;
-  const auto = () => { if (Date.now() - lastChk > 30 * 60 * 1000 && !found) { lastChk = Date.now(); check(false); } };
+  const auto = () => { if (Date.now() - lastChk > 5 * 60 * 1000) { lastChk = Date.now(); check(false); } };
   setTimeout(auto, 4000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) auto(); });
-  setInterval(() => { lastChk = 0; auto(); }, 6 * 60 * 60 * 1000);
+  window.addEventListener("online", () => { lastChk = 0; auto(); });
+  setInterval(() => { lastChk = 0; auto(); }, 15 * 60 * 1000);
 })();
 /* Móvil: reproductor de video como el de YouTube
    toque = mostrar/ocultar controles · doble toque a los lados = ±10 s · botones grandes al centro · título arriba */
