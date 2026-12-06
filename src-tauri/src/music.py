@@ -427,6 +427,29 @@ def c_songof(a):
     return {"id": out}
 
 
+def c_songfix(a):
+    """Cuando el audio que suena no dura lo que dice la canción (otra versión): busca la que sí coincide."""
+    title, artist, dur = a.get("title") or "", a.get("artist") or "", float(a.get("duration") or 0)
+    bad = a.get("bad")
+    try:
+        res = yt().search(f"{artist} {title}", filter="songs", limit=10)
+    except Exception:  # noqa: BLE001
+        return {"id": ""}
+    norm = lambda x: re.sub(r"\W", "", clean_title(x or "").lower())
+    best = None
+    for r in res or []:
+        vid = r.get("videoId")
+        if not vid or vid == bad:
+            continue
+        if norm(title) not in norm(r.get("title")) and norm(r.get("title")) not in norm(title):
+            continue
+        d = r.get("duration_seconds") or 0
+        diff = abs(d - dur) if (d and dur) else 999
+        if diff <= 6 and (best is None or diff < best[0]):
+            best = (diff, vid)
+    return {"id": best[1] if best else ""}
+
+
 def c_radio(a):
     y = yt()
     r = y.get_watch_playlist(videoId=a["id"], radio=True, limit=a.get("limit", 30))
@@ -1876,7 +1899,7 @@ def c_dl_cancel(a):
 
 
 COMMANDS = {
-    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
+    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
     "liked": c_liked, "library": c_library, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }

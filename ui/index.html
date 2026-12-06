@@ -2618,6 +2618,22 @@ function downloadCollection(d) {
     .then(() => { toast("Descargando «" + d.title + "» completa en MP3"); poll(); }).catch(e => toast(e.message, true));
 }
 
+/* Si el audio que suena dura mucho distinto a lo que dice la canción (otra versión), se busca la versión correcta */
+P.audio.addEventListener("loadedmetadata", async () => {
+  const t = P.cur, d = P.audio.duration;
+  if (!t || t.path || !t.id || t.fixed || !t.duration || !isFinite(d) || Math.abs(d - t.duration) <= 12) return;
+  t.fixed = true;
+  const k = tkey(t), was = !P.audio.paused;
+  try {
+    const r = await mapi("songfix", { title: t.title, artist: t.artist || "", duration: t.duration, bad: t.sid || t.id });
+    if (!r.id || tkey(P.cur) !== k) return;
+    t.sid = r.id;
+    const s = await srcFor(t);
+    if (tkey(P.cur) !== k) return;
+    P.audio.src = s;
+    if (was) await P.audio.play().catch(() => {});
+  } catch {}
+});
 P.audio.addEventListener("ended", () => next(true));
 P.audio.addEventListener("play", () => { npChanged(); pauseVideos(); });
 P.audio.addEventListener("pause", npChanged);
