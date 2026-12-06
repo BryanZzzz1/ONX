@@ -1189,6 +1189,22 @@ html.mobile .vmini .vm-bar{padding:6px 4px 6px 12px;gap:2px;background:rgba(24,1
 html.mobile .vmini .vm-t b{font-size:12px}
 html.mobile .vmini .vm-t span{font-size:11px}
 html.mobile .vmini .vm-bar .icon-btn{width:32px;height:32px;min-height:0}
+/* v11: ventanita de video más chica; con un video activo no se muestra el mini reproductor de música; sin parpadeo al cambiar de vista */
+html.mobile .vmini{width:148px!important;border-radius:14px}
+html.mobile .vmini .vm-bar{padding:4px 2px 4px 9px}
+html.mobile .vmini .vm-t b{font-size:11px}
+html.mobile .vmini .vm-t span{display:none}
+html.mobile .vmini .vm-bar .icon-btn{width:28px;height:28px}
+html.mobile .vmini .vm-bar .icon-btn svg{width:15px;height:15px}
+html.mobile body.vid-on .pbar{display:none!important}
+html.mobile body.vid-on .vmini{bottom:calc(98px + var(--sab,0px))!important}
+html.mobile body.vid-on.has-track .amain{padding-bottom:calc(120px + var(--sab,0px))}
+html.mobile .view.active,html.mobile .view.active.from-r,html.mobile .view.active.from-l{animation:none!important}
+html.mobile .win.switching{opacity:1!important;transform:none!important}
+html.mobile .m-sec,html.mobile .tile,html.mobile .mcard,html.mobile .trk,html.mobile .card,html.mobile .sec,html.mobile .qi,html.mobile .job,html.mobile .chip,html.mobile .login-card,html.mobile .m-chips>*{animation:none!important}
+html.mobile .card,html.mobile .mcard{transition-delay:0s!important}
+/* el giro de color del fondo (filtro animado) obligaba a repintar todo el cristal en cada cuadro: parpadeo */
+html.mobile .bg{animation:none!important;filter:saturate(1.25)}
 </style>
 </head>
 <body>
@@ -4133,6 +4149,13 @@ document.addEventListener("pointerdown", e => {
 
 /* Móvil: tras tocar un botón se le quita el foco (no queda el cuadro marcado) */
 document.addEventListener("pointerup", e => { const b = e.target.closest && e.target.closest("button"); if (b && html.classList.contains("mobile")) setTimeout(() => b.blur(), 0); }, true);
+
+/* Móvil: con un video activo (en pantalla o en la ventanita) se oculta el mini reproductor de música */
+(() => {
+  if (!document.documentElement.classList.contains("mobile")) return;
+  const upd = () => { const on = typeof VP !== "undefined" && !!VP.cur && (aView === "yt" || !$("#vMini").classList.contains("hide")); document.body.classList.toggle("vid-on", on); };
+  setInterval(upd, 250); upd();
+})();
 
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
 (() => {
