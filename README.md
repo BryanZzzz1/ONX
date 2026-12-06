@@ -18,7 +18,11 @@
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-conversi%C3%B3n-007808?style=flat-square&logo=ffmpeg&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)
 
-**[Qué hace](#-qué-hace) · [Instalación](#-instalación) · [Tecnología](#-tecnología) · [Roadmap](#-roadmap) · [Compilar](#-compilar-desde-el-código-fuente) · [Licencia](#️-licencia-y-créditos)**
+**[Qué hace](#-qué-hace) · [La aplicación](#-la-aplicación) · [Instalación](#-instalación) · [Tecnología](#-tecnología) · [Roadmap](#-roadmap) · [Compilar](#-compilar-desde-el-código-fuente) · [Licencia](#️-licencia-y-créditos)**
+
+<br>
+
+<img src="docs/img/ui-musica.png" alt="ONX: descarga, escucha y mira YouTube desde una sola app" width="100%">
 
 </div>
 
@@ -44,6 +48,27 @@ Las cookies y la configuración se guardan solo en tu PC.
 | 🖥️ **Integración con Windows** | Bandeja del sistema, teclas multimedia, botones en la vista previa de la barra de tareas y mini reproductor. |
 | 🎨 **Tu estilo** | Modo simple y avanzado, temas animados y paleta personalizada. |
 | 🔒 **Privado** | Sin nube ni telemetría propia. El servidor interno solo escucha en `127.0.0.1` con un token. El inicio de sesión de YouTube captura cookies que **solo se guardan en tu PC**. |
+
+## 💻 La aplicación
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/ui-descargar.png" alt="Pestaña Descargar"><br><sub><b>Descargar.</b> Pega un link (o <code>Ctrl+V</code> en cualquier parte): video hasta 4K/8K, MP3 o playlists completas.</sub></td>
+<td width="50%"><img src="docs/img/ui-musica-neon.png" alt="Pestaña Música con el tema Neón"><br><sub><b>Música.</b> YouTube Music con «Me gusta», descargadas y playlists propias (tema Neón).</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/ui-neon.png" alt="Pestaña Descargar con el tema Neón"><br><sub><b>Temas animados.</b> El fondo y los acentos cambian con la paleta elegida.</sub></td>
+<td width="50%"><img src="docs/img/ui-bienvenida.png" alt="Bienvenida: conecta tu cuenta de YouTube"><br><sub><b>Primer inicio.</b> Conectar la cuenta es opcional; solo se guardan las cookies, en tu PC.</sub></td>
+</tr>
+</table>
+
+<div align="center">
+
+<img src="docs/img/ui-temas.png" alt="Ajustes: once paletas y animación del fondo" width="100%">
+
+*Ajustes → Apariencia: Medianoche, Neón, Océano, Atardecer, Galaxia, Aurora boreal, Bosque, Sakura, Lava, Monocromo y una paleta personalizada.*
+
+</div>
 
 ## 🚀 Instalación
 
