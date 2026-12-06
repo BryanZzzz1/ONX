@@ -1252,6 +1252,15 @@ html.mobile .vskip.l{left:0}html.mobile .vskip.r{right:0}
 html.mobile .vskip.go{animation:vskip .6s ease}
 @keyframes vskip{0%{opacity:0}20%{opacity:1}100%{opacity:0}}
 html.mobile .vbox.vfs .vmid{gap:60px}
+/* Ajuste: controles compactos, sin que los botones tapen la barra */
+html.mobile .vbox:not(.vfs) .vmid{gap:18px;padding-bottom:46px;padding-top:26px}
+html.mobile .vbox:not(.vfs) .vm-b{width:42px;height:42px}
+html.mobile .vbox:not(.vfs) .vm-b.big{width:54px;height:54px}
+html.mobile .vbox:not(.vfs) .vm-b svg{width:22px;height:22px}
+html.mobile .vbox:not(.vfs) .vm-b.big svg{width:28px;height:28px}
+html.mobile .vbox .vctl{padding:18px 12px 2px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+html.mobile .vbox .vrow{margin-top:0;min-height:30px}
+html.mobile .vbox.ctl-on::after{background:rgba(0,0,0,.18)}
 html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{display:none!important}
 #updSheet{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(5,4,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:zin .3s var(--ease)}
 .us-card{width:min(86vw,340px);padding:22px;border-radius:24px;text-align:center;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 24px 60px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)}
