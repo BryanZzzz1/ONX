@@ -73,10 +73,26 @@ _yt_mtime = None
 _yt_retry = 0.0
 
 
+def _acc_file():
+    return os.path.join(os.path.dirname(COOKIES), "ytaccount.json") if COOKIES else ""
+
+
+def _acc_page():
+    """pageId de la cuenta de canal elegida ('' = tu cuenta personal)."""
+    try:
+        with open(_acc_file(), encoding="utf-8") as f:
+            return str(json.load(f).get("pageId") or "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def yt():
     """Instancia de YTMusic; se recrea si cambió el archivo de cookies (nuevo login)."""
     global _yt, _yt_auth, _yt_mtime
     mtime = os.path.getmtime(COOKIES) if COOKIES and os.path.isfile(COOKIES) else None
+    _af = _acc_file()
+    if mtime is not None and _af and os.path.isfile(_af):
+        mtime = mtime + os.path.getmtime(_af)   # cambiar de cuenta recrea la sesión
     global _yt_retry
     if _yt is not None and mtime == _yt_mtime and (_yt_auth or mtime is None or time.time() < _yt_retry):
         return _yt
@@ -99,7 +115,7 @@ def yt():
                 y = None
                 for au in ("0", "1", "2"):  # la cuenta puede no ser la primera del navegador
                     headers["x-goog-authuser"] = au
-                    y = _make_ytm(dict(headers), ck)
+                    y = _make_ytm(dict(headers), ck, _acc_page())
                     if _signed_in(y):
                         _yt, _yt_auth, _yt_auth_err = y, True, ""
                         return _yt
@@ -139,7 +155,7 @@ def _sid_authorization(ck, origin):
     return " ".join(out)
 
 
-def _make_ytm(headers, ck):
+def _make_ytm(headers, ck, page=""):
     class _YTM(YTMusic):
         @property
         def headers(self):
@@ -148,6 +164,11 @@ def _make_ytm(headers, ck):
             h["x-youtube-bootstrap-logged-in"] = "true"
             h["x-origin"] = "https://music.youtube.com"
             return h
+    if page:
+        try:
+            return _YTM(auth=headers, language="en", location="CL", user=page)
+        except Exception:  # noqa: BLE001
+            pass
     return _YTM(auth=headers, language="en", location="CL")
 
 
@@ -403,6 +424,90 @@ def c_library(a):
     need_auth()
     pls = yt().get_library_playlists(limit=100)
     return {"playlists": [c for c in (card(p, "playlist") for p in pls) if c and c["id"] and c["id"] not in ("LM", "VLLM")]}
+
+
+def _walk(o, key, out):
+    if isinstance(o, dict):
+        if key in o:
+            out.append(o[key])
+        for v in o.values():
+            _walk(v, key, out)
+    elif isinstance(o, list):
+        for v in o:
+            _walk(v, key, out)
+
+
+def _txt(o):
+    if isinstance(o, dict):
+        if "simpleText" in o:
+            return o["simpleText"]
+        return "".join(x.get("text", "") for x in o.get("runs", []))
+    return str(o or "")
+
+
+def c_accounts(a):
+    """Cuentas disponibles en tu sesión de Google: la personal y las de canal (creador/marca)."""
+    need_auth()
+    import requests
+    cookie = cookie_header(COOKIES)
+    ck = dict(kv.split("=", 1) for kv in cookie.split("; ") if "=" in kv)
+    h = {"cookie": cookie, "authorization": _sid_authorization(ck, "https://music.youtube.com"),
+         "x-goog-authuser": "0", "origin": "https://music.youtube.com", "x-origin": "https://music.youtube.com",
+         "x-youtube-bootstrap-logged-in": "true",
+         "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"}
+    body = {"context": {"client": {"clientName": "WEB_REMIX", "clientVersion": "1.20241127.01.00", "hl": "es"}}}
+    cur = _acc_page()
+    out, seen = [], set()
+    for url in ("https://music.youtube.com/youtubei/v1/account/account_menu?prettyPrint=false",
+                "https://music.youtube.com/getAccountSwitcherEndpoint"):
+        try:
+            if "youtubei" in url:
+                resp = requests.post(url, json=body, headers=h, timeout=15)
+            else:
+                resp = requests.get(url, headers=h, timeout=15)
+            txt = resp.text
+            if txt.startswith(")]}'"):
+                txt = txt[4:]
+            data = json.loads(txt)
+        except Exception as e:  # noqa: BLE001
+            log(f"accounts {url}: {e}")
+            continue
+        items = []
+        _walk(data, "accountItem", items)
+        for it in items:
+            name = _txt(it.get("accountName"))
+            toks = []
+            _walk(it.get("serviceEndpoint"), "supportedTokens", toks)
+            page = ""
+            for group in toks:
+                for t in group:
+                    pid = (t.get("pageIdToken") or {}).get("pageId")
+                    if pid:
+                        page = str(pid)
+            key = page or name
+            if not name or key in seen:
+                continue
+            seen.add(key)
+            th = (it.get("accountPhoto") or {}).get("thumbnails") or []
+            out.append({"name": name, "byline": _txt(it.get("accountByline")), "pageId": page,
+                        "thumb": th[-1]["url"] if th else "", "current": (page == cur) if cur else not page})
+        if out:
+            break
+    if not out:
+        raise UserError("No pude leer tus cuentas de YouTube. Vuelve a iniciar sesión e inténtalo otra vez.")
+    return {"accounts": out}
+
+
+def c_setaccount(a):
+    global _yt, _yt_mtime
+    f = _acc_file()
+    if not f:
+        raise UserError("No hay sesión de YouTube.")
+    with open(f, "w", encoding="utf-8") as fh:
+        json.dump({"pageId": str(a.get("pageId") or ""), "name": a.get("name") or ""}, fh)
+    _yt, _yt_mtime = None, None
+    need_auth()
+    return {"ok": True}
 
 
 def c_libextra(a):
@@ -1983,7 +2088,7 @@ def c_dl_cancel(a):
 COMMANDS = {
     "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
-    "liked": c_liked, "library": c_library, "libextra": c_libextra, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
+    "liked": c_liked, "library": c_library, "libextra": c_libextra, "accounts": c_accounts, "setaccount": c_setaccount, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }
 
 

@@ -451,6 +451,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
         }
         (Method::Post, "/api/logout") => {
             let _ = std::fs::remove_file(util::cookies_path());
+            let _ = std::fs::remove_file(util::cookies_path().with_file_name("ytaccount.json"));
             app.cfg.lock().unwrap().cookies = "none".into();
             app.cfg.lock().unwrap().save();
             *app.login.lock().unwrap() = json!({"state": "idle"});
