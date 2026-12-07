@@ -1200,9 +1200,21 @@ html.mobile .vmini .vm-bar .icon-btn svg{width:15px;height:15px}
 html.mobile body.vid-on .pbar{display:none!important}
 html.mobile body.vid-on .vmini{bottom:calc(98px + var(--sab,0px))!important}
 html.mobile body.vid-on.has-track .amain{padding-bottom:calc(120px + var(--sab,0px))}
-html.mobile .view.active,html.mobile .view.active.from-r,html.mobile .view.active.from-l{animation:none!important}
+/* Animaciones ligeras (solo opacidad y movimiento: no repintan el cristal) */
+html.mobile .view.active{animation:mvin .26s ease-out both!important}
+html.mobile .view.active.from-r{animation:mvinR .28s ease-out both!important}
+html.mobile .view.active.from-l{animation:mvinL .28s ease-out both!important}
+@keyframes mvin{from{opacity:0;transform:translateY(8px)}}
+@keyframes mvinR{from{opacity:0;transform:translateX(26px)}}
+@keyframes mvinL{from{opacity:0;transform:translateX(-26px)}}
+@keyframes mfade{from{opacity:0;transform:translateY(12px)}}
+html.mobile .tile,html.mobile .mcard,html.mobile .trk,html.mobile .m-sec{animation-name:mfade!important;animation-duration:.34s!important;animation-timing-function:ease-out!important;animation-fill-mode:backwards!important}
+html.mobile #mRoot.pg{animation:mvin .3s ease-out both}
+html.mobile .btn,html.mobile .icon-btn,html.mobile .mcard,html.mobile .tile,html.mobile .nav,html.mobile .chip{transition:transform .14s ease,background-color .2s,opacity .2s}
+html.mobile .btn:active,html.mobile .icon-btn:active,html.mobile .mcard:active,html.mobile .tile:active,html.mobile .nav:active,html.mobile .chip:active{transform:scale(.95)}
+html.mobile #mpA{-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;outline:none}
 html.mobile .win.switching{opacity:1!important;transform:none!important}
-html.mobile .m-sec,html.mobile .tile,html.mobile .mcard,html.mobile .trk,html.mobile .card,html.mobile .sec,html.mobile .qi,html.mobile .job,html.mobile .chip,html.mobile .login-card,html.mobile .m-chips>*{animation:none!important}
+html.mobile .card,html.mobile .sec,html.mobile .qi,html.mobile .job,html.mobile .chip,html.mobile .login-card,html.mobile .m-chips>*{animation:none!important}
 html.mobile .card,html.mobile .mcard{transition-delay:0s!important}
 /* el giro de color del fondo (filtro animado) obligaba a repintar todo el cristal en cada cuadro: parpadeo */
 html.mobile .bg{animation:none!important;filter:saturate(1.7) contrast(1.05)}
@@ -1284,7 +1296,7 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .acc-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--accent);color:#fff;flex:none}
 /* Android: sin inicio de sesión de YouTube (solo la cuenta ONX) */
 #sessionChip,#ytSessPanel{display:none!important}
-html.mobile #mpA.link{text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html.mobile #mpA.link{cursor:pointer}
 html.mobile #folderH4,html.mobile #folderPath,html.mobile #folderRow{display:none!important}
 /* Android: en Ajustes no se muestran los mini reproductores (música ni video) */
 html.mobile[data-view="settings"] .pbar,html.mobile[data-view="settings"] .vmini{display:none!important}
@@ -2539,7 +2551,7 @@ async function songId(t, always) {
 }
 /* Calidad del audio: una para WiFi y otra para datos móviles (solo en el celular) */
 const AQ = { low: "Baja", normal: "Normal", high: "Alta" };
-const offline = () => LS.get("offline", false) || navigator.onLine === false;
+const offline = () => LS.get("offline", false);
 function audioQ() {
   if (offline()) return "low";   // sin internet: sirve cualquier calidad que ya esté guardada
   if (!document.documentElement.classList.contains("mobile")) return "normal";
@@ -2552,8 +2564,9 @@ async function srcFor(t) {
   const id = await songId(t);
   if (id.length === 11) {
     // Arranque rápido: empieza a sonar con el enlace directo apenas se resuelve; la caché se llena sola en segundo plano
-    try { const q = await api("/api/music/quick", { id, q: t.off ? "low" : audioQ() }); return q.path ? media(q.path) : q.url; } catch {}
+    try { const q = await api("/api/music/quick", { id, q: t.off ? "low" : audioQ(), only: !!t.off || offline() }); return q.path ? media(q.path) : q.url; } catch (e) { if (t.off || offline()) throw e; }
   }
+  if (t.off || offline()) throw new Error("Esta canción no está guardada en este equipo para escucharla sin conexión.");
   const r = await api("/api/music/prepare", { id, q: t.off ? "low" : audioQ() });
   return media(r.path);
 }
@@ -2589,6 +2602,7 @@ async function playAt(i) {
     if (tkey(P.cur) !== k) return;
     P.loading = false; npChanged();
     toast("No se pudo reproducir «" + t.title + "»: " + (e.message || e).split("\n")[0], true);
+    if (offline() && /no está guardada/.test(String(e.message))) setTimeout(() => { if (tkey(P.cur) === k) next(); }, 500);
     if (needsLogin(e.message)) openLogin({ reason: "YouTube pide confirmar que no eres un bot para reproducir. Inicia sesión y sigo.", retry: () => playAt(i) });
     return;
   }
@@ -3192,6 +3206,7 @@ function renderMusic() {
   else body = collectionHTML(M.data);
   root.dataset.page = M.page;
   root.innerHTML = musicHead() + body;
+  { const pk = M.page + "|" + M.id + "|" + (M.page === "search" ? M.q + M.filter : ""); if (M.data && root.dataset.pk !== pk) { root.dataset.pk = pk; root.classList.remove("pg"); void root.offsetWidth; root.classList.add("pg"); } }
   $("#mForm").onsubmit = e => { e.preventDefault(); const q = $("#mQ").value.trim(); if (q) openMusicPage({ page: "search", q, filter: "all" }); };
   $("#mBack").onclick = musicBack; $("#mHome").onclick = () => openMusicPage({ page: "home" });
   const rt = $("#mRetry"); if (rt) rt.onclick = () => { M.err = ""; renderMusic(); loadMusic(); };
@@ -4508,9 +4523,10 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   };
   window.onxUpdate = p => {
     const ub = document.querySelector("#usBar i"); if (ub && p >= 0 && p <= 100) ub.style.width = p + "%";
+    if (p >= 0 && p <= 100) { const g = $("#usGo"); if (g) g.textContent = "Descargando…"; busy = true; }
     if (p >= 0 && p <= 100) msg.textContent = "Descargando " + p + "%";
     else if (p === 101) { msg.textContent = "Listo: confirma la instalación"; busy = false; document.getElementById("updSheet")?.remove(); }
-    else if (p === -2) { msg.textContent = "Permite instalar desde ONX y vuelve a tocar el botón"; busy = false; }
+    else if (p === -2) { msg.textContent = "Activa «Permitir de esta fuente» y regresa: la instalación sigue sola"; const g = $("#usGo"); if (g) g.textContent = "Esperando permiso…"; }
     else { msg.textContent = "Falló la descarga. Intenta otra vez."; busy = false; }
   };
   // Revisión automática: al abrir, al volver a la app y cada 6 horas

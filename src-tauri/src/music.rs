@@ -180,7 +180,7 @@ impl Music {
 
     /// Arranque rápido (Android): si la canción ya está en caché devuelve la ruta; si no, un enlace directo
     /// por el proxy del motor mientras la descarga la llena en segundo plano.
-    pub fn quick(&self, id: &str, q: &str) -> Result<Value, String> {
+    pub fn quick(&self, id: &str, q: &str, only: bool) -> Result<Value, String> {
         if !(id.len() == 11 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
             return Err("Identificador de canción inválido.".into());
         }
@@ -188,6 +188,9 @@ impl Music {
         if let Some(p) = cached_q(&dir, id, q) {
             touch(&p);
             return Ok(json!({"path": p.to_string_lossy()}));
+        }
+        if only {
+            return Err("Esta canción no está guardada en este equipo para escucharla sin conexión. Apaga el modo sin conexión para bajarla.".into());
         }
         let out = dir.join(format!("{}.%(ext)s", qkey(id, q))).to_string_lossy().into_owned();
         let v = self.call_t("aplay", json!({"id": id, "out": out, "q": q}), 60)?;
@@ -235,7 +238,11 @@ impl Music {
         let out = dir.join(format!("{key}.%(ext)s")).to_string_lossy().into_owned();
         let res = match self.call_t("fetch", json!({"url": url, "out": out, "q": q}), 180) {
             Ok(v) if v["path"].as_str().map(|p| Path::new(p).is_file()).unwrap_or(false) => Ok(v["path"].as_str().unwrap().to_string()),
-            Ok(_) | Err(_) => fetch(tool, cfg, &dir, &key, &url),
+            other => {
+                // Si el programa yt-dlp no existe (Android) o también falla, se muestra el motivo real del motor
+                let first = other.err();
+                fetch(tool, cfg, &dir, &key, &url).map_err(|e| match first { Some(f) if !f.is_empty() => f, _ => e })
+            }
         };
         {
             let (lock, cv) = &*flight;

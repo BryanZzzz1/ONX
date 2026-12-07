@@ -435,7 +435,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
                 Err(e) => send_json(req, 400, json!({"error": e})),
             }
         }
-        (Method::Post, "/api/music/quick") => match app.music.quick(b["id"].as_str().unwrap_or(""), b["q"].as_str().unwrap_or("normal")) {
+        (Method::Post, "/api/music/quick") => match app.music.quick(b["id"].as_str().unwrap_or(""), b["q"].as_str().unwrap_or("normal"), b["only"].as_bool().unwrap_or(false)) {
             Ok(v) => send_json(req, 200, v),
             Err(e) => send_json(req, 400, json!({"error": e})),
         },

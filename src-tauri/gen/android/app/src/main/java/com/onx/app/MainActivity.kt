@@ -53,6 +53,15 @@ class MainActivity : TauriActivity() {
     /** Actualización: baja el APK nuevo (avisando el avance a la página) y abre el instalador de Android. */
     @JavascriptInterface
     fun update(url: String) {
+      // Sin permiso para instalar: se pide primero y, al volver a la app, la descarga e instalación siguen solas
+      if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+        pendingUpdate = url
+        runOnUiThread {
+          web?.evaluateJavascript("window.onxUpdate && window.onxUpdate(-2)", null)
+          startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:$packageName")))
+        }
+        return
+      }
       Thread {
         fun js(c: String) = web?.post { web?.evaluateJavascript(c, null) }
         try {
@@ -178,8 +187,17 @@ class MainActivity : TauriActivity() {
     web?.evaluateJavascript("window.onxBg && window.onxBg(true)", null)
   }
 
+  private var pendingUpdate: String? = null
+
   override fun onResume() {
     super.onResume()
+    pendingUpdate?.let { u ->
+      if (android.os.Build.VERSION.SDK_INT < 26 || packageManager.canRequestPackageInstalls()) {
+        pendingUpdate = null
+        web?.evaluateJavascript("window.onxUpdate && window.onxUpdate(0)", null)
+        Bridge().update(u)
+      }
+    }
     web?.evaluateJavascript("window.onxBg && window.onxBg(false)", null)
   }
 
