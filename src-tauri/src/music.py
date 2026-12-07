@@ -666,9 +666,20 @@ def c_fetch(a):
         shutil.copyfile(COOKIES, tmp_cookies)
         opts["cookiefile"] = tmp_cookies
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            path = info.get("requested_downloads", [{}])[0].get("filepath") or ydl.prepare_filename(info)
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+                path = info.get("requested_downloads", [{}])[0].get("filepath") or ydl.prepare_filename(info)
+        except Exception as e0:  # noqa: BLE001
+            m0 = str(e0)
+            if not (_BOT_RE.search(m0) or "Requested format" in m0):
+                raise
+            extra = {k: v for k, v in opts.items() if k not in ("format", "skip_download")}
+            extra["skip_download"] = False
+            info, _err = _extract_alt(url, extra, download=True)
+            if info is None:
+                raise e0
+            path = info.get("requested_downloads", [{}])[0].get("filepath")
     except Exception as e:  # noqa: BLE001
         msg = str(e)
         raise UserError(re.sub(r"\x1b\[[0-9;]*m", "", msg)) from e
@@ -682,6 +693,31 @@ def c_fetch(a):
 
 
 _FMT = {"low": "139/worstaudio[ext=m4a]/worstaudio/worst", "normal": "140/bestaudio[ext=m4a]/bestaudio/best", "high": "251/bestaudio[ext=webm]/bestaudio/best"}
+_BOT_RE = re.compile(r"not a bot|confirm you.re|sign in to confirm", re.I)
+# Si YouTube pide verificación («no soy un bot»), se prueban otros clientes que no la exigen (formato más pesado pero suena igual)
+_ALT_CLIENTS = ["android_vr", "tv_simply", "mweb", "web_safari"]
+
+
+def _extract_alt(url, extra, download=False):
+    """Prueba otros clientes de YouTube cuando el normal pide verificación. Devuelve (info, None) o (None, último error)."""
+    import yt_dlp
+    last = None
+    for c in _ALT_CLIENTS:
+        o, tmp = _ydl_opts({"noplaylist": True, "format": "bestaudio/best", "extractor_args": {"youtube": {"player_client": [c]}}, **extra})
+        try:
+            with yt_dlp.YoutubeDL(o) as y:
+                return y.extract_info(url, download=download), None
+        except Exception as e:  # noqa: BLE001
+            last = e
+        finally:
+            if tmp:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+    return None, last
+
+
 _ucache = {}            # id -> (enlace directo, cabeceras, ext, hora): resolver una canción cuesta varios segundos, se guarda ~4 h
 _ulocks = {}
 _ulock_g = threading.Lock()
@@ -707,7 +743,12 @@ def _resolve(vid, url, q="normal"):
             with yt_dlp.YoutubeDL(o) as y:
                 info = y.extract_info(url, download=False)
         except Exception as e:  # noqa: BLE001
-            raise UserError(re.sub(r"\[[0-9;]*m", "", str(e))) from e
+            msg = re.sub(r"\[[0-9;]*m", "", str(e))
+            info = None
+            if _BOT_RE.search(msg) or "Requested format" in msg:
+                info, _err = _extract_alt(url, {"skip_download": True})
+            if info is None:
+                raise UserError(msg) from e
         finally:
             if tmp:
                 try:
@@ -1131,6 +1172,22 @@ def _ydl_inproc(url, extra, timeout):
                 box["r"] = y.extract_info(url, download=False)
         except Exception as e:  # noqa: BLE001
             box["e"] = e
+            if _BOT_RE.search(str(e)):   # YouTube pidió verificación: se prueban otros clientes
+                for c in _ALT_CLIENTS:
+                    o2, tmp2 = _ydl_opts({**(extra or {}), "extractor_args": {"youtube": {"player_client": [c]}}})
+                    try:
+                        with yt_dlp.YoutubeDL(o2) as y2:
+                            box["r"] = y2.extract_info(url, download=False)
+                        box.pop("e", None)
+                        break
+                    except Exception:  # noqa: BLE001
+                        pass
+                    finally:
+                        if tmp2:
+                            try:
+                                os.remove(tmp2)
+                            except OSError:
+                                pass
         finally:
             if tmp:
                 try:
