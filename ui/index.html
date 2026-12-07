@@ -3140,6 +3140,7 @@ async function loadMusic() {
     let d;
     if (M.page === "home") {
       const st = await mapi("status").catch(() => ({ auth: false })); P.auth = !!st.auth;
+      if (P.auth) importYtLikes();
       let libp = { playlists: [] }; if (P.auth) libp = await mapi("library").catch(() => ({ playlists: [] }));
       if (!lib.length) { try { lib = await api("/api/library"); } catch {} }
       d = { auth: P.auth, playlists: libp.playlists };
@@ -3271,7 +3272,6 @@ function greeting() { const h = new Date().getHours(); return h < 6 ? "Buenas no
 function homeHTML(d) {
   const tiles = [];
   tiles.push({ kind: "likes", id: "all", title: "Me gusta", thumb: "" });
-  if (d.auth) tiles.push({ kind: "liked", id: "LM", title: "Me gusta en YouTube Music", thumb: "" });
   tiles.push({ kind: "local", id: "local", title: "Descargadas", thumb: "" });
   tiles.push({ kind: "myartists", id: "myartists", title: "Mis artistas", thumb: "" });
   tiles.push({ kind: "myalbums", id: "myalbums", title: "Mis álbumes", thumb: "" });
@@ -3455,6 +3455,20 @@ function setLike(it, on, silent) {
   if (!silent) toast(on ? "Guardado en Me gusta" : "Quitado de Me gusta");
   // Si es una canción de YouTube Music y hay sesión, también se marca en tu cuenta
   if (it.kind !== "video" && it.id && P.auth) mapi("rate", { id: it.id, like: on }).catch(() => {});
+}
+/* Un solo «Me gusta»: los de YouTube Music (si ya había sesión en este equipo) se pasan una vez a los de ONX */
+let ytImpBusy = false;
+async function importYtLikes() {
+  if (ytImpBusy || LS.get("ytImported", false) || !window.__colOk) return;
+  ytImpBusy = true;
+  try {
+    const d = await mapi("liked");
+    const have = new Set(COL.likes.items.map(x => ikey(x.item)));
+    let n = 0;
+    (d.tracks || []).forEach(t => { if (t && t.id && !have.has(ikey(t))) { COL.likes.items.push({ item: slim(t), cats: [], added: Date.now() }); n++; } });
+    LS.set("ytImported", true);
+    if (n) { saveCol(); refreshLikeUI(); toast(n + " me gusta de YouTube Music pasaron a tu lista de Me gusta"); if (M.page === "home") renderMusic(); }
+  } catch {} finally { ytImpBusy = false; }
 }
 function refreshLikeUI() {
   const set = new Set(COL.likes.items.map(x => ikey(x.item)));
