@@ -391,6 +391,22 @@ pub fn strip_ansi(s: &str) -> String {
 }
 
 /// Abre la carpeta y selecciona el archivo, o abre la ruta con la app por defecto.
+/// Abre una dirección web en el navegador predeterminado (sin pasar por un intérprete de comandos).
+pub fn open_web(url: &str) {
+    #[cfg(windows)]
+    {
+        let _ = Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = Command::new("open").arg(url).spawn();
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        let _ = Command::new("xdg-open").arg(url).spawn();
+    }
+}
+
 pub fn reveal(path: &Path, select: bool) {
     #[cfg(windows)]
     {

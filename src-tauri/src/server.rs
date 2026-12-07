@@ -488,7 +488,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
             let u = b["url"].as_str().unwrap_or("");
             let ok = u.starts_with("https://ahmcphmioflpseixrrap.supabase.co/auth/v1/authorize?provider=google&redirect_to=") && u.len() < 400 && !u.contains(' ');
             if ok {
-                util::reveal(Path::new(u), false);
+                util::open_web(u);
             }
             send_json(req, 200, json!({"ok": ok}));
         }
@@ -496,7 +496,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
             let u = b["url"].as_str().unwrap_or("");
             let ok = u.starts_with("https://www.youtube.com/watch?v=") && u.len() <= 64 && u.chars().all(|c| c.is_ascii_alphanumeric() || ":/.?=_-".contains(c));
             if ok {
-                util::reveal(Path::new(u), false);
+                util::open_web(u);
             }
             send_json(req, 200, json!({"ok": ok}));
         }
