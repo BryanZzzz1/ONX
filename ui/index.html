@@ -3173,7 +3173,7 @@ async function loadMusic() {
     else if (M.page === "offline") {
       const have = new Set((await api("/api/music/cached")).ids || []), ix = LS.get("offidx", {});
       const tr = Object.values(ix).filter(x => have.has(x.sid || x.id)).sort((a, b) => (b.at || 0) - (a.at || 0)).map(x => ({ ...x, off: true }));
-      d = { kind: "offline", title: "Sin conexión", sub: "Todo lo que escuchaste, guardado en tu equipo", thumb: tr[0]?.thumb, tracks: tr };
+      d = { kind: "offline", title: "Sin conexión", sub: "Lo que escuchaste o descargaste, guardado en tu equipo", thumb: tr[0]?.thumb, tracks: tr };
     }
     else if (M.page === "local") { lib = await api("/api/library"); d = { kind: "local", title: "Descargadas", sub: "Tu música descargada con ONX", tracks: localTracks() }; }
     else d = M.cache[key] || await mapi(M.page, { id: M.id });
@@ -3236,7 +3236,7 @@ function renderMusic() {
     paint();
     cl.onclick = () => {
       if (has()) { COL.albums = COL.albums.filter(a => a.id !== M.id); toast("Quitado de Mis álbumes"); }
-      else { COL.albums.unshift({ id: M.id, kind: M.page, title: M.data.title, sub: M.data.sub || "", thumb: M.data.thumb || M.data.thumbnail || "", added: Date.now() }); toast(M.page === "album" ? "Álbum guardado completo en Mis álbumes" : "Playlist guardada en Mis álbumes"); }
+      else { COL.albums.unshift({ id: M.id, kind: M.page, title: M.data.title, sub: M.data.sub || "", thumb: M.data.thumb || M.data.thumbnail || "", added: Date.now() }); toast(M.page === "album" ? "Álbum guardado en Mis álbumes (no se descarga: lo que escuches queda disponible sin conexión)" : "Playlist guardada en Mis álbumes (no se descarga)"); }
       saveCol(); paint();
     };
   }
@@ -3325,7 +3325,7 @@ function searchHTML(d) {
 }
 function myAlbumsHTML() {
   const l = COL.albums;
-  return `<div class="m-title" style="font-size:28px">Mis álbumes</div><div class="sub" style="margin:4px 0 14px">${l.length ? l.length + (l.length === 1 ? " guardado" : " guardados") : ""}</div>` +
+  return `<div class="m-title" style="font-size:28px">Mis álbumes</div><div class="sub" style="margin:4px 0 14px">${l.length ? l.length + (l.length === 1 ? " guardado" : " guardados") + " · " : ""}Guardar un álbum no lo descarga, solo lo marca. Para oírlo sin internet, escucha sus canciones o descárgalas.</div>` +
     (l.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${l.map(a => cardHTMLm({ kind: a.kind || "album", id: a.id, title: a.title, thumb: a.thumb, sub: a.sub || (a.kind === "playlist" ? "Playlist" : "Álbum") })).join("")}</div>`
       : `<div class="m-empty"><div class="ic">${icon("i-disc", 32)}</div><h3>Aún no guardas álbumes</h3>Abre un álbum y toca el corazón para guardarlo completo aquí.</div>`);
 }
@@ -3399,7 +3399,7 @@ function collectionHTML(d) {
   return `<div class="coll">${cover}<div style="min-width:0"><div class="k">${kind}</div><h2>${esc(d.title)}</h2><div class="s">${esc(d.sub || "")}${tr.length ? ` · ${tr.length} canciones, ${Math.round(total / 60)} min` : ""}</div></div></div>
     <div class="coll-bar"><button class="bigplay" id="mPlayAll" data-tip="Reproducir">${icon("i-play", 24)}</button>
       <button class="icon-btn" id="mShuffle" data-tip="Reproducir en aleatorio" style="width:44px;height:44px">${icon("i-shuffle", 22)}</button>
-      ${(M.page === "album" || M.page === "playlist") ? `<button class="icon-btn art-like" id="mColLike" data-tip="Guardar completo en Mis álbumes" style="width:44px;height:44px">${icon("i-heart", 24)}</button>` : ""}
+      ${(M.page === "album" || M.page === "playlist") ? `<button class="icon-btn art-like" id="mColLike" data-tip="Guardar en Mis álbumes (no lo descarga)" style="width:44px;height:44px">${icon("i-heart", 24)}</button>` : ""}
       ${d.playlistId && M.page !== "liked" ? `<button class="icon-btn" id="mDlAll" data-tip="Descargar todo en MP3" style="width:44px;height:44px">${icon("i-dl", 22)}</button>` : ""}</div>
     ${tr.length ? trackRows(tr, { album: d.kind !== "album" }) : `<div class="m-empty">${M.page === "local" ? "Todavía no descargas música. Las canciones que bajes en MP3 aparecerán aquí." : "No hay canciones."}</div>`}`;
 }
