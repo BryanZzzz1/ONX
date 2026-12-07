@@ -1815,12 +1815,12 @@ const LG_STEPS = [
 ];
 function openLogin(opts = {}) {
   // Android: ya no hay inicio de sesión de YouTube; solo la cuenta ONX. Si YouTube pide verificar, se avisa y se puede reintentar.
-  if (opts.reason && /bot|bloque/i.test(opts.reason)) toast("YouTube pidió una verificación. Espera un minuto y vuelve a intentarlo.", true); return;
+  if (opts.reason && /bot|bloque/i.test(opts.reason)) toast("YouTube pidió una verificación. Prueba en un minuto o conecta YouTube en Ajustes → Cuenta ONX.", true); return;
   loginOpts = opts; loginKey = "";
   hideTip(); renderLogin(true);
   if (opts.autostart && state.login?.state !== "running") startLogin();
 }
-window.onxLoginDone = (ok, n) => { api("/api/login_done", { ok, n }).then(poll).catch(() => {}); if (!ok) { state.login = { state: "idle" }; renderLogin(true); } };
+window.onxLoginDone = (ok, n) => { api("/api/login_done", { ok, n }).then(poll).then(() => window.dispatchEvent(new Event("onx-login-done"))).catch(() => {}); if (!ok) { state.login = { state: "idle" }; renderLogin(true); } };
 function startLogin() {
   if (window.OnxAndroid) { // Android: ventana de inicio de sesión nativa
     state.login = { state: "running", step: "capturing", msg: "Inicia sesión en la ventana que se abrió. Se cierra sola al terminar." }; renderLogin(true);
@@ -4717,8 +4717,10 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
       sub.textContent = "Tu música y tus ajustes se guardan en la nube y se sincronizan solos.";
       body.innerHTML = `<div class="acc-me"><div class="acc-av">${esc((sess.email || "?")[0].toUpperCase())}</div><div><b>${esc(sess.email || "Tu cuenta")}</b><div class="sub" style="margin:2px 0 0">${syncing ? "Sincronizando…" : lastErr ? esc(lastErr) : meta.last ? "Sincronizado " + ago(meta.last) : "Aún sin sincronizar"}</div></div></div>
         <div class="sub acc-cnt">${(() => { const c = collect.col(); return (c.likes.items.length) + " me gusta · " + c.playlists.length + " playlists · " + c.artists.length + " artistas · " + (c.albums || []).length + " álbumes guardados"; })()}</div>
-        <div class="row"><button class="btn btn-g btn-sm" id="accSync">Sincronizar ahora</button><button class="btn btn-g btn-sm" id="accOut">Cerrar sesión</button></div>`;
+        ${mobileApp ? `<div class="sub acc-cnt">${state.session ? "YouTube conectado con tu cuenta de Google (evita las verificaciones)." : "YouTube sin conectar: si YouTube pide verificación, conéctalo con tu cuenta de Google."}</div>` : ""}
+        <div class="row"><button class="btn btn-g btn-sm" id="accSync">Sincronizar ahora</button>${mobileApp && !state.session ? `<button class="btn btn-sm" id="accYt">Conectar YouTube</button>` : ""}<button class="btn btn-g btn-sm" id="accOut">Cerrar sesión</button></div>`;
       $("#accSync").onclick = () => sync(true);
+      const yt = $("#accYt"); if (yt) yt.onclick = () => { try { OnxAndroid.hint && OnxAndroid.hint(sess?.email || ""); } catch {} OnxAndroid.login(); };
       $("#accOut").onclick = () => { save(null); meta = {}; LS.set(META, {}); lastErr = ""; paint(); toast("Sesión cerrada. Tus datos siguen en este equipo."); };
       return;
     }
@@ -4727,6 +4729,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
       <div class="acc-msg" id="accMsg"></div>
       <div class="row"><button class="btn btn-sm" id="accIn">Entrar</button><button class="btn btn-g btn-sm" id="accUp">Crear cuenta</button></div>
       ${mobileApp || desktopGoogle ? `<button class="btn btn-g btn-sm acc-g" id="accG">Entrar con Google</button>` : ""}
+      ${mobileApp && OnxAndroid.loginBoth ? `<button class="btn btn-g btn-sm acc-g" id="accGY">Entrar con Google y conectar YouTube</button><div class="sub" style="margin:-2px 0 0;font-size:12px">Un solo inicio de sesión para tu cuenta ONX y para YouTube (evita el aviso de verificación).</div>` : ""}
       <a class="acc-forgot" id="accForgot">Olvidé mi contraseña</a></div>`;
     const msg = (t, good) => { const m = $("#accMsg"); m.textContent = t; m.classList.toggle("good", !!good); };
     const creds = () => { const e = $("#accMail").value.trim(), p = $("#accPass").value; if (!e || !p) { msg("Escribe tu correo y tu contraseña."); return null; } return { email: e, password: p }; };
@@ -4747,6 +4750,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
       try { await rest("/auth/v1/recover", { method: "POST", body: JSON.stringify({ email: e }) }); msg("Si el correo tiene cuenta, te enviamos un enlace para cambiar la contraseña.", true); } catch { msg(errTxt()); }
     };
     const g = $("#accG"); if (g) g.onclick = () => googleStart();
+    const gy = $("#accGY"); if (gy) gy.onclick = () => OnxAndroid.loginBoth(CFG.url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent("onx://auth"));
   }
   /* «Entrar con Google» con las cuentas que ya tiene el teléfono (selector nativo); si no se puede, se abre el navegador */
   const WEB_ID = "203592118726-al7tudi7okl5nj8grfbphp54a0pcfgj0.apps.googleusercontent.com";
@@ -4788,6 +4792,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     } catch { toast("No se pudo entrar con Google. Revisa tu internet.", true); }
   };
   window.onxEmail = () => sess?.email || (sess ? "cuenta" : "");
+  window.addEventListener("onx-login-done", () => setTimeout(paint, 900));
   window.onxGoogle = () => googleStart();
   // Regreso de «Entrar con Google» (la app recibe onx://auth#access_token=…)
   window.onxAuth = frag => {
