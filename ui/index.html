@@ -1301,6 +1301,7 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .dl-sum{margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--glass2);border:1px solid var(--stroke)}
 .dl-sum b{font-size:15px}.dl-sum span{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dl-sum .bar{margin-top:10px}
+.dlok{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--ok);color:#06241a;margin-right:6px;vertical-align:-2px;flex:none}
 .rs-drop{position:fixed;left:12px;right:12px;z-index:70;border-radius:18px;padding:12px;background:var(--pop);border:1px solid var(--stroke2);box-shadow:0 20px 50px -16px rgba(0,0,0,.7);display:none}
 .rs-drop.show{display:block}
 .rs-drop .rs-head{margin:0 4px 8px}
@@ -1719,12 +1720,27 @@ async function api(path, body) {
   return j;
 }
 const DLQ = { n: 0, t: 0 };
+const normT = x => String(x || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+let _dlT = null, _dlN = -1;
+function isDl(t) {
+  if (!t) return false;
+  if (t.path) return true;
+  if (t.id && (LS.get("dlids", {}))[t.id]) return true;
+  if (_dlN !== lib.length) { _dlN = lib.length; _dlT = new Set(lib.filter(x => x.audio).map(x => normT(x.title))); }
+  return !!(t.title && _dlT.has(normT(t.title)));
+}
+function shortTitle(s) {
+  s = String(s || "")
+    .replace(/\s*[\[(（][^\])）]*(official|video|lyric|audio|ncs|release|copyright|free|visuali[sz]er|remaster|hd|4k)[^\])）]*[\])）]/gi, "")
+    .replace(/\s*[|｜].*$/, "").trim();
+  return s.length > 56 ? s.slice(0, 54).trimEnd() + "…" : s;
+}
 /* Descarga de una playlist: sus canciones cuentan como UNA descarga (el botón muestra 1) */
 const BATCH = { ids: new Set(), name: "", total: 0, notified: true };
 const inBatch = j => BATCH.ids.has(j.id);
 const batchLeft = () => state.jobs.filter(j => inBatch(j) && ACTIVE.includes(j.status)).length;
 /* Aviso único de descargas: «Descargando 5 de 20» con barra; al terminar, un resumen. */
-const DLB = { ids: new Set(), done: 0, last: "" };
+const DLB = { ids: new Set(), done: 0, last: "", told: false };
 function dlToast(newDone) {
   newDone = newDone.filter(j => !inBatch(j));
   if (BATCH.total && !BATCH.notified && BATCH.ids.size >= BATCH.total && !batchLeft()) {
@@ -1737,14 +1753,14 @@ function dlToast(newDone) {
   newDone.forEach(j => { DLB.ids.add(j.id); DLB.done++; DLB.last = j.title; });
   const total = DLB.ids.size;
   if (!total) return;
-  if (total === 1 && !active.length) { toast("Listo: " + DLB.last, false, "dl", { btn: "Ver", onBtn: () => html.dataset.mode === "advanced" ? showView("library") : null }); DLB.ids.clear(); DLB.done = 0; return; }
+  if (total === 1 && !active.length) { toast("Listo: " + DLB.last, false, "dl", { btn: "Ver", onBtn: () => html.dataset.mode === "advanced" ? showView("library") : null }); DLB.ids.clear(); DLB.done = 0; DLB.told = false; return; }
   if (active.length) {
-    if (total > 1) toast(`Descargando ${Math.min(DLB.done + 1, total)} de ${total}${DLB.last ? " · listo: " + DLB.last : ""}`, false, "dl", { spin: true, sticky: true, pct: DLB.done / total * 100 });
+    if (!DLB.told) { DLB.told = true; toast(total > 1 ? "Descargando varias canciones…" : "Descargando…", false, "dl", { ms: 2200 }); }
     return;
   }
   const errs = state.jobs.filter(j => DLB.ids.has(j.id) && j.status === "error").length;
   toast(`${DLB.done} descarga${DLB.done === 1 ? "" : "s"} lista${DLB.done === 1 ? "" : "s"}${errs ? ` · ${errs} con error` : ""}`, false, "dl", { btn: "Ver", ms: 6000, onBtn: () => html.dataset.mode === "advanced" ? showView("library") : null });
-  DLB.ids.clear(); DLB.done = 0; DLB.last = "";
+  DLB.ids.clear(); DLB.done = 0; DLB.last = ""; DLB.told = false;
 }
 /** Avisos: con `key`, el aviso se actualiza en su lugar en vez de apilar otro; nunca hay más de 3 a la vez. */
 const TK = {};
@@ -2177,7 +2193,7 @@ function renderJobs(container, jobs, compact, prefix) {
     el.className = "job " + (compact ? "" : "glass ") + j.status;
     const th = el.querySelector(".thumb");
     if (j.thumbnail && th.dataset.src !== j.thumbnail) { th.dataset.src = j.thumbnail; th.querySelector("img")?.remove(); th.insertAdjacentHTML("beforeend", `<img src="${esc(j.thumbnail)}" referrerpolicy="no-referrer" onerror="this.remove()">`); }
-    el.querySelector(".job-title").textContent = j.title;
+    el.querySelector(".job-title").textContent = shortTitle(j.title);
     el.querySelector(".bar i").style.width = (j.progress || 0).toFixed(1) + "%";
     const parts = [`<span class="status">${STATUS[j.status] || j.status}</span>`];
     if (j.status === "downloading") { parts.push((j.progress || 0).toFixed(1) + "%"); if (j.speed && !compact) parts.push(j.speed); if (j.eta) parts.push("quedan " + j.eta); }
@@ -2518,15 +2534,21 @@ $("#accSwitch").onclick = async () => {
 
 /* ================= Polling ================= */
 let lastLogin = null, lastUpd = null, seenDone = new Set(), pollTimer, first = true, onbChecked = false;
+let lastSig = "";
 async function poll() {
   clearTimeout(pollTimer);
   try {
     state = await api("/api/state");
     const jobs = [...state.jobs].reverse();
-    renderJobs($("#aQueue"), jobs, false);
-    if (window.dlSheetRefresh) window.dlSheetRefresh(jobs);
-    if ($("#pop").classList.contains("qpop") && $("#pop").classList.contains("show") && $("#qpList")) renderJobs($("#qpList"), jobs, true);
-    renderZone(false); renderBottom(); renderSettings();
+    const sig = JSON.stringify([state.jobs.map(j => [j.id, j.status, Math.round(j.progress || 0), j.title]), state.login, state.updating, state.tools?.ready, state.session, state.config]);
+    if (sig !== lastSig) {
+      lastSig = sig;
+      if (aView === "download" || aView === "library" || html.dataset.mode !== "advanced") renderJobs($("#aQueue"), jobs, false);
+      if (window.dlSheetRefresh) window.dlSheetRefresh(jobs);
+      if ($("#pop").classList.contains("qpop") && $("#pop").classList.contains("show") && $("#qpList")) renderJobs($("#qpList"), jobs, true);
+      renderZone(false); renderBottom();
+      if (aView === "settings" || html.dataset.mode !== "advanced") renderSettings();
+    }
     const L = state.login?.state + (state.login?.msg || "");
     const loginOpen = $("#modal").classList.contains("login") && $("#modalBg").classList.contains("show");
     if (lastLogin !== null && L !== lastLogin && !loginOpen) { if (state.login.state === "ok") toast(state.login.msg); if (state.login.state === "error") toast(state.login.msg, true); }
@@ -2543,6 +2565,7 @@ async function poll() {
     lastUpd = U;
     const newDone = state.jobs.filter(j => j.status === "done" && !seenDone.has(j.id));
     newDone.forEach(j => seenDone.add(j.id));
+    if (newDone.length) { const m = LS.get("dlids", {}); newDone.forEach(j => { const x = /[?&]v=([\w-]{11})/.exec(j.url || ""); if (x) m[x[1]] = 1; }); LS.set("dlids", m); _dlN = -1; }
     if (!first) dlToast(newDone);
     if (newDone.length && (aView === "library" || tab === "recent")) loadLibrary();
     if (first) { first = false; }
@@ -2551,6 +2574,7 @@ async function poll() {
   } catch {}
   const busy = state.jobs.some(j => ACTIVE.includes(j.status)) || state.login?.state === "running" || state.updating?.state === "running" || !state.tools?.ready;
   pollTimer = setTimeout(poll, busy ? 600 : (document.documentElement.classList.contains("mobile") ? (document.hidden || window.__bg ? 15000 : 5000) : 2500));
+  if (busy && document.documentElement.classList.contains("mobile")) { clearTimeout(pollTimer); pollTimer = setTimeout(poll, document.hidden || window.__bg ? 4000 : 1200); }
 }
 
 /* ================= Pantalla de carga ================= */
@@ -2717,8 +2741,9 @@ async function toggleLike(t) {
 async function downloadTrack(t, inPlaylist) {
   if (!t) return;
   if (t.path) return api("/api/reveal", { path: t.path });
+  if (isDl(t)) { if (!inPlaylist) toast("«" + shortTitle(t.title) + "» ya está descargada"); return; }
   const id = await songId(t, true);
-  api("/api/download", { url: "https://music.youtube.com/watch?v=" + id, quality: "audio", playlist: false, meta: { title: t.title, thumbnail: t.thumb } })
+  await api("/api/download", { url: "https://music.youtube.com/watch?v=" + id, quality: "audio", playlist: false, meta: { title: t.title, thumbnail: t.thumb } })
     .then(r => {
       if (inPlaylist) { BATCH.ids.add(r.id); return poll(); } DLQ.n++; clearTimeout(DLQ.t); DLQ.t = setTimeout(() => DLQ.n = 0, 5000); toast(DLQ.n > 1 ? `${DLQ.n} canciones agregadas a las descargas` : "Descargando «" + t.title + "» en MP3", false, "dlq"); poll(); }).catch(e => toast(e.message, true, "dlerr"));
 }
@@ -3073,7 +3098,7 @@ function trackRows(tracks, opts = {}) {
   return `<div class="tracks" data-list="${lid}">${tracks.map((t, i) => `
     <div class="trk ${showAlbum ? "" : "nolb"}" data-i="${i}" data-k="${esc(tkey(t))}" style="animation:zin .35s var(--ease) ${Math.min(i, 14) * 25}ms backwards">
       <div class="n"><span class="num" data-n="${i + 1}">${i + 1}</span><span class="pl">${icon("i-play", 15)}</span></div>
-      <div class="main">${artHTML(t, 40, false, 16)}<div style="min-width:0"><div class="tt">${t.explicit ? `<span class="exp">E</span>` : ""}${esc(t.title)}</div><div class="ta">${t.artistId ? `<a data-artist="${esc(t.artistId)}">${esc(t.artist)}</a>` : esc(t.artist || t.playlist || "")}</div></div></div>
+      <div class="main">${artHTML(t, 40, false, 16)}<div style="min-width:0"><div class="tt" title="${esc(t.title)}">${t.explicit ? `<span class="exp">E</span>` : ""}${isDl(t) ? `<span class="dlok" title="Descargada">${icon("i-check", 10)}</span>` : ""}${esc(shortTitle(t.title))}</div><div class="ta">${t.artistId ? `<a data-artist="${esc(t.artistId)}">${esc(t.artist)}</a>` : esc(t.artist || t.playlist || "")}</div></div></div>
       ${showAlbum ? `<div class="al">${t.albumId ? `<a data-album="${esc(t.albumId)}">${esc(t.album)}</a>` : esc(t.album || "")}</div>` : ""}
       <div class="acts">
         <button class="icon-btn ${isLiked(t) ? "on" : ""}" data-act="like" data-likek="${esc(ikey(t))}" data-tip="Me gusta">${icon("i-heart", 16)}</button>
@@ -3284,11 +3309,12 @@ function renderMusic() {
   const bs = $("#mShuffle"); if (bs) bs.onclick = () => { const tr = M.data.tracks || M.data.songs || []; if (tr.length) { P.queue = shuffleArr(tr); P.idx = -1; playAt(0); } };
   const bd = $("#mDlAll"); if (bd) bd.onclick = () => downloadCollection(M.data);
   const ds = $("#mDlSongs"); if (ds) ds.onclick = () => {
-    const trs = (M.data.tracks || []).filter(t => t.id);
+    const all = (M.data.tracks || []).filter(t => t.id), trs = all.filter(t => !isDl(t));
+    if (all.length > 1 && !trs.length) return toast("Ya tienes toda la playlist descargada");
     if (trs.length < 2) return trs.forEach(t => downloadTrack(t));
     BATCH.ids = new Set(); BATCH.name = M.data.title || "playlist"; BATCH.total = trs.length; BATCH.notified = false;
-    toast(`Descargando playlist «${BATCH.name}»…`);
-    trs.forEach(t => downloadTrack(t, true));
+    toast(`Descargando playlist «${BATCH.name}»…` + (all.length > trs.length ? ` (${all.length - trs.length} ya estaban)` : ""));
+    (async () => { for (const t of trs) { try { await downloadTrack(t, true); } catch {} } })();
   };
   const pr = $("#mPlRen"); if (pr) pr.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); const n = await ask("Cambiar nombre", "Nombre", pl.name); if (n) { pl.name = n; saveCol(); M.data = null; renderMusic(); loadMusic(); } };
   const pd = $("#mPlDel"); if (pd) pd.onclick = () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl && confirm(`¿Eliminar la playlist «${pl.name}»?`)) { COL.playlists = COL.playlists.filter(p => p.id !== M.id); saveCol(); toast("Playlist eliminada"); openMusicPage({ page: "home" }); } };
