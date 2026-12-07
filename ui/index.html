@@ -1296,7 +1296,8 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .acc-me{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .acc-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--accent);color:#fff;flex:none}
 /* Android: sin inicio de sesión de YouTube (solo la cuenta ONX) */
-#sessionChip,#ytSessPanel{display:none!important}
+/* La cuenta ONX (Supabase) está apagada: el inicio de sesión es con YouTube */
+#accPanel{display:none!important}
 html.mobile #mpA.link{cursor:pointer}
 html.mobile #folderH4,html.mobile #folderPath,html.mobile #folderRow{display:none!important}
 /* Android: en Ajustes no se muestran los mini reproductores (música ni video) */
@@ -1815,13 +1816,11 @@ const LG_STEPS = [
   ["Listo", "La sesión queda guardada en tu PC"],
 ];
 function openLogin(opts = {}) {
-  // Android: ya no hay inicio de sesión de YouTube; solo la cuenta ONX. Si YouTube pide verificar, se avisa y se puede reintentar.
-  if (opts.reason && /bot|bloque/i.test(opts.reason)) toast("YouTube pidió una verificación. Prueba en un minuto o conecta YouTube en Ajustes → Cuenta ONX.", true); return;
   loginOpts = opts; loginKey = "";
   hideTip(); renderLogin(true);
   if (opts.autostart && state.login?.state !== "running") startLogin();
 }
-window.onxLoginDone = (ok, n) => { api("/api/login_done", { ok, n }).then(poll).then(() => window.dispatchEvent(new Event("onx-login-done"))).catch(() => {}); if (!ok) { state.login = { state: "idle" }; renderLogin(true); } };
+window.onxLoginDone = (ok, n) => { if (ok) { LS.set("ytImported", false); LS.set("ytLibImported", false); } api("/api/login_done", { ok, n }).then(poll).then(() => window.dispatchEvent(new Event("onx-login-done"))).catch(() => {}); if (!ok) { state.login = { state: "idle" }; renderLogin(true); } };
 function startLogin() {
   if (window.OnxAndroid) { // Android: ventana de inicio de sesión nativa
     state.login = { state: "running", step: "capturing", msg: "Inicia sesión en la ventana que se abrió. Se cierra sola al terminar." }; renderLogin(true);
@@ -3280,9 +3279,6 @@ document.addEventListener("mouseover", e => {
   hoverT = setTimeout(() => { const l = lists[row.parentElement?.dataset.list]; const t = l && l[+row.dataset.i]; if (t && t.id && !t.path && !rdone.has(t.id)) { rdone.add(t.id); rq.unshift(t); resolveKick(); } }, 250);
 });
 function loginCard(msg) {
-  { // sin inicio de sesión de YouTube: solo se muestra el aviso si hubo un problema
-    return msg ? `<div class="m-empty"><div class="ic" style="color:var(--bad)">${icon("i-warn", 30)}</div><h3>No se pudo cargar</h3>${esc(/bot|confirm/i.test(msg) ? "YouTube pidió una verificación. Espera un minuto y vuelve a intentarlo." : msg)}<div style="margin-top:14px"><button class="btn btn-sm" onclick="location.reload()">Reintentar</button></div></div>` : "";
-  }
   return `<div class="login-card"><div class="kic" style="width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;flex:none">${icon("i-key", 22)}</div><div style="flex:1"><b>Conecta tu cuenta de YouTube Music</b><p>${esc(msg || "Inicia sesión para ver tus playlists, Me gusta y para que YouTube no te bloquee.")}</p></div><button class="btn btn-acc btn-sm" data-login>Iniciar sesión</button></div>`;
 }
 function greeting() { const h = new Date().getHours(); return h < 6 ? "Buenas noches" : h < 13 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"; }
@@ -3484,7 +3480,16 @@ async function importYtLikes() {
     let n = 0;
     (d.tracks || []).forEach(t => { if (t && t.id && !have.has(ikey(t))) { COL.likes.items.push({ item: slim(t), cats: [], added: Date.now() }); n++; } });
     LS.set("ytImported", true);
-    if (n) { saveCol(); refreshLikeUI(); toast(n + " me gusta de YouTube Music pasaron a tu lista de Me gusta"); if (M.page === "home") renderMusic(); }
+    try {
+      if (!LS.get("ytLibImported", false)) {
+        const L = await mapi("libextra");
+        const ha = new Set(COL.artists.map(x => x.id)), hb = new Set(COL.albums.map(x => x.id));
+        (L.artists || []).forEach(x => { if (!ha.has(x.id)) { COL.artists.push({ id: x.id, name: x.title, thumb: x.thumb || "", added: Date.now() }); n++; } });
+        (L.albums || []).forEach(x => { if (!hb.has(x.id)) { COL.albums.push({ id: x.id, kind: "album", title: x.title, sub: x.sub || "", thumb: x.thumb || "", added: Date.now() }); n++; } });
+        LS.set("ytLibImported", true);
+      }
+    } catch {}
+    if (n) { saveCol(); refreshLikeUI(); toast("Se trajeron " + n + " elementos de tu YouTube Music (me gusta, artistas y álbumes)"); if (M.page === "home") renderMusic(); }
   } catch {} finally { ytImpBusy = false; }
 }
 function refreshLikeUI() {
@@ -3620,7 +3625,7 @@ function setTheme(p, live) {
    BIENVENIDA (primer inicio)
    ====================================================================== */
 let ONB = { step: 0, dir: 1 };
-const ONB_KINDS = () => html.classList.contains("mobile") ? ["welcome", "account", "style", "done"] : ["welcome", "yt", "style", "folder", "done"];
+const ONB_KINDS = () => html.classList.contains("mobile") ? ["welcome", "yt", "style", "done"] : ["welcome", "yt", "style", "folder", "done"];
 const onbSteps = () => ONB_KINDS().length;
 function onbHTML() {
   const k = ONB_KINDS()[ONB.step], mob = html.classList.contains("mobile");
@@ -3638,6 +3643,12 @@ function onbHTML() {
       : `<span class="dot"></span><b style="flex:1">Sin cuenta</b><button class="btn btn-acc btn-sm" id="onbGoogle">Inicio rápido con Google</button>`}</div>
     ${logged ? "" : `<div class="row" style="margin-top:10px"><button class="btn btn-g btn-sm" id="onbMail">Usar correo y contraseña</button></div>`}`;
   }
+  if (k === "yt" && mob) return `<div class="big-ic">${icon("i-key", 30)}</div><h2>Conecta tu cuenta de Google</h2><p class="lead">Es opcional, pero recomendado:</p>
+    <div class="why"><div style="animation-delay:.1s">${icon("i-check", 17)}Verás tus playlists, Me gusta, artistas y álbumes de YouTube Music en ONX.</div>
+    <div style="animation-delay:.18s">${icon("i-check", 17)}YouTube no te bloqueará con «confirma que no eres un bot».</div>
+    <div style="animation-delay:.26s">${icon("i-check", 17)}Tu contraseña nunca pasa por ONX y nada se guarda en la nube: solo queda en tu celular.</div></div>
+    <div class="acct ${state.session ? "ok" : ""}">${state.session ? `<span class="dot ok"></span><b style="flex:1">Cuenta conectada</b><button class="btn btn-g btn-sm" id="onbLogin">Renovar</button>`
+      : `<span class="dot"></span><b style="flex:1">Sin conectar</b><button class="btn btn-acc btn-sm" id="onbLogin">${icon("i-key", 15)}Conectar con Google</button>`}</div>`;
   if (k === "yt") return `<div class="big-ic">${icon("i-key", 30)}</div><h2>Conecta tu cuenta de YouTube</h2><p class="lead">Es opcional, pero recomendado. Así ONX funciona mucho mejor:</p>
     <div class="why"><div style="animation-delay:.1s">${icon("i-check", 17)}YouTube no te bloqueará con «confirma que no eres un bot».</div>
     <div style="animation-delay:.18s">${icon("i-check", 17)}Verás tus playlists, tus Me gusta y tus recomendaciones de videos.</div>
@@ -3654,7 +3665,7 @@ function onbHTML() {
     <div class="tipsl"><div style="animation-delay:.08s">${icon("i-link", 18)}<span>Toca la <b>lupa</b>, pega un link y lo analizo para descargar.</span></div>
     <div style="animation-delay:.16s">${icon("i-music", 18)}<span>En <b>Música</b> busca y escucha; sigue sonando con la pantalla apagada.</span></div>
     <div style="animation-delay:.24s">${icon("i-playo", 18)}<span>En <b>Videos</b> mira sin anuncios; toca el video para ver los controles.</span></div>
-    <div style="animation-delay:.32s">${icon("i-heart", 18)}<span>Guarda en <b>Me gusta</b> y crea tus playlists: se guardan en tu cuenta ONX.</span></div></div>`;
+    <div style="animation-delay:.32s">${icon("i-heart", 18)}<span>Guarda en <b>Me gusta</b> y crea tus playlists: se quedan en tu celular.</span></div></div>`;
   return `<div class="big-ic">${icon("i-check", 30)}</div><h2>¡Todo listo!</h2><p class="lead">Algunos trucos para aprovechar ONX:</p>
     <div class="tipsl"><div style="animation-delay:.08s">${icon("i-link", 18)}<span><b>Ctrl+V</b> en cualquier parte pega un link y lo analiza.</span></div>
     <div style="animation-delay:.16s">${icon("i-music", 18)}<span>En <b>Música</b> busca y escucha; al cerrar la ventana sigue sonando en la bandeja.</span></div>
@@ -4593,7 +4604,8 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
 (() => {
   const CFG = { url: "https://ahmcphmioflpseixrrap.supabase.co", key: "sb_publishable_l7zoAHPdpOsTmOfAO7fsgg_h8PlUIAT" }; // ← URL y clave «anon» pública del proyecto de Supabase (ver docs/CUENTAS-SUPABASE.md)
   const SESS = "cloud.sess", META = "cloud.meta";
-  const ok = () => !!(CFG.url && CFG.key);
+  const ACCOUNTS_ON = false;   // la cuenta ONX (Supabase) está apagada; se puede reactivar poniendo true
+  const ok = () => ACCOUNTS_ON && !!(CFG.url && CFG.key);
   const mobileApp = !!window.OnxAndroid?.google, desktopGoogle = !window.OnxAndroid;
   const body = $("#accBody"), sub = $("#accSub");
   let sess = LS.get(SESS, null), meta = LS.get(META, {}), syncing = false, lastErr = "";

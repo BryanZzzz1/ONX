@@ -405,6 +405,28 @@ def c_library(a):
     return {"playlists": [c for c in (card(p, "playlist") for p in pls) if c and c["id"] and c["id"] not in ("LM", "VLLM")]}
 
 
+def c_libextra(a):
+    """Artistas y álbumes guardados en tu biblioteca de YouTube Music."""
+    need_auth()
+    y = yt()
+    out = {"artists": [], "albums": []}
+    seen = set()
+    for fn in (y.get_library_artists, y.get_library_subscriptions):
+        try:
+            for it in fn(limit=200) or []:
+                c = card(it, "artist")
+                if c and c["id"] and c["id"] not in seen:
+                    seen.add(c["id"])
+                    out["artists"].append(c)
+        except Exception as e:  # noqa: BLE001
+            log(f"libextra artistas: {e}")
+    try:
+        out["albums"] = [c for c in (card(x, "album") for x in (y.get_library_albums(limit=200) or [])) if c and c["id"]]
+    except Exception as e:  # noqa: BLE001
+        log(f"libextra albumes: {e}")
+    return out
+
+
 _songof = {}
 
 
@@ -1961,7 +1983,7 @@ def c_dl_cancel(a):
 COMMANDS = {
     "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
-    "liked": c_liked, "library": c_library, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
+    "liked": c_liked, "library": c_library, "libextra": c_libextra, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }
 
 
