@@ -1298,7 +1298,14 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 /* Android: sin inicio de sesión de YouTube (solo la cuenta ONX) */
 /* La cuenta ONX (Supabase) está apagada: el inicio de sesión es con YouTube */
 #accPanel{display:none!important}
+.dl-sum{margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--glass2);border:1px solid var(--stroke)}
+.dl-sum b{font-size:15px}.dl-sum span{display:block;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.dl-sum .bar{margin-top:10px}
+.rs-drop{position:fixed;left:12px;right:12px;z-index:70;border-radius:18px;padding:12px;background:var(--pop);border:1px solid var(--stroke2);box-shadow:0 20px 50px -16px rgba(0,0,0,.7);display:none}
+.rs-drop.show{display:block}
+.rs-drop .rs-head{margin:0 4px 8px}
 html.mobile #sessionChip{display:none!important}
+html:not(.mobile) #libLocal{display:none}
 html.mobile #ddCookies,html.mobile #ddCookies ~ *{display:none!important}
 html.mobile .row:has(#ddCookies){display:none!important}
 /* Modal de descarga (playlist/video) en el móvil: una sola columna, nada se sale de la pantalla */
@@ -1508,6 +1515,7 @@ html.mobile .onb .swatches{grid-template-columns:repeat(2,1fr)!important}
         <div class="lib-head"><div class="grow"><h1>Biblioteca</h1><div class="sub" id="libSub"></div></div>
           <input class="lib-search" id="libFilter" placeholder="Buscar…">
           <button class="lib-fbtn" id="libFilterBtn" aria-label="Filtro"><svg width="20" height="20"><use href="#i-sliders"/></svg>Filtro</button>
+          <button class="btn btn-g btn-sm" id="libLocal"><svg width="16" height="16"><use href="#i-dl"/></svg>Descargadas</button>
           <button class="btn btn-g btn-sm" id="libFolder"><svg width="16" height="16"><use href="#i-folder"/></svg>Abrir carpeta</button></div>
         <div class="lib-chips" id="libChips"></div>
         <div id="libGrid"></div>
@@ -2281,6 +2289,7 @@ function renderAArea() {
   $("#aCancel").onclick = () => { an.phase = "empty"; renderAArea(); };
 }
 $("#clearBtn").onclick = () => api("/api/clear", {}).then(poll);
+$("#libLocal").onclick = () => { showView("music"); openMusicPage({ page: "local" }); };
 
 /* Biblioteca */
 async function loadLibrary() {
@@ -2644,7 +2653,6 @@ async function playAt(i) {
     return;
   }
   P.loading = false;
-  offRemember(t);
   history_ = [t, ...history_.filter(x => tkey(x) !== k)].slice(0, 80); LS.set("history", history_);
   npChanged(); prefetch();
   lyrLine = ""; $("#pLyr").classList.remove("has");
@@ -2725,7 +2733,8 @@ P.audio.addEventListener("loadedmetadata", async () => {
     if (was) await P.audio.play().catch(() => {});
   } catch {}
 });
-P.audio.addEventListener("ended", () => next(true));
+P.audio.addEventListener("ended", () => { try { if (P.cur) offRemember(P.cur); } catch {} next(true); });
+P.audio.addEventListener("timeupdate", () => { const t = P.cur, d = P.audio.duration; if (t && !t._offd && d && isFinite(d) && P.audio.currentTime >= d * 0.9) { t._offd = true; offRemember(t); } });
 P.audio.addEventListener("play", () => { npChanged(); pauseVideos(); });
 P.audio.addEventListener("pause", npChanged);
 P.audio.addEventListener("waiting", () => { $("#pbar").classList.add("p-loading"); });
@@ -3149,7 +3158,6 @@ document.addEventListener("click", e => {
   if (kind === "liked") return openMusicPage({ page: "liked" });
   if (kind === "likes") return openMusicPage({ page: "likes", id: "all" });
   if (kind === "newpl") return newPlaylist();
-  if (kind === "pllink") return addPlaylistByLink();
   if (kind === "local") return openMusicPage({ page: "local" });
   if (kind === "myartists") return openMusicPage({ page: "myartists" });
   if (kind === "myalbums") return openMusicPage({ page: "myalbums" });
@@ -3339,25 +3347,31 @@ function loginCard(msg) {
   return `<div class="login-card"><div class="kic" style="width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;flex:none">${icon("i-key", 22)}</div><div style="flex:1"><b>Conecta tu cuenta de YouTube Music</b><p>${esc(msg || "Inicia sesión para ver tus playlists, Me gusta y para que YouTube no te bloquee.")}</p></div><button class="btn btn-acc btn-sm" data-login>Iniciar sesión</button></div>`;
 }
 function greeting() { const h = new Date().getHours(); return h < 6 ? "Buenas noches" : h < 13 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"; }
+window.addEventListener("online", () => { if (M.page === "home" && M.data) renderMusic(); });
+window.addEventListener("offline", () => { if (M.page === "home" && M.data) renderMusic(); });
 function homeHTML(d) {
+  const mob = html.classList.contains("mobile");
   const tiles = [];
   tiles.push({ kind: "likes", id: "all", title: "Me gusta", thumb: "" });
-  tiles.push({ kind: "local", id: "local", title: "Descargadas", thumb: "" });
-  tiles.push({ kind: "myartists", id: "myartists", title: "Mis artistas", thumb: "" });
+  if (!mob) { tiles.push({ kind: "local", id: "local", title: "Descargadas", thumb: "" }); tiles.push({ kind: "myartists", id: "myartists", title: "Mis artistas", thumb: "" }); }
   tiles.push({ kind: "myalbums", id: "myalbums", title: "Mis álbumes", thumb: "" });
-  tiles.push({ kind: "offline", id: "offline", title: offline() ? "Sin conexión (activo)" : "Sin conexión", thumb: "" });
+  // «Sin conexión» solo aparece cuando el teléfono no tiene internet (o el modo está activado)
+  if (!mob || !navigator.onLine || offline()) tiles.push({ kind: "offline", id: "offline", title: offline() ? "Sin conexión (activo)" : "Sin conexión", thumb: "" });
   COL.playlists.slice(0, 8).forEach(p => tiles.push({ kind: "onxpl", id: p.id, title: p.name, thumb: p.items.find(x => x.thumb)?.thumb || "", col: p.items }));
-  tiles.push({ kind: "newpl", id: "new", title: "Nueva playlist", thumb: "" });
-  tiles.push({ kind: "pllink", id: "link", title: "Playlist por link", thumb: "" });
-  (d.playlists || []).slice(0, 6).forEach(p => tiles.push(p));
+  if (!mob) tiles.push({ kind: "newpl", id: "new", title: "Nueva playlist", thumb: "" });
+  const mine = (d.playlists || []).filter(p => !/shorts/i.test(p.title || ""));
+  mine.slice(0, 6).forEach(p => tiles.push(p));
   const recent = history_.slice(0, 12).map(t => ({ ...t, kind: "song", id: tkey(t), sub: t.artist }));
+  const seenA = new Set(), arts = [];
+  history_.forEach(t => { const a = cleanArtist(t.artist); if (t.artistId && a && !seenA.has(t.artistId) && arts.length < 14) { seenA.add(t.artistId); arts.push({ kind: "artist", id: t.artistId, title: a, thumb: t.thumb || "", sub: "Artista" }); } });
   return `<div class="m-title" style="font-size:28px">${greeting()}</div>
     ${d.auth ? "" : loginCard()}
-    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "myartists" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#6d28d9,#c026d3)">${collageHTML(COL.artists) || icon("i-user", 24)}</div>` : t.kind === "offline" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#334155,#64748b)">${icon("i-dl", 24)}</div>` : t.kind === "myalbums" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#0ea5e9,#6366f1)">${collageHTML(COL.albums) || icon("i-disc", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "pllink" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-link", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" || t.kind === "pllink" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
-    ${recentSearchesHTML()}
+    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "myartists" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#6d28d9,#c026d3)">${collageHTML(COL.artists) || icon("i-user", 24)}</div>` : t.kind === "offline" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#334155,#64748b)">${icon("i-dl", 24)}</div>` : t.kind === "myalbums" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#0ea5e9,#6366f1)">${collageHTML(COL.albums) || icon("i-disc", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
+    ${mob ? "" : recentSearchesHTML()}
     <div id="recoBox"></div>
     ${recent.length ? rowSec("Escuchado recientemente", recent) : ""}
-    ${(d.playlists || []).length ? rowSec("Tus playlists", d.playlists) : ""}
+    ${mob && arts.length ? rowSec("Artistas escuchados últimamente", arts) : ""}
+    ${mine.length ? rowSec("Tus playlists", mine) : ""}
     ${!recent.length ? `<div class="m-empty"><div class="ic">${icon("i-music", 32)}</div><h3>Busca algo para escuchar</h3>Canciones, artistas, álbumes o playlists de YouTube Music.</div>` : ""}`;
 }
 function searchHTML(d) {
@@ -3612,12 +3626,6 @@ function addToPlaylistMenu(anchor, items) {
     saveCol(); toast(n ? `Agregado a «${pl.name}»` : `Ya estaba en «${pl.name}»`);
     if (M.page === "home" && aView === "music") renderMusic();
   });
-}
-async function addPlaylistByLink() {
-  const v = await ask("Playlist por link", "Pega el link de la playlist (de cualquier usuario)"); if (!v) return;
-  const m = v.match(/[?&]list=([\w-]+)/) || v.match(/^(PL[\w-]{10,}|OLAK5uy_[\w-]+|VL[\w-]+)$/);
-  if (!m) return toast("Ese link no tiene una playlist", true);
-  openMusicPage({ page: "playlist", id: m[1].replace(/^VL/, "") });
 }
 async function newPlaylist() {
   const n = await ask("Nueva playlist", "Nombre de la playlist"); if (!n) return;
@@ -4919,7 +4927,14 @@ try { const _toast = toast; toast = function (m) { try { if (window.OnxAndroid &
     const list = document.getElementById("dlSheetList"); if (!list) return;
     if (!jobs.length) { list.innerHTML = `<div class="dl-sheet-empty">Aún no has descargado nada.<br>Usa el menú ⋯ de una canción o «Descargar» en un video.</div>`; return; }
     list.querySelector(".dl-sheet-empty")?.remove();
-    renderJobs(list, jobs, false, "dj-");
+    const q = jobs.filter(j => j.status === "queued"), tot = DLB.ids.size;
+    let sum = document.getElementById("dlSum");
+    if (!sum) { sum = document.createElement("div"); sum.id = "dlSum"; sum.className = "dl-sum"; list.parentNode.insertBefore(sum, list); }
+    if (tot > 1 && jobs.some(j => ACTIVE.includes(j.status))) {
+      sum.style.display = "";
+      sum.innerHTML = `<b>Descargando ${Math.min(DLB.done + 1, tot)} de ${tot}</b><div class="bar"><i style="width:${(DLB.done / tot * 100).toFixed(1)}%"></i></div><span>${q.length} en cola</span>`;
+    } else sum.style.display = "none";
+    renderJobs(list, q.length > 1 ? jobs.filter(j => j.status !== "queued") : jobs, false, "dj-");
   };
   window.dlSheetRefresh = jobs => { if (open) render(jobs); };
   $("#dlTop").onclick = async () => {
@@ -4986,7 +5001,24 @@ try { const _toast = toast; toast = function (m) { try { if (window.OnxAndroid &
   const tb = $("#titlebar"), inp = $("#aUrl"), b = $("#srchBtn");
   const open = v => { tb.classList.toggle("search-open", v); b.classList.toggle("on", v); if (v) setTimeout(() => inp.focus(), 120); };
   b.onclick = () => open(!tb.classList.contains("search-open"));
-  $("#aSearch").addEventListener("submit", () => setTimeout(() => { inp.blur(); open(false); }, 60));
+  const drop = document.createElement("div"); drop.className = "rs-drop"; document.body.appendChild(drop);
+  const paintDrop = () => {
+    const f = inp.value.trim().toLowerCase(), l = searches_().filter(q => !f || q.toLowerCase().includes(f)).slice(0, 8);
+    if (!tb.classList.contains("search-open") || !l.length || isUrl(inp.value)) { drop.classList.remove("show"); return; }
+    drop.style.top = (tb.getBoundingClientRect().bottom + 6) + "px";
+    drop.innerHTML = `<div class="rs-head"><h4>Búsquedas recientes</h4><button id="rsDropClear">Borrar</button></div><div class="rs-row" style="flex-wrap:wrap">${l.map(q => `<button class="rs-chip" data-rd="${esc(q)}">${icon("i-recent", 15)}<span>${esc(q)}</span></button>`).join("")}</div>`;
+    drop.classList.add("show");
+  };
+  drop.addEventListener("mousedown", e => e.preventDefault());
+  drop.addEventListener("click", e => {
+    if (e.target.closest("#rsDropClear")) { LS.set("searches", []); paintDrop(); return; }
+    const c = e.target.closest("[data-rd]"); if (!c) return;
+    inp.value = c.dataset.rd; drop.classList.remove("show"); $("#aSearch").requestSubmit();
+  });
+  inp.addEventListener("focus", paintDrop); inp.addEventListener("input", paintDrop);
+  b.addEventListener("click", () => setTimeout(paintDrop, 150));
+  $("#aSearch").addEventListener("submit", () => { drop.classList.remove("show"); setTimeout(() => { inp.blur(); open(false); }, 60); });
+  inp.addEventListener("blur", () => setTimeout(() => drop.classList.remove("show"), 150));
   inp.addEventListener("blur", () => setTimeout(() => { if (!inp.value.trim() && document.activeElement !== inp) open(false); }, 200));
   const fix = () => { if (inp.placeholder !== "Buscar") inp.placeholder = "Buscar"; };
   fix(); new MutationObserver(fix).observe(inp, { attributes: true, attributeFilter: ["placeholder"] });

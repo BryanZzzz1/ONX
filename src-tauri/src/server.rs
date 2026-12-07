@@ -526,7 +526,25 @@ fn no_ytdlp() -> String {
 /// Solo se permite tocar archivos dentro de la carpeta de descargas o los registrados en la biblioteca.
 /// Android: lanza la descarga en el motor Python y refleja su progreso en la lista de descargas.
 #[cfg(target_os = "android")]
+/// Cola de descargas de Android: una a la vez, en el orden en que se pidieron.
+#[cfg(target_os = "android")]
+static DL_QUEUE: (std::sync::Mutex<(u64, u64)>, std::sync::Condvar) = (std::sync::Mutex::new((0, 0)), std::sync::Condvar::new());
+
+#[cfg(target_os = "android")]
 fn android_job(app: Arc<App>, id: u64, url: String, quality: String, playlist: bool) {
+    let ticket = { let mut g = DL_QUEUE.0.lock().unwrap(); let t = g.0; g.0 += 1; t };
+    {
+        let mut g = DL_QUEUE.0.lock().unwrap();
+        while g.1 != ticket { g = DL_QUEUE.1.wait(g).unwrap(); }
+    }
+    let cancelled = app.jobs.lock().unwrap().list.iter().any(|j| j.id == id && j.status == "cancelled");
+    if !cancelled { android_job_run(app, id, url, quality, playlist); }
+    let mut g = DL_QUEUE.0.lock().unwrap();
+    g.1 += 1;
+    DL_QUEUE.1.notify_all();
+}
+
+fn android_job_run(app: Arc<App>, id: u64, url: String, quality: String, playlist: bool) {
     let set = |f: &dyn Fn(&mut ytdlp::Job)| { if let Some(j) = app.jobs.lock().unwrap().list.iter_mut().find(|j| j.id == id) { f(j) } };
     if let Err(e) = app.music.call_t("dl_start", json!({"id": id, "url": url, "quality": quality, "playlist": playlist}), 30) {
         set(&|j| { j.status = "error".into(); j.error = Some(e.clone()); });
