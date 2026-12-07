@@ -1280,6 +1280,7 @@ html.mobile .vbox .vctl{padding:18px 12px 2px;background:linear-gradient(transpa
 html.mobile .vbox .vrow{margin-top:0;min-height:30px}
 html.mobile .vbox.ctl-on::after{background:rgba(0,0,0,.18)}
 html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{display:none!important}
+#ytSheet{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(5,4,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:zin .3s var(--ease)}
 #updSheet{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(5,4,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:zin .3s var(--ease)}
 .us-card{width:min(86vw,340px);padding:22px;border-radius:24px;text-align:center;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 24px 60px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)}
 .us-ic{width:52px;height:52px;border-radius:16px;margin:0 auto 12px;display:grid;place-items:center;background:var(--accent);color:#fff}
@@ -4817,6 +4818,22 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     window.addEventListener("online", () => { if (sess) sync(false); });
   }
 })();
+/* Aviso cuando YouTube pide verificación: explica el límite y ofrece conectar la cuenta de Google */
+function ytNotice() {
+  if (!window.OnxAndroid?.login || document.getElementById("ytSheet")) return;
+  const last = +localStorage.getItem("ytNoticeAt") || 0;
+  if (Date.now() - last < 6 * 3600 * 1000) return;
+  localStorage.setItem("ytNoticeAt", String(Date.now()));
+  const conectado = !!state.session;
+  const d = document.createElement("div"); d.id = "ytSheet"; d.className = "ytsheet";
+  d.innerHTML = `<div class="us-card"><div class="us-ic">${icon("i-warn", 26)}</div><h3>${conectado ? "Tu sesión de YouTube venció" : "YouTube limitó ONX"}</h3>
+    <p>${conectado ? "Vuelve a conectar tu cuenta de Google para que las canciones y videos sigan sonando sin bloqueos." : "Sin una cuenta de YouTube conectada, YouTube a veces bloquea canciones y videos. Conecta tu cuenta de Google para quitar el límite. Solo se guarda en tu celular."}</p>
+    <div class="us-row"><button class="btn btn-g" id="ysLater">Ahora no</button><button class="btn" id="ysGo">${conectado ? "Reconectar" : "Conectar YouTube"}</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector("#ysLater").onclick = () => d.remove();
+  d.querySelector("#ysGo").onclick = () => { d.remove(); try { OnxAndroid.hint && OnxAndroid.hint(window.onxEmail ? window.onxEmail() : ""); } catch {} OnxAndroid.login(); };
+}
+try { const _toast = toast; toast = function (m) { try { if (window.OnxAndroid && /verificaci[oó]n|not a bot|no eres un bot|confirm you/i.test(String(m))) setTimeout(ytNotice, 400); } catch {} return _toast.apply(this, arguments); }; } catch {}
 /* Móvil: hoja de descargas (el icono del encabezado la abre) */
 (() => {
   if (!document.documentElement.classList.contains("mobile")) return;
