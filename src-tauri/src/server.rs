@@ -64,12 +64,10 @@ pub fn random_token() -> String {
 }
 
 pub fn start() -> (Arc<App>, String) {
-    // En Android el puerto es fijo: el origen (http://127.0.0.1:puerto) no cambia entre sesiones y así
-    // se conservan el historial, las búsquedas y los ajustes guardados en la página (localStorage).
-    #[cfg(target_os = "android")]
+    // Puerto fijo: el origen (http://127.0.0.1:puerto) no cambia entre sesiones, así se conservan el historial, las
+    // búsquedas y los ajustes guardados en la página (localStorage) y «Entrar con Google» sabe adónde volver.
+    // Si el puerto está ocupado (otra instancia), se usa uno libre.
     let server = Server::http("127.0.0.1:47831").or_else(|_| Server::http("127.0.0.1:0")).expect("no se pudo abrir el servidor local");
-    #[cfg(not(target_os = "android"))]
-    let server = Server::http("127.0.0.1:0").expect("no se pudo abrir el servidor local");
     let port = server.server_addr().to_ip().map(|a| a.port()).unwrap_or(0);
     let app = Arc::new(App {
         token: random_token(),

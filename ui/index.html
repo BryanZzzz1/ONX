@@ -4717,6 +4717,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   /* Windows: se abre el navegador, Google devuelve a esta misma app (127.0.0.1) y se recogen los datos */
   async function desktopGoogleStart() {
     const redir = location.origin + "/auth-cb";
+    if (location.port !== "47831") return toast("El puerto 47831 está ocupado por otro programa; ciérralo y reinicia ONX para usar Google.", true);
     try {
       const r = await api("/api/open_auth", { url: CFG.url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(redir) });
       if (!r.ok) return toast("No se pudo abrir el navegador.", true);
