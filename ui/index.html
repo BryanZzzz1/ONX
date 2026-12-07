@@ -1284,6 +1284,7 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .acc-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--accent);color:#fff;flex:none}
 /* Android: sin inicio de sesión de YouTube (solo la cuenta ONX) */
 #sessionChip,#ytSessPanel{display:none!important}
+html.mobile #mpA.link{text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 html.mobile #folderH4,html.mobile #folderPath,html.mobile #folderRow{display:none!important}
 /* Android: en Ajustes no se muestran los mini reproductores (música ni video) */
 html.mobile[data-view="settings"] .pbar,html.mobile[data-view="settings"] .vmini{display:none!important}
@@ -4216,7 +4217,7 @@ if (html.classList.contains("mobile")) {
     if (full || mp.dataset.k !== tkey(t)) {
       mp.dataset.k = tkey(t);
       $("#mpArt").innerHTML = artHTML(t, 0, false, 64);
-      $("#mpT").textContent = t.title || ""; $("#mpA").textContent = t.artist || (t.path ? "Archivo local" : "");
+      $("#mpT").textContent = t.title || ""; $("#mpA").textContent = t.artist || (t.path ? "Archivo local" : ""); $("#mpA").dataset.aid = t.artistId || ""; $("#mpA").classList.toggle("link", !!t.artistId);
       const src = t.thumb || t.thumbnail || ""; $("#mpBg").style.backgroundImage = src ? `url("${src}")` : "none";
     }
     const d = P.audio.duration || t.duration || 0, c = P.audio.currentTime || 0;
@@ -4231,8 +4232,15 @@ if (html.classList.contains("mobile")) {
   }
   setInterval(() => { if (mp.classList.contains("open")) mpSync(false); }, 300);
   // Tocar la barra compacta abre el reproductor (menos el corazón y los botones).
-  $(".p-np").addEventListener("click", e => { if (!e.target.closest("button")) mpOpen(true); });
+  $(".p-np").addEventListener("click", e => { if (!e.target.closest("button") && !e.target.closest("[data-artist]")) mpOpen(true); });   // el artista de la barra abre su página, no el reproductor
   $("#mpClose").onclick = () => { if (history.state?.mp === 1) history.back(); else mpOpen(false); };
+  // Tocar el nombre del artista en el reproductor: se baja el reproductor y se abre el artista
+  $("#mpA").addEventListener("click", () => {
+    const id = $("#mpA").dataset.aid; if (!id) return;
+    mpOpen(false); toggleLyrics(false);
+    if (history.state?.mp === 1) history.back();
+    openMusicPage({ page: "artist", id });
+  });
   window.addEventListener("popstate", () => mpOpen(false));
   const hit = (id, target) => { $(id).onclick = () => { $(target).click(); mpSync(true); }; };
   hit("#mpPlay", "#pPlay"); hit("#mpPrev", "#pPrev"); hit("#mpNext", "#pNext"); hit("#mpShuf", "#pShuf");
