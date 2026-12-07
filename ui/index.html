@@ -172,7 +172,7 @@ body.still .blob,body.still .bg{animation-play-state:paused}
 .toggle{display:flex;align-items:center;gap:10px;cursor:pointer;width:fit-content;font-weight:500}
 .toggle .sw{width:38px;height:22px;border-radius:99px;background:var(--glass3);position:relative;transition:.2s;flex:none}
 .toggle .sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
-.toggle.on .sw{background:var(--acc1)}.toggle.on .sw::after{left:19px}
+.toggle.on .sw{background:var(--acc1)}.toggle.on .sw::after{left:19px;background:var(--onacc,#fff)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none}
 .dot.ok{background:var(--ok);box-shadow:0 0 9px var(--ok)}.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}
 code{font-family:Consolas,monospace;font-size:12px;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:5px;user-select:text}
@@ -1284,6 +1284,7 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .acc-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--accent);color:#fff;flex:none}
 /* Android: sin inicio de sesión de YouTube (solo la cuenta ONX) */
 html.mobile #sessionChip,html.mobile #ytSessPanel{display:none!important}
+html.mobile #folderH4,html.mobile #folderPath,html.mobile #folderRow{display:none!important}
 /* Android: en Ajustes no se muestran los mini reproductores (música ni video) */
 html.mobile[data-view="settings"] .pbar,html.mobile[data-view="settings"] .vmini{display:none!important}
 html.mobile .trk .ta a,html.mobile .trk .al a{pointer-events:none;text-decoration:none!important}
@@ -1517,9 +1518,9 @@ html.mobile .onb .swatches{grid-template-columns:repeat(2,1fr)!important}
             <div class="row"><span class="sub" style="margin:0">Cookies:</span><button class="dd" id="ddCookies" style="height:36px;flex:0 1 260px"><span id="ddCookiesTxt"></span><svg width="16" height="16"><use href="#i-caret"/></svg></button></div>
           </div>
           <div class="panel glass">
-            <h4><svg width="19" height="19"><use href="#i-folder"/></svg>Carpeta de descargas</h4>
+            <h4 id="folderH4"><svg width="19" height="19"><use href="#i-folder"/></svg>Carpeta de descargas</h4>
             <div class="path" id="folderPath"></div>
-            <div class="row"><button class="btn btn-g btn-sm" id="pickFolder">Cambiar…</button><button class="btn btn-g btn-sm" id="openFolder">Abrir</button></div>
+            <div class="row" id="folderRow"><button class="btn btn-g btn-sm" id="pickFolder">Cambiar…</button><button class="btn btn-g btn-sm" id="openFolder">Abrir</button></div>
             <div class="label">Formato por defecto</div>
             <div class="chips" id="defFmt"></div>
             <p>MP4 es el más compatible y se reproduce en la app. En 4K usa AV1 cuando YouTube lo ofrece; si no, se guarda en MKV.</p>
@@ -3127,7 +3128,8 @@ function openMusicPage(p, noPush) {
   else if (!noPush && M.page) M.stack.push({ page: M.page, q: M.q, filter: M.filter, id: M.id });
   Object.assign(M, { q: M.q, filter: "all", ...p, data: null, err: "" });
   if (aView !== "music") showView("music");
-  toggleLyrics(false);
+  toggleLyrics(false); if (typeof qOpen !== "undefined" && qOpen) toggleQueue(false);
+  document.getElementById("tsheet")?.remove();
   renderMusic(); loadMusic();
 }
 function musicBack() { const p = M.stack.pop(); if (p) openMusicPage(p, true); }
@@ -3862,7 +3864,8 @@ async function openVideo(card, opts = {}) {
   VP.cur = { kind: "video", ...card }; VP.info = null; VP.stage = "direct"; VP.failing = false;
   if (opts.queue) { VP.queue = opts.queue; VP.qi = opts.qi || 0; } else if (!opts.keepQueue) { VP.queue = null; VP.qi = -1; }
   $("#navYt").classList.remove("hide");
-  showView("yt");
+  const bgNext = opts.auto && aView !== "yt";   // el video terminó mientras estás en otra pestaña: sigue ahí, sin saltar a Videos
+  if (!bgNext) showView("yt");
   P.audio.pause();
   detach(yv); detach(ya); $("#ytBox").querySelector(".verr")?.remove();
   showLoad(true, "Cargando video…");
@@ -3931,7 +3934,7 @@ yv.addEventListener("pause", () => {
 /* Segundo plano (pantalla apagada u otra app): el video/audio debe seguir sonando */
 /* La app avisa desde Android (onPause/onStop) cuando pasa a segundo plano: document.hidden no es fiable en el WebView */
 function bgNow() { return !!window.__bg || document.hidden || document.visibilityState !== "visible"; }
-window.onxBg = v => { window.__bg = !!v; if (v) [100, 500, 1200, 2500, 5000].forEach(ms => setTimeout(bgResume, ms)); };
+window.onxBg = v => { window.__bg = !!v; if (!v) window.__fgAt = Date.now(); if (v) [100, 500, 1200, 2500, 5000].forEach(ms => setTimeout(bgResume, ms)); };
 function bgResume() {
   if (!VP.want || !VP.cur) return;
   if (yv.paused) yv.play().catch(() => {});
@@ -3986,13 +3989,16 @@ setInterval(() => {
     return;
   }
   if (!VP.dual) { if (yv.paused && yv.readyState >= 3) yv.play().catch(() => {}); return; }
+  const grace = Date.now() - (window.__fgAt || 0) < 3000;   // recién volviste a la app: el audio siguió, el video se pone al día sin cortar el sonido
   const ready = yv.readyState >= 3 && ya.readyState >= 3;
+  if (!ready && grace && ya.readyState >= 3 && !ya.paused) return;
   if (!ready) {
     showLoad(true, "");
     if (!yv.paused) hold(yv);
     if (!ya.paused) hold(ya);
     return;
   }
+  if (!ya.paused && yv.paused) { yv.currentTime = ya.currentTime; yv.play().catch(() => {}); return; }
   if (yv.paused || ya.paused) {
     if (Math.abs(yv.currentTime - ya.currentTime) > 0.25) ya.currentTime = yv.currentTime;
     yv.play().catch(() => {}); ya.play().then(() => SND.playErr = "").catch(e => SND.playErr = e.name + ": " + e.message); showLoad(false);
@@ -4026,12 +4032,13 @@ function videoEnded() {
   if (!VP.autoplay) return;
   const next = VP.queue ? VP.queue[VP.qi + 1] : VP.related.find(v => !vhist.slice(0, 15).some(h => h.id === v.id)) || VP.related[0];
   if (!next) return;
+  if (aView !== "yt") return openVideo(next, VP.queue ? { queue: VP.queue, qi: VP.qi + 1, auto: true } : { auto: true });
   const box = document.createElement("div"); box.className = "vnext"; box.id = "ytNext";
   let n = 6;
   const draw = () => box.innerHTML = `<div class="thumb">${next.thumb ? `<img src="${esc(next.thumb)}" referrerpolicy="no-referrer">` : ""}</div><div style="min-width:0;flex:1"><div class="ring">Siguiente en ${n} s</div><div style="font-weight:700;font-size:13px;margin:3px 0 8px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(next.title)}</div><div style="display:flex;gap:6px"><button class="btn btn-acc btn-sm" data-go>Ver ahora</button><button class="btn btn-g btn-sm" data-cancel>Cancelar</button></div></div>`;
   draw(); $("#ytBox").append(box);
   box.onclick = e => { if (e.target.closest("[data-go]")) goNext(); if (e.target.closest("[data-cancel]")) clearNext(); };
-  const goNext = () => { clearNext(); VP.queue ? openVideo(next, { queue: VP.queue, qi: VP.qi + 1 }) : openVideo(next); };
+  const goNext = () => { clearNext(); VP.queue ? openVideo(next, { queue: VP.queue, qi: VP.qi + 1, auto: true }) : openVideo(next, { auto: true }); };
   VP.nextT = setInterval(() => { n--; if (n <= 0) goNext(); else draw(); }, 1000);
 }
 function clearNext() { clearInterval(VP.nextT); VP.nextT = null; $("#ytNext")?.remove(); }
@@ -4766,13 +4773,12 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     document.getElementById("dlSheet")?.remove();
     const el = document.createElement("div"); el.id = "dlSheet"; el.className = "tsheet";
     el.innerHTML = `<div class="tsheet-bg"></div><div class="tsheet-box big"><div class="tsheet-grab"></div>
-      <div class="dl-sheet-hd"><h3>Descargas</h3><button class="btn btn-g btn-sm" id="dlClear">Limpiar</button><button class="btn btn-g btn-sm" id="dlLink">Pegar link</button></div>
+      <div class="dl-sheet-hd"><h3>Descargas</h3><button class="btn btn-g btn-sm" id="dlClear">Limpiar</button></div>
       <div class="dl-sheet-list" id="dlSheetList"></div></div>`;
     document.body.appendChild(el); open = true;
     const close = () => { open = false; el.classList.remove("open"); setTimeout(() => el.remove(), 220); };
     el.querySelector(".tsheet-bg").onclick = close;
     el.querySelector("#dlClear").onclick = () => api("/api/clear", {}).then(poll);
-    el.querySelector("#dlLink").onclick = () => { close(); document.querySelector('.nav[data-view="download"]').click(); };
     requestAnimationFrame(() => el.classList.add("open"));
     try { state = await api("/api/state"); } catch {}
     render([...(state.jobs || [])].reverse());
