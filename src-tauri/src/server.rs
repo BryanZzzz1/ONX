@@ -141,6 +141,11 @@ fn hdr(req: &Request, name: &str) -> Option<String> {
     req.headers().iter().find(|h| h.field.to_string().eq_ignore_ascii_case(name)).map(|h| h.value.as_str().to_string())
 }
 
+/// Regreso de «Entrar con Google» en Windows: la página recibe los datos en el # de la dirección y los deja aquí hasta que la app los recoja.
+static AUTH_FRAG: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+const AUTH_CB: &str = "<!doctype html><meta charset=utf-8><title>ONX</title><body style=\"font-family:system-ui;background:#0c0b11;color:#fff;display:grid;place-items:center;height:100vh;margin:0\"><div id=m>Un momento…</div><script>var h=location.hash.slice(1);if(h){location.replace('/auth-got?f='+encodeURIComponent(h))}else{document.getElementById('m').textContent='No se pudo entrar. Cierra esta pestaña e inténtalo otra vez desde ONX.'}</script>";
+
 fn handle(app: &Arc<App>, mut req: Request) {
     // Protección: solo aceptamos el Host exacto (evita DNS rebinding) y exigimos token.
     if hdr(&req, "Host").as_deref() != Some(app.host.as_str()) {
@@ -149,6 +154,18 @@ fn handle(app: &Arc<App>, mut req: Request) {
     let url = req.url().to_string();
     let path = url.split('?').next().unwrap_or("/").to_string();
     let q = query(&url);
+    // Páginas públicas del regreso de Google (sin token: las abre el navegador del usuario)
+    if *req.method() == Method::Get && path == "/auth-cb" {
+        let _ = req.respond(Response::from_string(AUTH_CB).with_header(header("Content-Type", "text/html; charset=utf-8")).with_header(header("Cache-Control", "no-store")));
+        return;
+    }
+    if *req.method() == Method::Get && path == "/auth-got" {
+        if let Some(f) = q.get("f") {
+            if f.len() < 8192 && (f.contains("access_token=") || f.contains("error")) { *AUTH_FRAG.lock().unwrap() = f.clone(); }
+        }
+        let _ = req.respond(Response::from_string("<!doctype html><meta charset=utf-8><title>ONX</title><body style=\"font-family:system-ui;background:#0c0b11;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center\"><div><h2>Listo</h2><p>Ya puedes cerrar esta pestaña y volver a ONX.</p></div>").with_header(header("Content-Type", "text/html; charset=utf-8")).with_header(header("Cache-Control", "no-store")));
+        return;
+    }
     let token_ok = hdr(&req, "X-Token").as_deref() == Some(app.token.as_str())
         || q.get("t").map(|t| t == &app.token).unwrap_or(false);
     if !token_ok {
@@ -463,6 +480,19 @@ fn handle(app: &Arc<App>, mut req: Request) {
             }
             util::reveal(&f, true);
             send_json(req, 200, json!({"ok": true}));
+        }
+        (Method::Post, "/api/auth_poll") => {
+            let f = std::mem::take(&mut *AUTH_FRAG.lock().unwrap());
+            send_json(req, 200, json!({"frag": f}));
+        }
+        (Method::Post, "/api/open_auth") => {
+            // Solo el inicio de sesión de Google de la cuenta ONX (Supabase) y con regreso a esta misma app
+            let u = b["url"].as_str().unwrap_or("");
+            let ok = u.starts_with("https://ahmcphmioflpseixrrap.supabase.co/auth/v1/authorize?provider=google&redirect_to=") && u.len() < 400 && !u.contains(' ');
+            if ok {
+                util::reveal(Path::new(u), false);
+            }
+            send_json(req, 200, json!({"ok": ok}));
         }
         (Method::Post, "/api/open_url") => {
             let u = b["url"].as_str().unwrap_or("");

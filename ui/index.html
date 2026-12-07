@@ -1283,7 +1283,7 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .acc-me{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .acc-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--accent);color:#fff;flex:none}
 /* Android: sin inicio de sesión de YouTube (solo la cuenta ONX) */
-html.mobile #sessionChip,html.mobile #ytSessPanel{display:none!important}
+#sessionChip,#ytSessPanel{display:none!important}
 html.mobile #folderH4,html.mobile #folderPath,html.mobile #folderRow{display:none!important}
 /* Android: en Ajustes no se muestran los mini reproductores (música ni video) */
 html.mobile[data-view="settings"] .pbar,html.mobile[data-view="settings"] .vmini{display:none!important}
@@ -1802,7 +1802,7 @@ const LG_STEPS = [
 ];
 function openLogin(opts = {}) {
   // Android: ya no hay inicio de sesión de YouTube; solo la cuenta ONX. Si YouTube pide verificar, se avisa y se puede reintentar.
-  if (window.OnxAndroid) { if (opts.reason && /bot|bloque/i.test(opts.reason)) toast("YouTube pidió una verificación. Espera un minuto y vuelve a intentarlo.", true); return; }
+  if (opts.reason && /bot|bloque/i.test(opts.reason)) toast("YouTube pidió una verificación. Espera un minuto y vuelve a intentarlo.", true); return;
   loginOpts = opts; loginKey = "";
   hideTip(); renderLogin(true);
   if (opts.autostart && state.login?.state !== "running") startLogin();
@@ -3262,7 +3262,7 @@ document.addEventListener("mouseover", e => {
   hoverT = setTimeout(() => { const l = lists[row.parentElement?.dataset.list]; const t = l && l[+row.dataset.i]; if (t && t.id && !t.path && !rdone.has(t.id)) { rdone.add(t.id); rq.unshift(t); resolveKick(); } }, 250);
 });
 function loginCard(msg) {
-  if (window.OnxAndroid) { // sin inicio de sesión de YouTube: solo se muestra el aviso si hubo un problema
+  { // sin inicio de sesión de YouTube: solo se muestra el aviso si hubo un problema
     return msg ? `<div class="m-empty"><div class="ic" style="color:var(--bad)">${icon("i-warn", 30)}</div><h3>No se pudo cargar</h3>${esc(/bot|confirm/i.test(msg) ? "YouTube pidió una verificación. Espera un minuto y vuelve a intentarlo." : msg)}<div style="margin-top:14px"><button class="btn btn-sm" onclick="location.reload()">Reintentar</button></div></div>` : "";
   }
   return `<div class="login-card"><div class="kic" style="width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;flex:none">${icon("i-key", 22)}</div><div style="flex:1"><b>Conecta tu cuenta de YouTube Music</b><p>${esc(msg || "Inicia sesión para ver tus playlists, Me gusta y para que YouTube no te bloquee.")}</p></div><button class="btn btn-acc btn-sm" data-login>Iniciar sesión</button></div>`;
@@ -4555,7 +4555,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   const CFG = { url: "https://ahmcphmioflpseixrrap.supabase.co", key: "sb_publishable_l7zoAHPdpOsTmOfAO7fsgg_h8PlUIAT" }; // ← URL y clave «anon» pública del proyecto de Supabase (ver docs/CUENTAS-SUPABASE.md)
   const SESS = "cloud.sess", META = "cloud.meta";
   const ok = () => !!(CFG.url && CFG.key);
-  const mobileApp = !!window.OnxAndroid?.google;
+  const mobileApp = !!window.OnxAndroid?.google, desktopGoogle = !window.OnxAndroid;
   const body = $("#accBody"), sub = $("#accSub");
   let sess = LS.get(SESS, null), meta = LS.get(META, {}), syncing = false, lastErr = "";
   const rest = (path, opt = {}, token) => fetch(CFG.url + path, { ...opt, headers: { apikey: CFG.key, "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(opt.headers || {}) } });
@@ -4688,7 +4688,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
     body.innerHTML = `<div class="acc-form"><input type="email" id="accMail" placeholder="Correo" autocomplete="email" inputmode="email"><input type="password" id="accPass" placeholder="Contraseña (mínimo 6)" autocomplete="current-password">
       <div class="acc-msg" id="accMsg"></div>
       <div class="row"><button class="btn btn-sm" id="accIn">Entrar</button><button class="btn btn-g btn-sm" id="accUp">Crear cuenta</button></div>
-      ${mobileApp ? `<button class="btn btn-g btn-sm acc-g" id="accG">Entrar con Google</button>` : ""}
+      ${mobileApp || desktopGoogle ? `<button class="btn btn-g btn-sm acc-g" id="accG">Entrar con Google</button>` : ""}
       <a class="acc-forgot" id="accForgot">Olvidé mi contraseña</a></div>`;
     const msg = (t, good) => { const m = $("#accMsg"); m.textContent = t; m.classList.toggle("good", !!good); };
     const creds = () => { const e = $("#accMail").value.trim(), p = $("#accPass").value; if (!e || !p) { msg("Escribe tu correo y tu contraseña."); return null; } return { email: e, password: p }; };
@@ -4714,7 +4714,22 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   const WEB_ID = "203592118726-al7tudi7okl5nj8grfbphp54a0pcfgj0.apps.googleusercontent.com";
   let gNonce = "";
   const browserGoogle = () => OnxAndroid.google(CFG.url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent("onx://auth"));
+  /* Windows: se abre el navegador, Google devuelve a esta misma app (127.0.0.1) y se recogen los datos */
+  async function desktopGoogleStart() {
+    const redir = location.origin + "/auth-cb";
+    try {
+      const r = await api("/api/open_auth", { url: CFG.url + "/auth/v1/authorize?provider=google&redirect_to=" + encodeURIComponent(redir) });
+      if (!r.ok) return toast("No se pudo abrir el navegador.", true);
+    } catch { return toast("No se pudo abrir el navegador.", true); }
+    toast("Termina de entrar con Google en el navegador y vuelve a ONX");
+    const t0 = Date.now();
+    const iv = setInterval(async () => {
+      if (Date.now() - t0 > 180000) return clearInterval(iv);
+      try { const p = await api("/api/auth_poll", {}); if (p.frag) { clearInterval(iv); window.onxAuth(p.frag); } } catch {}
+    }, 1200);
+  }
   async function googleStart() {
+    if (!window.OnxAndroid) return desktopGoogleStart();
     // Selector de cuentas del teléfono: un toque, sin contraseña
     try {
       gNonce = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, "0")).join("");

@@ -57,3 +57,13 @@ Si quedan vacías, la sección «Cuenta ONX» de Ajustes avisa que las cuentas n
 - Al abrir la app, al ocultarla y cada ~25 s si hay cambios, se compara con la nube:
   si solo cambió un lado, se copia; si cambiaron los dos, se **unen** (nada se pierde).
 - Limitación conocida: si quitas algo en un equipo y en el otro lo tocas a la vez, puede volver a aparecer.
+
+## Entrar con Google en Windows
+
+En **Authentication → URL Configuration → Redirect URLs** agrega también:
+
+```
+http://127.0.0.1:47831/auth-cb
+```
+
+La versión de Windows abre el navegador, Google devuelve a esa dirección local y ONX recoge la sesión. Si el puerto 47831 está ocupado, ONX usa otro y este inicio no funcionará hasta liberarlo.
