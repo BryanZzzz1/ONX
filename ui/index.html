@@ -3192,11 +3192,22 @@ async function loadMusic() {
   try {
     let d;
     if (M.page === "home") {
-      const st = await mapi("status").catch(() => ({ auth: false })); P.auth = !!st.auth;
-      if (P.auth) importYtLikes();
-      let libp = { playlists: [] }; if (P.auth) libp = await mapi("library").catch(() => ({ playlists: [] }));
-      if (!lib.length) { try { lib = await api("/api/library"); } catch {} }
-      d = { auth: P.auth, playlists: libp.playlists };
+      // Se pinta al instante con lo último guardado y la cuenta de YouTube se trae por partes, sin bloquear
+      const hc = LS.get("homeCache", null);
+      d = { auth: P.auth || !!hc?.auth, playlists: hc?.playlists || [] };
+      (async () => {
+        const home = () => JSON.stringify([M.page, M.q, M.filter, M.id]) === my;
+        try {
+          const st = await mapi("status").catch(() => ({ auth: false })); P.auth = !!st.auth;
+          if (home()) { M.data = { auth: P.auth, playlists: d.playlists }; renderMusic(); }
+          if (!lib.length) api("/api/library").then(l => { lib = l; if (home()) renderMusic(); }).catch(() => {});
+          if (!P.auth) { LS.set("homeCache", { auth: false, playlists: [] }); return; }
+          const libp = await mapi("library").catch(() => ({ playlists: d.playlists }));
+          LS.set("homeCache", { auth: true, playlists: libp.playlists || [] });
+          if (home()) { M.data = { auth: true, playlists: libp.playlists || [] }; renderMusic(); }
+          setTimeout(() => { try { importYtLikes(); } catch {} }, 2500);
+        } catch {}
+      })();
     } else if (M.page === "search") d = M.q ? (saveSearch(M.q), await mapi("search", { q: M.q, filter: M.filter === "all" ? null : M.filter })) : null;
     else if (M.page === "liked") d = await mapi("liked");
     else if (M.page === "likes") {
@@ -3278,6 +3289,14 @@ function renderMusic() {
       saveCol(); paint();
     };
   }
+  const cn = $("#mClone"); if (cn && M.data) cn.onclick = async () => {
+    const name = await ask("Guardar como mi playlist", "Nombre", M.data.title || "Playlist"); if (!name) return;
+    const tr = (M.data.tracks || []).map(slim);
+    const pl = { id: "pl" + Date.now().toString(36), name, items: tr, created: Date.now(), from: M.id };
+    COL.playlists.unshift(pl); saveCol();
+    toast(`«${name}» ya es tuya (${tr.length} canciones)`);
+    openMusicPage({ page: "onxpl", id: pl.id });
+  };
   const br = $("#mRadio"); if (br) br.onclick = async () => { const s = (M.data.songs || [])[0]; if (!s) return; try { const r = await mapi("radio", { id: s.id }); playList(r.tracks || [], 0, { keepOrder: true }); } catch (e) { toast(e.message, true); } };
   const tp = root.querySelector(".topcard"); if (tp) tp.onclick = e => { const d = M.data.top; if (d.kind === "song") playList([d]); else if (e.target.closest(".playfab")) playCollection(d.kind, d.id); else openMusicPage({ page: d.kind, id: d.id }); };
   rowArrows(root); hideTip();
@@ -3435,6 +3454,7 @@ function collectionHTML(d) {
   return `<div class="coll">${cover}<div style="min-width:0"><div class="k">${kind}</div><h2>${esc(d.title)}</h2><div class="s">${esc(d.sub || "")}${tr.length ? ` · ${tr.length} canciones, ${Math.round(total / 60)} min` : ""}</div></div></div>
     <div class="coll-bar"><button class="bigplay" id="mPlayAll" data-tip="Reproducir">${icon("i-play", 24)}</button>
       <button class="icon-btn" id="mShuffle" data-tip="Reproducir en aleatorio" style="width:44px;height:44px">${icon("i-shuffle", 22)}</button>
+      ${(M.page === "album" || M.page === "playlist") && (M.data.tracks || []).length ? `<button class="btn btn-acc btn-sm" id="mClone" style="height:44px;padding:0 16px">${icon("i-plus", 18)}Guardar como mía</button>` : ""}
       ${(M.page === "album" || M.page === "playlist") ? `<button class="icon-btn art-like" id="mColLike" data-tip="Guardar en Mis álbumes (no lo descarga)" style="width:44px;height:44px">${icon("i-heart", 24)}</button>` : ""}
       ${d.playlistId && M.page !== "liked" ? `<button class="icon-btn" id="mDlAll" data-tip="Descargar todo en MP3" style="width:44px;height:44px">${icon("i-dl", 22)}</button>` : ""}</div>
     ${tr.length ? trackRows(tr, { album: d.kind !== "album" }) : `<div class="m-empty">${M.page === "local" ? "Todavía no descargas música. Las canciones que bajes en MP3 aparecerán aquí." : "No hay canciones."}</div>`}`;

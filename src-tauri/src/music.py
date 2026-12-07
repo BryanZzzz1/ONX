@@ -397,13 +397,45 @@ def c_playlist(a):
     pid = a["id"]
     if pid.startswith("VL"):
         pid = pid[2:]
-    r = y.get_playlist(pid, limit=a.get("limit", 300))
+    try:
+        r = y.get_playlist(pid, limit=a.get("limit", 300))
+    except Exception as e:  # noqa: BLE001
+        if any(k in str(e) for k in ("HTTPSConnectionPool", "Max retries", "ProxyError", "NameResolution", "timed out")):
+            raise
+        return _playlist_ydl(pid, e)   # listas de videos normales de YouTube: YouTube Music no las abre
     author = r.get("author")
     if isinstance(author, dict):
         author = author.get("name")
     return {"kind": "playlist", "title": r.get("title", ""), "thumb": thumb(r), "artist": author or "",
             "sub": " · ".join(x for x in ["Playlist", author or "", f"{r.get('trackCount') or len(r.get('tracks') or [])} canciones"] if x),
             "playlistId": pid, "tracks": tracks(r.get("tracks"))}
+
+
+def _playlist_ydl(pid, err):
+    """Respaldo: lee la playlist como lista de YouTube normal (videos de cualquier usuario)."""
+    try:
+        r = _ydl_inproc("https://www.youtube.com/playlist?list=" + pid,
+                        {"extract_flat": "in_playlist", "playlistend": 500, "ignoreerrors": True}, 90)
+    except Exception as e:  # noqa: BLE001
+        log(f"playlist {pid}: {err} / {e}")
+        raise UserError("No pude abrir esa playlist. Puede ser privada o estar borrada.") from e
+    out = []
+    for e in (r.get("entries") or []):
+        if not e or not e.get("id") or len(str(e["id"])) != 11:
+            continue
+        t = e.get("title") or ""
+        if t in ("[Private video]", "[Deleted video]"):
+            continue
+        out.append({"id": e["id"], "title": t, "artist": re.sub(r"\s*-\s*Topic$", "", e.get("uploader") or e.get("channel") or ""),
+                    "artistId": e.get("channel_id") or None, "album": "", "albumId": None,
+                    "duration": int(e.get("duration") or 0), "thumb": f"https://i.ytimg.com/vi/{e['id']}/hqdefault.jpg",
+                    "explicit": False, "liked": False, "video": False})
+    if not out:
+        raise UserError("Esa playlist no tiene canciones disponibles (puede ser privada).")
+    author = r.get("uploader") or r.get("channel") or ""
+    return {"kind": "playlist", "title": r.get("title") or "Playlist", "thumb": out[0]["thumb"], "artist": author,
+            "sub": " · ".join(x for x in ["Playlist", author, f"{len(out)} canciones"] if x),
+            "playlistId": pid, "tracks": out}
 
 
 def c_liked(a):
