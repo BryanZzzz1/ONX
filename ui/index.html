@@ -1299,7 +1299,7 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 /* La cuenta ONX (Supabase) está apagada: el inicio de sesión es con YouTube */
 #accPanel{display:none!important}
 .dl-sum{margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--glass2);border:1px solid var(--stroke)}
-.dl-sum b{font-size:15px}.dl-sum span{display:block;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.dl-sum b{font-size:15px}.dl-sum span{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dl-sum .bar{margin-top:10px}
 .rs-drop{position:fixed;left:12px;right:12px;z-index:70;border-radius:18px;padding:12px;background:var(--pop);border:1px solid var(--stroke2);box-shadow:0 20px 50px -16px rgba(0,0,0,.7);display:none}
 .rs-drop.show{display:block}
@@ -1719,10 +1719,20 @@ async function api(path, body) {
   return j;
 }
 const DLQ = { n: 0, t: 0 };
+/* Descarga de una playlist: sus canciones cuentan como UNA descarga (el botón muestra 1) */
+const BATCH = { ids: new Set(), name: "", total: 0, notified: true };
+const inBatch = j => BATCH.ids.has(j.id);
+const batchLeft = () => state.jobs.filter(j => inBatch(j) && ACTIVE.includes(j.status)).length;
 /* Aviso único de descargas: «Descargando 5 de 20» con barra; al terminar, un resumen. */
 const DLB = { ids: new Set(), done: 0, last: "" };
 function dlToast(newDone) {
-  const active = state.jobs.filter(j => ACTIVE.includes(j.status));
+  newDone = newDone.filter(j => !inBatch(j));
+  if (BATCH.total && !BATCH.notified && BATCH.ids.size >= BATCH.total && !batchLeft()) {
+    BATCH.notified = true;
+    const ok = state.jobs.filter(j => inBatch(j) && j.status === "done").length;
+    toast(`Playlist «${BATCH.name}» descargada · ${ok} canciones`, false, "dl", { ms: 6000 });
+  }
+  const active = state.jobs.filter(j => ACTIVE.includes(j.status) && !inBatch(j));
   active.forEach(j => DLB.ids.add(j.id));
   newDone.forEach(j => { DLB.ids.add(j.id); DLB.done++; DLB.last = j.title; });
   const total = DLB.ids.size;
@@ -2120,7 +2130,7 @@ function qualityOptions() {
   return [{ v: "best", label: "Auto (máxima calidad)" }].concat(hs.map(h => ({ v: String(h), label: h + "p" + (QNAME(h) ? " · " + QNAME(h) : "") })));
 }
 function renderBottom() {
-  const active = state.jobs.filter(j => ACTIVE.includes(j.status)).length;
+  const active = state.jobs.filter(j => ACTIVE.includes(j.status) && !inBatch(j)).length + (batchLeft() ? 1 : 0);
   const b = $("#sBadge"); b.textContent = active; b.classList.toggle("hide", !active);
   const ab = $("#aBadge"); ab.textContent = active; ab.classList.toggle("hide", !active);
   const audio = tab === "audio";
@@ -2704,12 +2714,13 @@ async function toggleLike(t) {
   try { await mapi("rate", { id: t.id, like: !t.liked }); t.liked = !t.liked; if (P.cur && tkey(P.cur) === tkey(t)) P.cur.liked = t.liked; toast(t.liked ? "Agregada a Me gusta" : "Quitada de Me gusta"); npChanged(); document.querySelectorAll(`[data-like="${CSS.escape(t.id)}"]`).forEach(b => b.classList.toggle("on", t.liked)); }
   catch (e) { needsLogin(e.message) || /iniciar sesión/i.test(e.message) ? openLogin({ reason: "Inicia sesión para usar Me gusta y tu biblioteca de YouTube Music." }) : toast(e.message, true); }
 }
-async function downloadTrack(t) {
+async function downloadTrack(t, inPlaylist) {
   if (!t) return;
   if (t.path) return api("/api/reveal", { path: t.path });
   const id = await songId(t, true);
   api("/api/download", { url: "https://music.youtube.com/watch?v=" + id, quality: "audio", playlist: false, meta: { title: t.title, thumbnail: t.thumb } })
-    .then(() => { DLQ.n++; clearTimeout(DLQ.t); DLQ.t = setTimeout(() => DLQ.n = 0, 5000); toast(DLQ.n > 1 ? `${DLQ.n} canciones agregadas a las descargas` : "Descargando «" + t.title + "» en MP3", false, "dlq"); poll(); }).catch(e => toast(e.message, true, "dlerr"));
+    .then(r => {
+      if (inPlaylist) { BATCH.ids.add(r.id); return poll(); } DLQ.n++; clearTimeout(DLQ.t); DLQ.t = setTimeout(() => DLQ.n = 0, 5000); toast(DLQ.n > 1 ? `${DLQ.n} canciones agregadas a las descargas` : "Descargando «" + t.title + "» en MP3", false, "dlq"); poll(); }).catch(e => toast(e.message, true, "dlerr"));
 }
 function downloadCollection(d) {
   if (!d.playlistId) return toast("Esta colección no se puede descargar completa", true);
@@ -3272,7 +3283,13 @@ function renderMusic() {
   const bp = $("#mPlayAll"); if (bp) bp.onclick = () => playList(M.data.tracks || M.data.songs || [], 0, { keepOrder: !P.shuffle });
   const bs = $("#mShuffle"); if (bs) bs.onclick = () => { const tr = M.data.tracks || M.data.songs || []; if (tr.length) { P.queue = shuffleArr(tr); P.idx = -1; playAt(0); } };
   const bd = $("#mDlAll"); if (bd) bd.onclick = () => downloadCollection(M.data);
-  const ds = $("#mDlSongs"); if (ds) ds.onclick = () => { (M.data.tracks || []).filter(t => t.id).forEach(t => downloadTrack(t)); };
+  const ds = $("#mDlSongs"); if (ds) ds.onclick = () => {
+    const trs = (M.data.tracks || []).filter(t => t.id);
+    if (trs.length < 2) return trs.forEach(t => downloadTrack(t));
+    BATCH.ids = new Set(); BATCH.name = M.data.title || "playlist"; BATCH.total = trs.length; BATCH.notified = false;
+    toast(`Descargando playlist «${BATCH.name}»…`);
+    trs.forEach(t => downloadTrack(t, true));
+  };
   const pr = $("#mPlRen"); if (pr) pr.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); const n = await ask("Cambiar nombre", "Nombre", pl.name); if (n) { pl.name = n; saveCol(); M.data = null; renderMusic(); loadMusic(); } };
   const pd = $("#mPlDel"); if (pd) pd.onclick = () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl && confirm(`¿Eliminar la playlist «${pl.name}»?`)) { COL.playlists = COL.playlists.filter(p => p.id !== M.id); saveCol(); toast("Playlist eliminada"); openMusicPage({ page: "home" }); } };
   root.querySelectorAll("[data-lcat]").forEach(c => c.onclick = async () => { if (c.dataset.lcat === "+") { const n = await ask("Nueva categoría de Me gusta", "Ej.: Para entrenar"); if (n && !COL.likes.cats.includes(n)) { COL.likes.cats.push(n); saveCol(); } renderMusic(); return; } openMusicPage({ page: "likes", id: c.dataset.lcat }, true); });
@@ -4927,14 +4944,20 @@ try { const _toast = toast; toast = function (m) { try { if (window.OnxAndroid &
     const list = document.getElementById("dlSheetList"); if (!list) return;
     if (!jobs.length) { list.innerHTML = `<div class="dl-sheet-empty">Aún no has descargado nada.<br>Usa el menú ⋯ de una canción o «Descargar» en un video.</div>`; return; }
     list.querySelector(".dl-sheet-empty")?.remove();
-    const q = jobs.filter(j => j.status === "queued"), tot = DLB.ids.size;
+    const bj = jobs.filter(inBatch), others = jobs.filter(j => !inBatch(j));
     let sum = document.getElementById("dlSum");
     if (!sum) { sum = document.createElement("div"); sum.id = "dlSum"; sum.className = "dl-sum"; list.parentNode.insertBefore(sum, list); }
-    if (tot > 1 && jobs.some(j => ACTIVE.includes(j.status))) {
+    if (BATCH.total > 1 && bj.length) {
+      const done = bj.filter(j => j.status === "done").length, bad = bj.filter(j => j.status === "error" || j.status === "cancelled").length;
+      const cur = bj.find(j => j.status === "downloading" || j.status === "processing");
+      const fin = !batchLeft() && bj.length >= BATCH.total;
+      const pct = Math.min(100, (done + bad + (cur ? (cur.progress || 0) / 100 : 0)) / BATCH.total * 100);
       sum.style.display = "";
-      sum.innerHTML = `<b>Descargando ${Math.min(DLB.done + 1, tot)} de ${tot}</b><div class="bar"><i style="width:${(DLB.done / tot * 100).toFixed(1)}%"></i></div><span>${q.length} en cola</span>`;
+      sum.innerHTML = `<b>Playlist «${esc(BATCH.name)}»</b>` + (fin
+        ? `<span>Listo · ${done} de ${BATCH.total} canciones${bad ? " · " + bad + " con error" : ""}</span><div class="bar"><i style="width:100%"></i></div>`
+        : `<span>Descargando ${Math.min(done + bad + 1, BATCH.total)} de ${BATCH.total}${cur ? " · " + esc(cur.title) : ""}</span><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div>`);
     } else sum.style.display = "none";
-    renderJobs(list, q.length > 1 ? jobs.filter(j => j.status !== "queued") : jobs, false, "dj-");
+    renderJobs(list, others, false, "dj-");
   };
   window.dlSheetRefresh = jobs => { if (open) render(jobs); };
   $("#dlTop").onclick = async () => {
@@ -4946,7 +4969,7 @@ try { const _toast = toast; toast = function (m) { try { if (window.OnxAndroid &
     document.body.appendChild(el); open = true;
     const close = () => { open = false; el.classList.remove("open"); setTimeout(() => el.remove(), 220); };
     el.querySelector(".tsheet-bg").onclick = close;
-    el.querySelector("#dlClear").onclick = () => api("/api/clear", {}).then(poll);
+    el.querySelector("#dlClear").onclick = () => { if (!batchLeft()) { BATCH.ids = new Set(); BATCH.total = 0; } api("/api/clear", {}).then(poll); };
     requestAnimationFrame(() => el.classList.add("open"));
     try { state = await api("/api/state"); } catch {}
     render([...(state.jobs || [])].reverse());
