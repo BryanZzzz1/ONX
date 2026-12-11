@@ -2699,18 +2699,29 @@ function audioQ() {
   if (offline()) return "low";   // sin internet: sirve cualquier calidad que ya esté guardada
   if (!document.documentElement.classList.contains("mobile")) return "normal";
   const c = navigator.connection, cell = !!c && (c.type === "cellular" || (!c.type && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ""))));
-  const q = cell ? LS.get("aqm", "low") : LS.get("aqw", "high");
+  const q = cell ? LS.get("aqm", "normal") : LS.get("aqw", "high");
   return AQ[q] ? q : "normal";
 }
+/* Calidad real del audio que suena (se muestra en el mini reproductor del móvil) */
+const AUDIO_QL = { 139: "AAC 48 kbps", 140: "AAC 128 kbps", 249: "Opus 50 kbps", 250: "Opus 65 kbps", 251: "Opus 130 kbps" };
+function audioLabel(r) {
+  if (r.itag && AUDIO_QL[r.itag]) return AUDIO_QL[r.itag];
+  const p = r.path || "";
+  if (/\.webm$/i.test(p)) return "Opus 130 kbps";
+  if (/-lo\.[a-z0-9]+$/i.test(p)) return "AAC 48 kbps";
+  return /\.(m4a|mp4)$/i.test(p) ? "AAC 128 kbps" : "";
+}
 async function srcFor(t) {
+  t.qlabel = "";
   if (t.path) return media(t.path);
   const id = await songId(t);
   if (id.length === 11) {
     // Arranque rápido: empieza a sonar con el enlace directo apenas se resuelve; la caché se llena sola en segundo plano
-    try { const q = await api("/api/music/quick", { id, q: t.off ? "low" : audioQ(), only: !!t.off || offline() }); return q.path ? media(q.path) : q.url; } catch (e) { if (t.off || offline()) throw e; }
+    try { const q = await api("/api/music/quick", { id, q: t.off ? "low" : audioQ(), only: !!t.off || offline() }); t.qlabel = audioLabel(q); return q.path ? media(q.path) : q.url; } catch (e) { if (t.off || offline()) throw e; }
   }
   if (t.off || offline()) throw new Error("Esta canción no está guardada en este equipo para escucharla sin conexión.");
   const r = await api("/api/music/prepare", { id, q: t.off ? "low" : audioQ() });
+  t.qlabel = audioLabel(r);
   return media(r.path);
 }
 function prefetch() {
@@ -4525,7 +4536,7 @@ if (html.classList.contains("mobile")) {
 (() => {
   if (!document.documentElement.classList.contains("mobile")) return;
   const np = $("#pArtist").parentElement, t = document.createElement("div"); t.className = "ptime"; np.appendChild(t);
-  const pd = $("#pDur"), pc = $("#pCur"), up = () => { const v = pd.textContent; t.textContent = v && v !== "0:00" ? (pc.textContent || "0:00") + " / " + v : ""; };
+  const pd = $("#pDur"), pc = $("#pCur"), up = () => { const v = pd.textContent; t.textContent = v && v !== "0:00" ? (pc.textContent || "0:00") + " / " + v + (P.cur?.qlabel ? " · " + P.cur.qlabel : "") : ""; };
   setInterval(up, 400); up();
 })();
 
@@ -4650,7 +4661,7 @@ window.onxBack = () => {
   if (!document.documentElement.classList.contains("mobile")) return;
   $("#toolsTitle").textContent = "Actualizaciones"; $("#toolsNote").textContent = "ONX te avisa solo cuando hay una versión nueva.";
   $("#aqBox").classList.remove("hide");
-  const draw = () => [["aqW", "aqw", "high"], ["aqM", "aqm", "low"]].forEach(([id, k, d]) => {
+  const draw = () => [["aqW", "aqw", "high"], ["aqM", "aqm", "normal"]].forEach(([id, k, d]) => {
     const cur = LS.get(k, d), box = $("#" + id);
     box.innerHTML = Object.entries(AQ).map(([v, n]) => `<button class="chip ${cur === v ? "on" : ""}" data-v="${v}">${n}</button>`).join("");
     box.querySelectorAll(".chip").forEach(b => b.onclick = () => { LS.set(k, b.dataset.v); draw(); toast("Calidad guardada: " + AQ[b.dataset.v]); });

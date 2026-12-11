@@ -194,7 +194,7 @@ impl Music {
         }
         let out = dir.join(format!("{}.%(ext)s", qkey(id, q))).to_string_lossy().into_owned();
         let v = self.call_t("aplay", json!({"id": id, "out": out, "q": q}), 60)?;
-        Ok(json!({"url": v["url"]}))
+        Ok(json!({"url": v["url"], "itag": v["itag"]}))
     }
 
     /// Deja el audio de una canción en la caché y devuelve la ruta (dedupe de pedidos simultáneos).

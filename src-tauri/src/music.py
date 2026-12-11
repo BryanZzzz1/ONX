@@ -915,6 +915,7 @@ _ytx_lock = threading.Lock()
 _ytx_vd = {"v": None, "t": 0.0, "retry": 0.0}   # visitorData anónimo (identidad de visitante) y su hora
 _ytx_health = {}                                 # cliente -> {"fails": n, "until": hora}: los que fallan seguido descansan un rato
 _ytx_http = None
+_uitag = {}   # «id:calidad» -> itag del audio elegido (para mostrar la calidad real en la app)
 
 
 def _ytx_session():
@@ -1052,6 +1053,7 @@ def _ytx_resolve(vid, q="normal"):
                 m = re.search(r"[?&]expire=(\d+)", f["url"])
                 if m:
                     ttl = max(60, min(UTTL, int(m.group(1)) - time.time() - 600))
+                _uitag[vid + ":" + q] = f.get("itag")
                 log(f"ytx {vid} {q} ok con {cl['name']} itag {f.get('itag')} en {time.time() - t0:.2f}s")
                 return (f["url"], {"User-Agent": cl["ua"]}, ext, time.time() - (UTTL - ttl))
             except Exception as e:  # noqa: BLE001
@@ -1153,6 +1155,7 @@ def _resolve(vid, url, q="normal", ytdlp=True):
             raise UserError("No se encontró el audio de esta canción.")
         hdrs = dict(f.get("http_headers") or info.get("http_headers") or {})
         res = (direct, hdrs, f.get("ext") or "m4a", time.time())
+        _uitag[ck] = int(f["format_id"]) if str(f.get("format_id", "")).isdigit() else None
         _ucache[ck] = res
         if len(_ucache) > 300:
             for k in sorted(_ucache, key=lambda k: _ucache[k][3])[:100]:
@@ -1185,7 +1188,7 @@ def c_aplay(a):
             log("aplay cache: " + str(e))
             _ucache.pop(ck, None)
     threading.Thread(target=bg, daemon=True).start()
-    return {"url": _register(direct, hdrs)}
+    return {"url": _register(direct, hdrs), "itag": _uitag.get(ck)}
 
 # ----------------------------------------------------------------- videos de YouTube
 import secrets
