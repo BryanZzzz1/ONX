@@ -47,6 +47,26 @@ class MainActivity : TauriActivity() {
       try { if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i) } catch (_: Throwable) {}
     }
 
+    /** Notificación de descargas: active=true muestra el avance (pct 0-100, o -1 sin barra); active=false la cierra y deja el aviso final (si text no está vacío). */
+    @JavascriptInterface
+    fun dlNotify(active: Boolean, title: String, text: String, pct: Int) {
+      try {
+        val nm = getSystemService(android.content.Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        if (android.os.Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(android.app.NotificationChannel("onx_downloads", "Descargas", android.app.NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
+        val open = android.app.PendingIntent.getActivity(this@MainActivity, 1, Intent(this@MainActivity, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK), android.app.PendingIntent.FLAG_IMMUTABLE)
+        val b = if (android.os.Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(this@MainActivity, "onx_downloads") else android.app.Notification.Builder(this@MainActivity)
+        b.setSmallIcon(R.drawable.ic_stat_onx).setContentTitle(title).setContentText(text).setContentIntent(open).setShowWhen(false)
+        if (active) {
+          b.setOngoing(true).setOnlyAlertOnce(true)
+          if (pct >= 0) b.setProgress(100, pct.coerceIn(0, 100), false) else b.setProgress(0, 0, true)
+          nm.notify(4108, b.build())
+        } else if (text.isNotEmpty()) {
+          b.setOngoing(false).setAutoCancel(true).setProgress(0, 0, false)
+          nm.notify(4108, b.build())
+        } else nm.cancel(4108)
+      } catch (_: Throwable) {}
+    }
+
     @JavascriptInterface
     fun version(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
 

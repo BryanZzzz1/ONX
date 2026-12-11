@@ -2388,26 +2388,179 @@ def _tag_m4a(path, info, thumb_bytes):
 
 
 def _square_cover(url):
-    """Descarga la carátula y la recorta al cuadrado del centro (JPG)."""
+    """Descarga la carátula y la recorta al cuadrado del centro (JPG). Reintenta y, si la miniatura falla, prueba la de i.ytimg.com."""
+    import io
+    import requests
+    from PIL import Image
+    urls = [url] if url else []
+    m = re.search(r"/vi(?:_webp)?/([\w-]{11})/", url or "")
+    if m:
+        urls += [f"https://i.ytimg.com/vi/{m.group(1)}/{n}.jpg" for n in ("maxresdefault", "hqdefault")]
+    for u in urls:
+        for attempt in range(2):
+            try:
+                r = requests.get(u, timeout=15)
+                if r.status_code != 200 or len(r.content) < 2000:
+                    break
+                im = Image.open(io.BytesIO(r.content)).convert("RGB")
+                w, h = im.size
+                sq = min(w, h)
+                im = im.crop(((w - sq) // 2, (h - sq) // 2, (w - sq) // 2 + sq, (h - sq) // 2 + sq))
+                if sq > 800:
+                    im = im.resize((800, 800))
+                b = io.BytesIO()
+                im.save(b, "JPEG", quality=92)
+                return b.getvalue()
+            except Exception as e:  # noqa: BLE001
+                log(f"carátula ({attempt + 1}): {str(e)[:100]}")
+    return None
+
+
+def _cover_dir():
+    d = os.path.join(os.path.dirname(COOKIES or ".") or ".", "covers")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _cover_key(path):
+    import hashlib
+    return hashlib.md5(os.path.basename(path).lower().encode("utf-8", "replace")).hexdigest()
+
+
+def _cover_file(path):
+    return os.path.join(_cover_dir(), _cover_key(path) + ".jpg")
+
+
+def _cover_embedded(path):
+    """Carátula incrustada en el archivo (M4A/MP3/FLAC/OGG) o None."""
     try:
-        import io
-        import requests
-        from PIL import Image
-        r = requests.get(url, timeout=20)
-        im = Image.open(io.BytesIO(r.content)).convert("RGB")
-        w, h = im.size
-        m = min(w, h)
-        im = im.crop(((w - m) // 2, (h - m) // 2, (w - m) // 2 + m, (h - m) // 2 + m))
-        if m > 800:
-            im = im.resize((800, 800))
-        b = io.BytesIO()
-        im.save(b, "JPEG", quality=92)
-        return b.getvalue()
+        import mutagen
+        f = mutagen.File(path)
+        if f is None:
+            return None
+        tags = getattr(f, "tags", None)
+        if f.__class__.__name__ == "MP4" and tags and tags.get("covr"):
+            return bytes(tags["covr"][0])
+        if tags is not None and hasattr(tags, "getall"):
+            ap = tags.getall("APIC")
+            if ap:
+                return ap[0].data
+        if getattr(f, "pictures", None):
+            return f.pictures[0].data
     except Exception as e:  # noqa: BLE001
-        log(f"carátula: {e}")
-        return None
+        log(f"carátula incrustada: {str(e)[:80]}")
+    return None
 
 
+def _cover_store(path, data):
+    try:
+        with open(_cover_file(path), "wb") as fh:
+            fh.write(data)
+        return True
+    except OSError:
+        return False
+
+
+def c_covers(a):
+    """Carátulas guardadas en el teléfono de las canciones descargadas: {ruta: enlace local}.
+    Sin `fetch` solo usa lo que ya hay (rápido, sin internet). Con `fetch` baja las que faltan
+    (miniatura guardada o, si no hay, la de la búsqueda en YouTube Music)."""
+    out, fetched = {}, 0
+    for it in (a.get("items") or [])[:60]:
+        path = it.get("path") or ""
+        if not path or not os.path.isfile(path):
+            continue
+        cf = _cover_file(path)
+        if not os.path.isfile(cf) or os.path.getsize(cf) < 1000:
+            data = _cover_embedded(path)
+            if not data and a.get("fetch"):
+                data = _square_cover(it.get("thumb") or "")
+                if not data and (it.get("title") or "").strip():
+                    try:
+                        q = f"{it.get('artist') or ''} {it['title']}".strip()
+                        for t in tracks(yt().search(q, filter="songs", limit=3))[:1]:
+                            data = _square_cover(t.get("thumb") or "")
+                    except Exception as e:  # noqa: BLE001
+                        log(f"carátula por búsqueda: {str(e)[:80]}")
+                if data:
+                    fetched += 1
+            if data:
+                _cover_store(path, data)
+        if os.path.isfile(cf) and os.path.getsize(cf) >= 1000:
+            out[path] = _register("file:" + cf, {})
+    return {"covers": out, "fetched": fetched}
+
+
+# ---------------------------------------------------------------- Spotify (solo datos públicos de la lista)
+def c_spimport(a):
+    """Lee una playlist, álbum o canción pública de Spotify por su enlace (título, artistas y duración).
+    No usa cuenta ni descarga nada de Spotify: después ONX busca cada tema en YouTube Music."""
+    import requests
+    u = (a.get("url") or "").strip()
+    m = re.search(r"open\.spotify\.com/(?:intl-[a-z]+/)?(playlist|album|track)/([A-Za-z0-9]+)", u)
+    if not m:
+        raise UserError("Pega un enlace de Spotify de una playlist o un álbum (open.spotify.com/playlist/…).")
+    kind, sid = m.groups()
+    try:
+        r = requests.get(f"https://open.spotify.com/embed/{kind}/{sid}", headers={"User-Agent": _YTX_UA_WEB, "Accept-Language": "es"}, timeout=15)
+    except Exception as e:  # noqa: BLE001
+        raise UserError("No se pudo conectar con Spotify. Revisa tu internet.") from e
+    mm = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', r.text, re.S)
+    if r.status_code != 200 or not mm:
+        raise UserError("Spotify no entregó esa lista (¿es privada?). Solo funcionan listas públicas.")
+    try:
+        e = json.loads(mm.group(1))["props"]["pageProps"]["state"]["data"]["entity"]
+    except (KeyError, ValueError) as ex:
+        raise UserError("No pude leer la lista de Spotify (cambió su formato).") from ex
+    tl = e.get("trackList")
+    if not tl:
+        tl = [{"title": e.get("title") or e.get("name"), "subtitle": e.get("subtitle") or "", "duration": e.get("duration")}] if kind == "track" else []
+    items = [{"title": x.get("title") or "", "artist": re.sub(r"\s+", " ", (x.get("subtitle") or "").replace("\xa0", " ")).strip(),
+              "duration": int((x.get("duration") or 0) / 1000)} for x in tl if x.get("title")]
+    cover = ""
+    try:
+        srcs = (e.get("coverArt") or {}).get("extractedColors") and (e.get("coverArt") or {}).get("sources") or (e.get("coverArt") or {}).get("sources") or []
+        cover = (srcs[-1] if srcs else {}).get("url", "")
+    except Exception:  # noqa: BLE001
+        cover = ""
+    if not items:
+        raise UserError("La lista está vacía o Spotify no la muestra.")
+    return {"name": e.get("name") or e.get("title") or "Playlist de Spotify", "kind": kind, "cover": cover, "tracks": items}
+
+
+def _norm_t(x):
+    x = re.sub(r"\(.*?\)|\[.*?\]|feat\.?.*$|ft\.?.*$|- .*remaster.*$", " ", (x or "").lower())
+    return " ".join(re.findall(r"\w+", x, flags=re.U))
+
+
+def c_spmatch(a):
+    """Busca en YouTube Music la canción que corresponde a un tema de Spotify (por título, artista y duración)."""
+    title, artist, dur = a.get("title") or "", a.get("artist") or "", int(a.get("duration") or 0)
+    first = (artist.split(",")[0] if artist else "").strip()
+    best, score = None, 0.0
+    tt = set(_norm_t(title).split())
+    for q in (f"{first} {title}".strip(), title):
+        try:
+            res = tracks(yt().search(q, filter="songs", limit=6))
+        except Exception as e:  # noqa: BLE001
+            if any(k in str(e) for k in ("HTTPSConnectionPool", "Max retries", "NameResolution", "timed out")):
+                raise
+            res = []
+        for t in res:
+            ct = set(_norm_t(t["title"]).split())
+            sim = len(tt & ct) / max(1, len(tt | ct))
+            sc = sim * 2 + (1.0 if first and _norm_t(first)[:6] in _norm_t(t["artist"]) else 0)
+            if dur and t.get("duration"):
+                dd = abs(t["duration"] - dur)
+                sc += 1.0 if dd <= 4 else 0.5 if dd <= 12 else -0.5
+            if sc > score:
+                best, score = t, sc
+        if best and score >= 2.0:
+            break
+    return {"track": best if best and score >= 1.2 else None, "score": round(score, 2)}
+
+
+_dls = {}
 _dls = {}
 
 
@@ -2563,10 +2716,14 @@ def _dl_one(st, url, quality, tmpdir, playlist_title=""):
         st["title"] = meta.get("track") or meta.get("title") or st["title"]
         st["thumbnail"] = meta.get("thumbnail") or st["thumbnail"]
         st["status"] = "processing"
-        _tag_m4a(path, meta, _square_cover(meta.get("thumbnail")) if meta.get("thumbnail") else None)
+        cover = _square_cover(meta.get("thumbnail")) if meta.get("thumbnail") else None
+        _tag_m4a(path, meta, cover)
         artist = meta.get("artist") or ", ".join(meta.get("artists") or [])
         base = _safe_name((artist + " - " if artist else "") + (meta.get("track") or meta.get("title") or "ONX"))
-        return _publish_checked(path, "audio", base + ".m4a", "audio/mp4"), meta
+        final = _publish_checked(path, "audio", base + ".m4a", "audio/mp4")
+        if cover:
+            _cover_store(final, cover)   # copia local de la carátula: se ve sin internet y en la notificación
+        return final, meta
     vf, af = _dl_formats(url, h, tmpdir, "v", hook)
     st["status"] = "processing"
     st["progress"] = 98
