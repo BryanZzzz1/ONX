@@ -808,6 +808,16 @@ def c_fetch(a):
     import tempfile
     import yt_dlp
     url, out = a["url"], a["out"]
+    mv = re.search(r"[?&]v=([\w-]{11})(?:&|$)", url)
+    if mv:   # motor propio: ~0,1 s para resolver y la descarga por tramos; si falla, sigue yt-dlp como antes
+        try:
+            q = a.get("q") if a.get("q") in _FMT else "normal"
+            direct, hdrs, ext, _t = _resolve(mv.group(1), url, q, ytdlp=False)
+            dest = out.replace("%(ext)s", ext)
+            _ytx_download(direct, hdrs, dest)
+            return {"path": dest}
+        except Exception as e:  # noqa: BLE001
+            log(f"fetch propio falló, se usa yt-dlp: {str(e)[:120]}")
     opts = {
         "quiet": True, "no_warnings": True, "noprogress": True, "noplaylist": True,
         "format": _FMT.get(a.get("q"), _FMT["normal"]),
@@ -883,9 +893,223 @@ _ulock_g = threading.Lock()
 UTTL = 4 * 3600
 
 
-def _resolve(vid, url, q="normal"):
-    """Enlace directo del audio de una canción (con caché y sin repetir el trabajo si ya se está resolviendo)."""
-    import yt_dlp
+# ----------------------------------------------------------------- ytx: resolución propia del audio
+# Código propio de ONX (no usa ni copia ninguna librería de terceros para esto). Pide el audio a la API interna de
+# YouTube (/youtubei/v1/player) haciéndose pasar por clientes que entregan enlaces directos sin cifrar y sin token:
+# resolver una canción tarda ~0,1 s (yt-dlp: 4-15 s). Los clientes son datos (se pueden actualizar con un archivo
+# `ytx_clients.json` en la carpeta de datos, sin reinstalar). Si algo falla, _resolve cae a yt-dlp como siempre.
+_YTX_UA_WEB = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
+_YTX_CLIENTS = [
+    {"name": "ios_producer", "id": 92, "ver": "0.147.945",
+     "ua": "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+     "ctx": {"clientName": "IOS_PRODUCER", "clientVersion": "0.147.945", "deviceMake": "Apple", "deviceModel": "iPhone16,2",
+             "osName": "iPhone", "osVersion": "18.3.2.22D82"}},
+    {"name": "visionos", "id": 101, "ver": "1.02",
+     "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+     "ctx": {"clientName": "VISIONOS", "clientVersion": "1.02", "deviceMake": "Apple", "deviceModel": "RealityDevice17,1",
+             "osName": "visionOS", "osVersion": "26.5.23O471"}},
+]
+# itags de audio que se prefieren según la calidad (139 = AAC bajo, 140 = AAC 128k, 251 = Opus ~130k)
+_YTX_ITAGS = {"low": (139, 140), "normal": (140, 251, 139), "high": (251, 140, 139)}
+_ytx_lock = threading.Lock()
+_ytx_vd = {"v": None, "t": 0.0, "retry": 0.0}   # visitorData anónimo (identidad de visitante) y su hora
+_ytx_health = {}                                 # cliente -> {"fails": n, "until": hora}: los que fallan seguido descansan un rato
+_ytx_http = None
+
+
+def _ytx_session():
+    global _ytx_http
+    if _ytx_http is None:
+        import requests
+        _ytx_http = requests.Session()
+    return _ytx_http
+
+
+def _ytx_clients():
+    """Perfiles de cliente: los de fábrica o los del archivo ytx_clients.json (si existe y es válido)."""
+    try:
+        base = os.path.dirname(COOKIES) if COOKIES else ""
+        p = os.path.join(base, "ytx_clients.json") if base else ""
+        if p and os.path.isfile(p):
+            with open(p, encoding="utf-8") as f:
+                lst = json.load(f)
+            if isinstance(lst, list) and lst and all(isinstance(c, dict) and {"name", "id", "ver", "ua", "ctx"} <= set(c) for c in lst):
+                return lst
+    except (OSError, ValueError):
+        pass
+    return _YTX_CLIENTS
+
+
+def _ytx_visitor(force=False):
+    """visitorData anónimo: sin él varios clientes responden «no reproducible». Primero sw.js_data, si no la página."""
+    now = time.time()
+    with _ytx_lock:
+        if _ytx_vd["v"] and not force and now - _ytx_vd["t"] < 6 * 3600:
+            return _ytx_vd["v"]
+        if not force and now < _ytx_vd["retry"]:
+            return _ytx_vd["v"]            # fallo reciente: no insistir en cada canción
+    s = _ytx_session()
+    v = None
+    try:
+        r = s.get("https://www.youtube.com/sw.js_data", headers={"User-Agent": _YTX_UA_WEB}, timeout=5)
+        if r.status_code == 200:
+            v = json.loads(r.text.split("\n", 1)[1].lstrip())[0][2][0][0][13] or None
+    except Exception:  # noqa: BLE001
+        v = None
+    if not v:
+        try:
+            r = s.get("https://music.youtube.com/", headers={"User-Agent": _YTX_UA_WEB, "Accept-Language": "en-US,en;q=0.8"}, timeout=8)
+            m = re.search(r'"visitorData"\s*:\s*"([^"]+)"', r.text) or re.search(r'VISITOR_DATA["\\:\s]+([A-Za-z0-9%_=-]{10,})', r.text)
+            v = m.group(1) if m else None
+        except Exception:  # noqa: BLE001
+            v = None
+    with _ytx_lock:
+        if v:
+            _ytx_vd.update(v=v, t=time.time(), retry=0.0)
+        else:
+            _ytx_vd["retry"] = time.time() + 60
+        return _ytx_vd["v"]
+
+
+def _ytx_usable(name):
+    h = _ytx_health.get(name)
+    return not h or time.time() >= h.get("until", 0)
+
+
+def _ytx_mark(name, ok):
+    with _ytx_lock:
+        if ok:
+            _ytx_health.pop(name, None)
+            return
+        h = _ytx_health.setdefault(name, {"fails": 0, "until": 0})
+        h["fails"] += 1
+        if h["fails"] >= 3:   # 3 fallos seguidos: descansa 1, 2, 4… minutos (máx. 30)
+            h["until"] = time.time() + min(1800, 60 * 2 ** (h["fails"] - 3))
+
+
+def _ytx_player(cl, vid, vd):
+    ctx = dict(cl["ctx"], hl="en", gl="US")
+    if vd:
+        ctx["visitorData"] = vd
+    body = {"context": {"client": ctx, "request": {"useSsl": True}}, "videoId": vid, "contentCheckOk": True, "racyCheckOk": True}
+    h = {"User-Agent": cl["ua"], "X-YouTube-Client-Name": str(cl["id"]), "X-YouTube-Client-Version": cl["ver"],
+         "Origin": "https://www.youtube.com", "Content-Type": "application/json"}
+    if vd:
+        h["X-Goog-Visitor-Id"] = vd
+    r = _ytx_session().post("https://www.youtube.com/youtubei/v1/player?prettyPrint=false", json=body, headers=h, timeout=8)
+    if r.status_code != 200:
+        raise RuntimeError(f"HTTP {r.status_code}")
+    return r.json()
+
+
+def _ytx_pick(d, q):
+    """Mejor formato de audio con enlace directo según la calidad pedida, o None."""
+    ps = (d.get("playabilityStatus") or {}).get("status")
+    if ps != "OK":
+        return None, ps or "sin estado"
+    fmts = [f for f in (d.get("streamingData") or {}).get("adaptiveFormats", [])
+            if str(f.get("mimeType", "")).startswith("audio/") and f.get("url")]
+    for itag in _YTX_ITAGS.get(q, _YTX_ITAGS["normal"]):
+        for f in fmts:
+            if f.get("itag") == itag:
+                return f, "OK"
+    return None, "sin audio directo"
+
+
+def _ytx_probe(url, ua):
+    """Prueba barata (1 KB) de que el enlace sirve: YouTube a veces entrega enlaces que luego dan 403."""
+    r = _ytx_session().get(url, headers={"User-Agent": ua, "Range": "bytes=0-1023"}, timeout=8)
+    ok = r.status_code in (200, 206) and len(r.content) > 0
+    r.close()
+    return ok
+
+
+def _ytx_resolve(vid, q="normal"):
+    """(enlace directo, cabeceras, ext, hora) o None si ningún cliente propio pudo. Nunca lanza excepción."""
+    t0 = time.time()
+    try:
+        vd = _ytx_visitor()
+        clients = [c for c in _ytx_clients() if _ytx_usable(c["name"])]
+        if q == "high":
+            clients.sort(key=lambda c: c["name"] != "visionos")   # Opus (251) solo lo ofrece visionOS
+        why = []
+        for cl in clients:
+            try:
+                d = _ytx_player(cl, vid, vd)
+                f, st = _ytx_pick(d, q)
+                if f is None:
+                    # El video no se puede pedir de forma anónima o no tiene audio directo: no es culpa del cliente
+                    why.append(f"{cl['name']}:{st}")
+                    continue
+                if not _ytx_probe(f["url"], cl["ua"]):
+                    why.append(f"{cl['name']}:enlace rechazado")
+                    _ytx_mark(cl["name"], False)
+                    continue
+                _ytx_mark(cl["name"], True)
+                mt = str(f.get("mimeType", ""))
+                ext = "webm" if "webm" in mt else "m4a"
+                ttl = UTTL
+                m = re.search(r"[?&]expire=(\d+)", f["url"])
+                if m:
+                    ttl = max(60, min(UTTL, int(m.group(1)) - time.time() - 600))
+                log(f"ytx {vid} {q} ok con {cl['name']} itag {f.get('itag')} en {time.time() - t0:.2f}s")
+                return (f["url"], {"User-Agent": cl["ua"]}, ext, time.time() - (UTTL - ttl))
+            except Exception as e:  # noqa: BLE001
+                why.append(f"{cl['name']}:{str(e)[:60]}")
+                _ytx_mark(cl["name"], False)
+                if "visitor" in str(e).lower():
+                    vd = _ytx_visitor(force=True)
+        log(f"ytx {vid} {q} sin resultado en {time.time() - t0:.2f}s ({'; '.join(why) or 'sin clientes disponibles'}) → yt-dlp")
+    except Exception as e:  # noqa: BLE001
+        log(f"ytx {vid} error inesperado: {e}")
+    return None
+
+
+def _ytx_download(url, hdrs, dest, size=None):
+    """Baja el audio a un archivo por tramos con Range (YouTube corta las peticiones largas sin Range) y comprueba el tamaño."""
+    import requests
+    part = dest + ".part"
+    m = re.search(r"[?&]clen=(\d+)", url)
+    if size is None and m:
+        size = int(m.group(1))
+    pos, step, stalls = 0, 4 * 1024 * 1024, 0
+    try:
+        with open(part, "wb") as fh:
+            while size is None or pos < size:
+                h = dict(hdrs, Range=f"bytes={pos}-{pos + step - 1}")
+                with requests.get(url, headers=h, stream=True, timeout=20) as r:
+                    if r.status_code not in (200, 206):
+                        raise RuntimeError(f"HTTP {r.status_code}")
+                    cr = re.match(r"bytes (\d+)-(\d+)/(\d+)", r.headers.get("Content-Range", ""))
+                    if cr:
+                        size = int(cr.group(3))
+                    elif r.status_code == 200 and size is None:
+                        size = int(r.headers.get("Content-Length") or 0) or None
+                    n = 0
+                    for chunk in r.iter_content(256 * 1024):
+                        if chunk:
+                            fh.write(chunk)
+                            n += len(chunk)
+                pos += n
+                stalls = stalls + 1 if n == 0 else 0
+                if stalls >= 3:
+                    raise RuntimeError("la descarga se detuvo")
+                if size is None and n == 0:
+                    break
+        if size is not None and pos != size:
+            raise RuntimeError(f"descarga incompleta ({pos}/{size})")
+        os.replace(part, dest)
+    except BaseException:
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+        raise
+
+
+def _resolve(vid, url, q="normal", ytdlp=True):
+    """Enlace directo del audio de una canción (con caché y sin repetir el trabajo si ya se está resolviendo).
+    Primero el motor propio (ytx); si no puede y ytdlp=True, yt-dlp."""
     q = q if q in _FMT else "normal"
     ck = vid + ":" + q
     hit = _ucache.get(ck)
@@ -897,6 +1121,13 @@ def _resolve(vid, url, q="normal"):
         hit = _ucache.get(ck)
         if hit and time.time() - hit[3] < UTTL:
             return hit
+        mine = _ytx_resolve(vid, q)
+        if mine:
+            _ucache[ck] = mine
+            return mine
+        if not ytdlp:
+            raise UserError("No se pudo resolver el audio con el motor propio.")
+        import yt_dlp
         o, tmp = _ydl_opts({"noplaylist": True, "format": _FMT[q]})
         try:
             with yt_dlp.YoutubeDL(o) as y:
@@ -945,24 +1176,14 @@ def c_aplay(a):
     if not _proxy_port:
         _start_proxy()
 
+    ck = vid + ":" + (a.get("q") if a.get("q") in _FMT else "normal")
+
     def bg():
-        import requests
-        part = dest + ".part"
         try:
-            with requests.get(direct, headers=hdrs, stream=True, timeout=30) as r:
-                r.raise_for_status()
-                with open(part, "wb") as fh:
-                    for chunk in r.iter_content(256 * 1024):
-                        if chunk:
-                            fh.write(chunk)
-            os.replace(part, dest)
+            _ytx_download(direct, hdrs, dest)
         except Exception as e:  # noqa: BLE001
             log("aplay cache: " + str(e))
-            _ucache.pop(vid, None)
-            try:
-                os.remove(part)
-            except OSError:
-                pass
+            _ucache.pop(ck, None)
     threading.Thread(target=bg, daemon=True).start()
     return {"url": _register(direct, hdrs)}
 
