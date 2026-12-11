@@ -428,7 +428,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
         }
         (Method::Post, "/api/music") => {
             let cmd = b["cmd"].as_str().unwrap_or("").to_string();
-            let secs = if cmd == "vfetch" { 900 } else if cmd == "vinfo" { 90 } else { 0 };
+            let secs = if cmd == "vfetch" { 900 } else if cmd == "vinfo" { 90 } else if cmd == "check" { 150 } else { 0 };
             let r = if secs > 0 { app.music.call_t(&cmd, b["args"].clone(), secs) } else { app.music.call(&cmd, b["args"].clone()) };
             match r {
                 Ok(v) => send_json(req, 200, v),

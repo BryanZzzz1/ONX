@@ -1147,7 +1147,7 @@ def _ytx_download(url, hdrs, dest, size=None):
         raise
 
 
-def _resolve(vid, url, q="normal", ytdlp=True):
+def _resolve(vid, url, q="normal", ytdlp=True, force_ytdlp=False):
     """Enlace directo del audio de una canción (con caché y sin repetir el trabajo si ya se está resolviendo).
     Primero el motor propio (ytx); si no puede y ytdlp=True, yt-dlp."""
     q = q if q in _FMT else "normal"
@@ -1161,7 +1161,7 @@ def _resolve(vid, url, q="normal", ytdlp=True):
         hit = _ucache.get(ck)
         if hit and time.time() - hit[3] < UTTL:
             return hit
-        mine = _ytx_resolve(vid, q)
+        mine = None if force_ytdlp else _ytx_resolve(vid, q)
         if mine:
             _ucache[ck] = mine
             return mine
@@ -1209,6 +1209,103 @@ def c_apre(a):
     return {}
 
 
+def _media_ok(direct, hdrs):
+    """Pide el primer tramo igual que lo haría el reproductor (por el proxy) y comprueba que llegue audio de verdad."""
+    h = dict(hdrs or {})
+    h.pop("Accept-Encoding", None)
+    if "googlevideo.com" in direct and "clen=" in direct:
+        u = direct + ("&" if "?" in direct else "?") + "range=0-65535"
+    else:
+        u = direct
+        h["Range"] = "bytes=0-65535"
+    try:
+        r = _http_get(u, h)
+    except Exception as e:  # noqa: BLE001
+        return False, str(e)[:80]
+    try:
+        if r.status_code not in (200, 206):
+            return False, f"HTTP {r.status_code}"
+        data = b""
+        for ch in r.iter_content(65536):
+            data += ch
+            if len(data) >= 16384:
+                break
+    except Exception as e:  # noqa: BLE001
+        return False, str(e)[:80]
+    finally:
+        r.close()
+    if len(data) < 8000:
+        return False, "respuesta vacía"
+    if data[4:8] == b"ftyp" or data[:4] == b"\x1aE\xdf\xa3" or data[:3] == b"ID3" or data[:4] in (b"OggS", b"fLaC") or data[:2] in (b"\xff\xfb", b"\xff\xf3"):
+        return True, ""
+    return False, "no es audio"
+
+
+def _check_one(vid, q):
+    """(ok, motivo, duración real): resuelve con el motor propio y, si no sirve de verdad, con yt-dlp."""
+    last = "sin resolver"
+    for force in (False, True):
+        try:
+            _ucache.pop(vid + ":" + q, None)
+            direct, hdrs, _ext, _t = _resolve(vid, f"https://music.youtube.com/watch?v={vid}", q, force_ytdlp=force)
+        except Exception as e:  # noqa: BLE001
+            last = str(e)[:100]
+            if any(k in last for k in ("HTTPSConnectionPool", "Max retries", "NameResolution", "timed out")):
+                raise
+            continue
+        ok, why = _media_ok(direct, hdrs)
+        if ok:
+            return True, "", _ulen.get(vid + ":" + q) or 0
+        last = why
+    _ucache.pop(vid + ":" + q, None)
+    return False, last, 0
+
+
+def c_check(a):
+    """¿Esta canción suena de verdad en este equipo? Si no, busca otra versión que sí. args: id, title, artist, duration.
+    Devuelve {ok, id, replaced, track?, why}."""
+    vid, q = a.get("id") or "", a.get("q") if a.get("q") in _FMT else "normal"
+    title, artist, dur = a.get("title") or "", a.get("artist") or "", float(a.get("duration") or 0)
+    why = "sin id"
+    if re.fullmatch(r"[\w-]{11}", vid):
+        ok, why, real = _check_one(vid, q)
+        if ok and not (dur and real and abs(real - dur) > 12):
+            return {"ok": True, "id": vid, "replaced": False}
+        if ok:
+            why = f"dura {int(real)} s y se esperaba {int(dur)} s"
+    # otra versión: búsqueda de canciones parecidas (mismo título, duración cercana)
+    if not title:
+        return {"ok": False, "why": why}
+    tt = set(_norm_t(title).split())
+    first = _norm_t(artist.split(",")[0])
+    cands = []
+    for qq in (f"{artist.split(',')[0].strip()} {title}".strip(), title):
+        try:
+            res = tracks(yt().search(qq, filter="songs", limit=8))
+        except Exception as e:  # noqa: BLE001
+            if any(k in str(e) for k in ("HTTPSConnectionPool", "Max retries", "NameResolution", "timed out")):
+                raise
+            res = []
+        for t in res:
+            if t["id"] == vid or any(c["id"] == t["id"] for c in cands):
+                continue
+            ct = set(_norm_t(t["title"]).split())
+            sim = len(tt & ct) / max(1, len(tt | ct))
+            dd = abs(t["duration"] - dur) if (dur and t.get("duration")) else 0
+            art_ok = not first or first[:6] in _norm_t(t["artist"])   # mismo artista: así no entran covers de otra persona
+            if sim >= 0.5 and dd <= 10 and art_ok:
+                cands.append(dict(t, _s=sim * 2 - dd / 10))
+        if len(cands) >= 3:
+            break
+    cands.sort(key=lambda t: -t["_s"])
+    for t in cands[:4]:
+        ok, w2, _real = _check_one(t["id"], q)
+        if ok:
+            t.pop("_s", None)
+            return {"ok": True, "id": t["id"], "replaced": True, "track": t}
+    return {"ok": False, "why": why}
+
+
 _altcache = {}   # id del video -> id de la versión canción que sí dura lo esperado («» = no hay)
 
 
@@ -1220,7 +1317,10 @@ def c_aplay(a):
     vid, out = a["id"], a["out"]
     q = a.get("q") if a.get("q") in _FMT else "normal"
     used = vid
-    direct, hdrs, ext, _t = _resolve(vid, f"https://music.youtube.com/watch?v={vid}", q)
+    fresh = bool(a.get("fresh"))
+    if fresh:   # reintento tras un fallo: se descarta lo guardado y se resuelve con yt-dlp (otro camino)
+        _ucache.pop(vid + ":" + q, None)
+    direct, hdrs, ext, _t = _resolve(vid, f"https://music.youtube.com/watch?v={vid}", q, force_ytdlp=fresh)
     exp, real = float(a.get("duration") or 0), _ulen.get(vid + ":" + q) or 0
     if exp and real and abs(real - exp) > 12 and a.get("title"):
         if vid not in _altcache:
@@ -2821,7 +2921,7 @@ def c_dl_cancel(a):
 COMMANDS = {
     "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
-    "appupd": c_appupd, "covers": c_covers, "spimport": c_spimport, "spmatch": c_spmatch, "liked": c_liked, "library": c_library, "libextra": c_libextra, "accounts": c_accounts, "setaccount": c_setaccount, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
+    "appupd": c_appupd, "check": c_check, "covers": c_covers, "spimport": c_spimport, "spmatch": c_spmatch, "liked": c_liked, "library": c_library, "libextra": c_libextra, "accounts": c_accounts, "setaccount": c_setaccount, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }
 
 

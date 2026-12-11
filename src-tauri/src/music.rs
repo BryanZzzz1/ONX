@@ -185,15 +185,20 @@ impl Music {
             return Err("Identificador de canción inválido.".into());
         }
         let dir = cache_dir();
+        let fresh = hint["fresh"].as_bool().unwrap_or(false);
         if let Some(p) = cached_q(&dir, id, q) {
-            touch(&p);
-            return Ok(json!({"path": p.to_string_lossy()}));
+            if fresh {
+                let _ = std::fs::remove_file(&p);   // reintento tras un fallo: se descarta lo guardado (puede estar dañado)
+            } else {
+                touch(&p);
+                return Ok(json!({"path": p.to_string_lossy()}));
+            }
         }
         if only {
             return Err("Esta canción no está guardada en este equipo para escucharla sin conexión. Apaga el modo sin conexión para bajarla.".into());
         }
         let out = dir.join(format!("{}.%(ext)s", qkey(id, q))).to_string_lossy().into_owned();
-        let v = self.call_t("aplay", json!({"id": id, "out": out, "q": q, "title": hint["title"], "artist": hint["artist"], "duration": hint["duration"]}), 60)?;
+        let v = self.call_t("aplay", json!({"id": id, "out": out, "q": q, "title": hint["title"], "artist": hint["artist"], "duration": hint["duration"], "fresh": fresh}), 60)?;
         Ok(json!({"url": v["url"], "itag": v["itag"], "id": v["id"]}))
     }
 

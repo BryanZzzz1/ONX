@@ -1351,6 +1351,12 @@ html.selmode .mg-row .mg-del{display:none}
 .sel-bar.m4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .sel-bar button.ac{background:rgba(var(--accRGB),.4);border-color:rgba(255,255,255,.3)}
 .sel-bar.m4 button{font-size:12.5px;padding:0 4px}
+.miss-banner{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;border-radius:16px;background:rgba(255,170,60,.14);border:1px solid rgba(255,190,90,.4);color:#ffd9a0;text-align:left}
+.miss-banner span{display:flex;flex-direction:column;font-size:13.5px}.miss-banner small{color:var(--muted);font-size:12px}
+.vr-bar{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;margin:4px 0 12px}.vr-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.vr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.vr-stats>div{padding:10px;border-radius:14px;background:rgba(255,255,255,.07);text-align:center}
+.vr-stats b{display:block;font-size:22px}.vr-stats small{font-size:11px;color:var(--muted)}
+.vr-h{font-weight:800;margin:6px 4px}
 .pm-note{margin:0 0 10px;font-size:12.5px;color:var(--muted)}
 .pm-row,.rs-card{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:14px}
 .pm-row .pm-art,.rs-col{flex:none;width:52px;height:52px;border-radius:12px;overflow:hidden;position:relative}
@@ -2943,7 +2949,7 @@ async function srcFor(t) {
   const id = await songId(t);
   if (id.length === 11) {
     // Arranque rápido: empieza a sonar con el enlace directo apenas se resuelve; la caché se llena sola en segundo plano
-    try { const q = await api("/api/music/quick", { id, q: t.off ? "low" : audioQ(), only: !!t.off || offline(), title: t.title, artist: t.artist || "", duration: t.duration || 0 }); t.qlabel = audioLabel(q); if (q.id && q.id !== id) t.sid = q.id; return q.path ? media(q.path) : q.url; } catch (e) { if (t.off || offline()) throw e; }
+    try { const q = await api("/api/music/quick", { id, q: t.off ? "low" : audioQ(), only: !!t.off || offline(), title: t.title, artist: t.artist || "", duration: t.duration || 0, fresh: !!t._fresh }); t.qlabel = audioLabel(q); if (q.id && q.id !== id) t.sid = q.id; return q.path ? media(q.path) : q.url; } catch (e) { if (t.off || offline()) throw e; }
   }
   if (t.off || offline()) throw new Error("Esta canción no está guardada en este equipo para escucharla sin conexión.");
   const r = await api("/api/music/prepare", { id, q: t.off ? "low" : audioQ() });
@@ -2981,6 +2987,18 @@ async function playAt(i) {
   } catch (e) {
     if (tkey(P.cur) !== k) return;
     if (t.usedLocal && !t.nolocal && !offline()) { t.nolocal = true; return playAt(i); }   // el archivo descargado falló: se prueba por internet
+    // La fuente no cargó: 1.º se reintenta desde cero (por otro camino) y 2.º se busca otra versión que sí suene
+    if (/no supported source|Failed to load|NotSupported|decode|DEMUXER|HTTP 4|HTTP 5/i.test(String(e.message || e.name || e)) && !t.path && !t.usedLocal && !offline()) {
+      if (!t._r1) { t._r1 = 1; t._fresh = true; toast("Reintentando «" + shortTitle(t.title) + "»…", false, "rt", { ms: 2500 }); return playAt(i); }
+      if (!t._r2) {
+        t._r2 = 1;
+        try {
+          const c = await mapi("check", { id: t.sid || t.id, title: t.title, artist: t.artist || "", duration: t.duration || 0 });
+          if (tkey(P.cur) !== k) return;
+          if (c.ok && c.id) { t.sid = c.id; t._fresh = false; toast("Usando otra versión de «" + shortTitle(t.title) + "»", false, "rt", { ms: 2500 }); return playAt(i); }
+        } catch {}
+      }
+    }
     P.loading = false; npChanged();
     const netErr = /resolve|hostname|HTTPSConnection|ConnectionError|Max retries|timed out|Unable to download|conexi[oó]n con YouTube/i.test(String(e.message || e));
     if (netErr) await netProbe();
@@ -3656,6 +3674,9 @@ function renderMusic() {
     toast(`Descargando playlist «${BATCH.name}»…` + (all.length > trs.length ? ` (${all.length - trs.length} ya estaban)` : ""));
     (async () => { for (const t of trs) { try { await downloadTrack(t, true); } catch {} } })();
   };
+  { const pl0 = M.page === "onxpl" ? COL.playlists.find(p => p.id === M.id) : null;
+    const mv = $("#mVerify"); if (mv && pl0) mv.onclick = () => verifyPlaylist(pl0);
+    const mm = $("#mMissing"); if (mm && pl0) mm.onclick = () => missingSheet(pl0); }
   const pr = $("#mPlRen"); if (pr) pr.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); const n = await ask("Cambiar nombre", "Nombre", pl.name); if (n) { pl.name = n; saveCol(); M.data = null; renderMusic(); loadMusic(); } };
   const pd = $("#mPlDel"); if (pd) pd.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl && await gconfirm(`¿Eliminar la playlist «${pl.name}»?`, "Las canciones no se borran, solo la lista.", "Eliminar")) { COL.playlists = COL.playlists.filter(p => p.id !== M.id); saveCol(); toast("Playlist eliminada"); openMusicPage({ page: "home" }); } };
   root.querySelectorAll("[data-lcat]").forEach(c => c.onclick = async () => { if (c.dataset.lcat === "+") { const n = await ask("Nueva categoría de Me gusta", "Ej.: Para entrenar"); if (n && !COL.likes.cats.includes(n)) { COL.likes.cats.push(n); saveCol(); } renderMusic(); return; } openMusicPage({ page: "likes", id: c.dataset.lcat }, true); });
@@ -3763,6 +3784,101 @@ function mgWire(root) {
 function greeting() { const h = new Date().getHours(); return h < 6 ? "Buenas noches" : h < 13 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"; }
 window.addEventListener("online", () => { if (M.page === "home" && M.data) renderMusic(); });
 window.addEventListener("offline", () => { if (M.page === "home" && M.data) renderMusic(); });
+/* Comprobar una playlist: cada canción se prueba de verdad en este teléfono; si no suena se busca otra versión y,
+   si no hay, se aparta a la lista «sin encontrar» para rebuscarla a mano */
+const VERIFYING = new Set();
+async function verifyPlaylist(pl, auto) {
+  if (offline()) return toast("Necesitas internet para comprobar la playlist", true);
+  if (VERIFYING.has(pl.id)) return toast("Ya se está comprobando esta playlist");
+  const todo = pl.items.map((it, i) => ({ it, i })).filter(x => x.it.id && !x.it.path && x.it.kind !== "video");
+  if (!todo.length) return toast("No hay canciones de YouTube Music para comprobar");
+  VERIFYING.add(pl.id);
+  const st = { done: 0, ok: 0, rep: 0, bad: 0, stop: false, n: todo.length }, bad = [], swap = new Map();
+  const { el, close } = sheetOpen("verSheet", `<div class="dl-sheet-hd"><h3>Comprobando «${esc(pl.name)}»</h3><button class="btn btn-g btn-sm" id="vrStop">Detener</button></div>
+    <p class="pm-note" id="vrTxt">Probando cada canción en tu teléfono…</p><div class="vr-bar"><i id="vrBar"></i></div>
+    <div class="vr-stats"><div><b id="vrOk">0</b><small>suenan</small></div><div><b id="vrRep">0</b><small>cambiadas por otra versión</small></div><div><b id="vrBad">0</b><small>sin encontrar</small></div></div>
+    <div class="dl-sheet-list" id="vrList"></div>`);
+  const paint = (cur) => {
+    el.querySelector("#vrBar").style.width = (st.done / st.n * 100) + "%";
+    el.querySelector("#vrOk").textContent = st.ok; el.querySelector("#vrRep").textContent = st.rep; el.querySelector("#vrBad").textContent = st.bad;
+    el.querySelector("#vrTxt").textContent = st.done < st.n && !st.stop ? `${st.done} de ${st.n}${cur ? " · " + shortTitle(cur) : ""}` : `Listo: ${st.done} de ${st.n} comprobadas`;
+  };
+  el.querySelector("#vrStop").onclick = () => { st.stop = true; el.querySelector("#vrStop").disabled = true; };
+  let nx = 0;
+  const worker = async () => {
+    while (nx < todo.length && !st.stop) {
+      const { it } = todo[nx++];
+      try {
+        const r = await mapi("check", { id: it.id, title: it.title, artist: it.artist || "", duration: it.duration || 0 });
+        if (r.ok && r.replaced && r.track) { swap.set(ikey(it), slim(r.track)); st.rep++; }
+        else if (r.ok) st.ok++;
+        else { bad.push({ it, why: r.why || "" }); st.bad++; }
+      } catch (e) { if (/conexi|internet|resolve|timed|Max retries/i.test(String(e.message))) { st.stop = true; } else { bad.push({ it, why: String(e.message || "").slice(0, 80) }); st.bad++; } }
+      st.done++; paint(it.title);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  VERIFYING.delete(pl.id);
+  // se aplican los cambios: versiones nuevas en su lugar y las que no suenan, fuera (guardadas aparte)
+  const badKeys = new Set(bad.map(b => ikey(b.it)));
+  pl.items = pl.items.map(x => swap.get(ikey(x)) || x).filter(x => !badKeys.has(ikey(x)));
+  const have = new Set((pl.missing || []).map(ikey));
+  pl.missing = [...(pl.missing || []), ...bad.map(b => ({ ...slim(b.it), why: b.why })).filter(x => !have.has(ikey(x)))];
+  saveCol(); paint(); el.querySelector("#vrStop").style.display = "none";
+  el.querySelector("#vrList").innerHTML = bad.length
+    ? `<div class="vr-h">Sin encontrar (${bad.length})</div>` + bad.map(b => `<div class="pm-row"><div class="pm-art">${artHTML(b.it, 46)}</div><div class="t"><b>${esc(b.it.title)}</b><span>${esc(b.it.artist || "")}</span></div></div>`).join("") + `<div class="pm-foot"><button class="btn btn-g" id="vrClose">Cerrar</button><button class="btn btn-acc" id="vrFind">Rebuscarlas</button></div>`
+    : `<div class="m-empty"><div class="ic" style="color:var(--acc1)">${icon("i-check", 30)}</div><h3>Todas suenan</h3>${st.rep ? st.rep + " se cambiaron por una versión que sí funciona." : ""}</div><div class="pm-foot"><button class="btn btn-acc" id="vrClose" style="grid-column:1/-1">Listo</button></div>`;
+  const cl = el.querySelector("#vrClose"); if (cl) cl.onclick = () => { close(); if (M.page === "onxpl") { M.data = null; renderMusic(); loadMusic(); } };
+  const fd = el.querySelector("#vrFind"); if (fd) fd.onclick = () => { close(); if (M.page === "onxpl") { M.data = null; renderMusic(); loadMusic(); } missingSheet(pl); };
+  if (M.page === "onxpl" && M.id === pl.id) { M.data = null; renderMusic(); loadMusic(); }
+}
+/* Lista de canciones sin encontrar: se rebuscan a mano y se agregan a la playlist */
+function missingSheet(pl) {
+  const draw = () => {
+    const m = pl.missing || [];
+    return m.length ? m.map((x, i) => `<div class="pm-row" data-mi="${i}"><div class="pm-art">${artHTML(x, 46)}</div><div class="t"><b>${esc(x.title)}</b><span>${esc(x.artist || "")}${x.duration ? " · " + fmtDur(x.duration) : ""}</span></div>
+        <button class="btn btn-acc btn-sm" data-find="${i}">Buscar</button><button class="icon-btn" data-drop="${i}" aria-label="Quitar">${icon("i-x", 16)}</button></div>`).join("")
+      : `<div class="m-empty"><div class="ic">${icon("i-check", 30)}</div><h3>No quedan canciones pendientes</h3></div>`;
+  };
+  const { el, close } = sheetOpen("missSheet", `<div class="dl-sheet-hd"><h3>Sin encontrar</h3><button class="btn btn-g btn-sm" id="msClose">Cerrar</button></div>
+    <p class="pm-note">Estas canciones no sonaron en tu teléfono. Búscalas con otro nombre y agrega la versión correcta.</p><div class="dl-sheet-list" id="msList">${draw()}</div>`);
+  const refresh = () => { el.querySelector("#msList").innerHTML = draw(); if (M.page === "onxpl") { M.data = null; renderMusic(); loadMusic(); } };
+  el.querySelector("#msClose").onclick = close;
+  el.querySelector("#msList").onclick = e => {
+    const f = e.target.closest("[data-find]"), d = e.target.closest("[data-drop]");
+    if (d) { pl.missing.splice(+d.dataset.drop, 1); saveCol(); refresh(); }
+    if (f) findSheet(pl, +f.dataset.find, () => { refresh(); });
+  };
+}
+function findSheet(pl, mi, done) {
+  const x = pl.missing[mi]; if (!x) return;
+  const { el, close } = sheetOpen("findSheet", `<div class="dl-sheet-hd"><h3>Buscar canción</h3><button class="btn btn-g btn-sm" id="fsClose">Cerrar</button></div>
+    <form class="z-input" id="fsForm" style="width:100%;margin:6px 0 10px"><input id="fsQ" value="${esc(((x.artist || "") + " " + (x.title || "")).trim())}" spellcheck="false"><button class="btn btn-acc">Buscar</button></form>
+    <div class="dl-sheet-list" id="fsList"><div class="m-empty">Escribe y busca…</div></div>`);
+  el.querySelector("#fsClose").onclick = close;
+  const run = async () => {
+    const q = el.querySelector("#fsQ").value.trim(); if (!q) return;
+    const box = el.querySelector("#fsList"); box.innerHTML = `<div class="m-empty">Buscando…</div>`;
+    try {
+      const r = await mapi("search", { q, filter: "songs" }), l = (r.songs || []).slice(0, 12);
+      box.innerHTML = l.length ? l.map((t, i) => `<div class="pm-row"><div class="pm-art">${artHTML(t, 46)}</div><div class="t"><b>${esc(t.title)}</b><span>${esc(t.artist || "")}${t.duration ? " · " + fmtDur(t.duration) : ""}</span></div><button class="btn btn-acc btn-sm" data-add="${i}">Agregar</button></div>`).join("") : `<div class="m-empty">Sin resultados. Prueba con otro nombre.</div>`;
+      box._l = l;
+    } catch (e) { box.innerHTML = `<div class="m-empty">${esc(e.message || "No se pudo buscar")}</div>`; }
+  };
+  el.querySelector("#fsForm").onsubmit = e => { e.preventDefault(); run(); };
+  run();
+  el.querySelector("#fsList").onclick = async e => {
+    const b = e.target.closest("[data-add]"); if (!b || b.disabled) return;
+    const t = el.querySelector("#fsList")._l[+b.dataset.add]; b.disabled = true; b.textContent = "Probando…";
+    try {
+      const r = await mapi("check", { id: t.id, title: t.title, artist: t.artist, duration: t.duration });
+      const fin = r.ok ? (r.replaced && r.track ? r.track : t) : null;
+      if (!fin) { b.disabled = false; b.textContent = "No suena"; return toast("Esa versión no suena en tu teléfono. Prueba otra.", true); }
+      if (!pl.items.some(y => y.id === fin.id)) pl.items.push(slim(fin));
+      pl.missing.splice(mi, 1); saveCol(); toast(`Agregada: ${shortTitle(fin.title)}`); close(); done();
+    } catch (er) { b.disabled = false; b.textContent = "Agregar"; toast(er.message || "No se pudo comprobar", true); }
+  };
+}
 const hiddenPl = () => LS.get("hidepl", {});
 function sheetOpen(id, inner) {
   document.getElementById(id)?.remove();
@@ -3817,6 +3933,7 @@ async function spotifyImport(url) {
     COL.playlists.unshift(pl); saveCol();
     toast(`«${r.name}» importada: ${uniq.length} de ${n} canciones`, false, "sp", { ms: 6000 });
     openMusicPage({ page: "onxpl", id: pl.id });
+    setTimeout(() => verifyPlaylist(pl, true), 600);   // se comprueba que cada canción suene de verdad
   } catch (e) { toast(e.message || "No se pudo importar", true, "sp"); }
   finally { _spBusy = false; }
 }
@@ -3947,10 +4064,12 @@ function collectionHTML(d) {
   return `<div class="coll">${cover}<div style="min-width:0"><div class="k">${kind}</div><h2>${esc(d.title)}</h2><div class="s">${esc(d.sub || "")}${tr.length ? ` · ${tr.length} canciones, ${Math.round(total / 60)} min` : ""}${tr.length && tr.every(isDl) ? ` <span class="dlpill">${icon("i-check", 11)}Descargada</span>` : tr.some(isDl) ? ` <span class="dlpill part">${tr.filter(isDl).length} de ${tr.length} descargadas</span>` : ""}</div></div></div>
     <div class="coll-bar"><button class="bigplay" id="mPlayAll" data-tip="Reproducir">${icon("i-play", 24)}</button>
       <button class="icon-btn" id="mShuffle" data-tip="Reproducir en aleatorio" style="width:44px;height:44px">${icon("i-shuffle", 22)}</button>
+      ${M.page === "onxpl" && (M.data.tracks || []).length ? `<button class="btn btn-g btn-sm" id="mVerify" style="height:44px;padding:0 16px">${icon("i-check", 18)}Comprobar</button>` : ""}
       ${(M.page === "album" || M.page === "playlist") && (M.data.tracks || []).length ? `<button class="btn btn-acc btn-sm" id="mClone" style="height:44px;padding:0 16px">${icon("i-plus", 18)}Guardar como mía</button>` : ""}
       ${(M.page === "album" || M.page === "playlist") ? `<button class="icon-btn art-like" id="mColLike" data-tip="Guardar en Mis álbumes (no lo descarga)" style="width:44px;height:44px">${icon("i-heart", 24)}</button>` : ""}
       ${M.page === "local" ? `<button class="btn btn-g btn-sm" id="mManage" style="height:44px;padding:0 16px">${icon("i-trash", 18)}Administrar</button>` : ""}
       ${d.playlistId && M.page !== "liked" ? `<button class="icon-btn" id="mDlAll" data-tip="Descargar todo en MP3" style="width:44px;height:44px">${icon("i-dl", 22)}</button>` : ""}</div>
+    ${M.page === "onxpl" && (COL.playlists.find(p => p.id === M.id)?.missing || []).length ? `<button class="miss-banner" id="mMissing">${icon("i-warn", 18)}<span><b>${COL.playlists.find(p => p.id === M.id).missing.length} canciones sin encontrar</b><small>Toca para buscarlas una por una</small></span></button>` : ""}
     ${tr.length ? trackRows(tr, { album: d.kind !== "album" }) : `<div class="m-empty">${M.page === "local" ? "Todavía no descargas música. Las canciones que bajes en MP3 aparecerán aquí." : "No hay canciones."}</div>`}`;
 }
 
