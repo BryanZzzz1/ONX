@@ -194,3 +194,16 @@ Verificado: los bytes que sirve el proxy (con saltos de posición) son idéntico
 1. Fase 1 mínima: `session.py` + `search` + `next` (cola/radio) con comparación contra ytmusicapi en 20 consultas.
 2. Prototipo de Fase 2 con **un solo cliente** y medición de tiempos y tasa de éxito contra la ruta actual de yt-dlp, para decidir si vale la pena seguir.
 3. Con esos números, volver a decidir fases 3–5.
+
+## 4d. Videos y listas con el motor propio (v3.1.46–3.1.47)
+
+Estudiado: PipePipe (PipePipeExtractor, GPL-3.0) pide el `/player` de YouTube directo con sus propios clientes y usa los enlaces de los formatos; no pasa por un extractor pesado. **Solo se tomó la idea; no se copió código** (ONX es MIT). Los datos de los clientes siguen saliendo de la tabla pública de yt-dlp (Unlicense).
+
+Implementado en `music.py`:
+- `_vx_info(vid)`: `/player` con `visionos` (hasta 4K: AVC/VP9/AV1) y `ios_producer` (AVC hasta 1080p); devuelve un dict con la forma del de yt-dlp, así `c_vinfo` no cambió. Prueba de 1 KB antes de confiar en el enlace; incluye el manifiesto HLS como respaldo con audio incluido; capítulos leídos de la descripción. Respaldo a yt-dlp si el video es en vivo, está restringido o el enlace falla.
+- `_vx_flat`: búsqueda de videos (`/search`) y «Mix» (`/next`) con el cliente WEB, sin yt-dlp.
+- `c_appupd`: consulta de versiones con respaldo por la página pública de GitHub.
+
+**Medido en esta PC (1 sola ronda):** resolver un video 0,7 s (yt-dlp: 20–30 s según el uso en el teléfono); primer tramo de 3 MB en 0,1–0,9 s; búsqueda 0,3–0,9 s.
+**No verificado en el teléfono:** reproducción real del video resuelto y del HLS, y cuánto baja el lag (también se quitó el desenfoque de vidrio mientras hay video).
+**Pendiente:** «Recomendados para ti» (requiere sesión) sigue con yt-dlp; ver ROADMAP v3.2.

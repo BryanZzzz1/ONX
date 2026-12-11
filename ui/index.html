@@ -1579,6 +1579,11 @@ html.mobile .onb .swatches{grid-template-columns:repeat(2,1fr)!important}
       <section class="view" id="v-settings">
         <h1>Ajustes</h1><div class="sub">Se guardan automáticamente</div>
         <div class="settings">
+          <div class="panel glass wide" id="mgPanel">
+            <h4><svg width="19" height="19"><use href="#i-dl"/></svg>Música descargada</h4>
+            <p id="mgSub">Revisa cuánto espacio usa tu música y elimina lo que ya no quieras.</p>
+            <div class="row"><button class="btn btn-acc" id="mgOpen"><svg width="17" height="17"><use href="#i-trash"/></svg>Administrar música</button></div>
+          </div>
           <div class="panel glass wide" id="accPanel">
             <h4><svg width="19" height="19"><use href="#i-key"/></svg>Cuenta ONX</h4>
             <p id="accSub">Crea una cuenta para guardar tu música, playlists y ajustes, y verlos en todos tus equipos.</p>
@@ -1615,9 +1620,7 @@ html.mobile .onb .swatches{grid-template-columns:repeat(2,1fr)!important}
               <p style="margin:0 0 8px;font-size:12px">Con WiFi</p><div class="chips" id="aqW"></div>
               <p style="margin:10px 0 8px;font-size:12px">Con datos móviles (gasta menos internet)</p><div class="chips" id="aqM"></div></div>
             <div class="row"><div class="toggle" id="setOffline"><div class="sw"></div>Modo sin conexión (solo suena lo guardado)</div></div>
-            <div class="label">Música descargada</div>
-            <div class="row" style="margin-top:0"><button class="btn btn-g btn-sm" id="mgOpen">Administrar / eliminar música</button></div>
-            <div class="label" style="margin-top:14px">Caché de canciones</div>
+            <div class="label">Caché de canciones</div>
             <div class="row" style="margin-top:0"><span class="sub" style="margin:0" id="cacheSize">…</span><button class="btn btn-g btn-sm" id="cacheClear">Vaciar caché</button></div>
             <p style="margin-top:8px;font-size:12px">Lo que escuchas se guarda temporalmente para que vuelva a sonar al instante (sin límite: se guarda todo lo que escuchas para oírlo también sin internet).</p>
           </div>
@@ -2333,7 +2336,7 @@ function showView(v) {
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "v-" + v));
   if (v !== "watch") { const vid = $("#aPlayerBox video"); if (vid) vid.pause(); }
   if (v === "library" && (!lib.length || Date.now() - (window._libT || 0) > 20000)) { window._libT = Date.now(); loadLibrary(); }
-  if (v === "settings") { cacheSize(); renderAppearance(); }
+  if (v === "settings") { cacheSize(); renderAppearance(); mgSummary(); }
   if (v === "videos" && !$("#vRoot").children.length) openVideosPage({ page: "home" });
   if (typeof yv !== "undefined") vMini(v !== "yt" && !!VP.cur && VP.want);
   if (v === "music" && !$("#mRoot").children.length) { M.page = "home"; renderMusic(); loadMusic(); }
@@ -3484,7 +3487,7 @@ function renderMusic() {
   else if (M.page === "artist") body = artistHTML(M.data);
   else if (M.page === "myartists") body = myArtistsHTML();
   else if (M.page === "myalbums") body = myAlbumsHTML();
-  else if (M.page === "manage") body = manageHTML();
+  else if (M.page === "manage") { try { body = manageHTML(); } catch (e) { body = `<div class="m-empty"><h3>No se pudo mostrar</h3>${esc(e.message)}</div>`; } }
   else body = collectionHTML(M.data);
   root.dataset.page = M.page;
   root.innerHTML = musicHead() + body;
@@ -3605,7 +3608,7 @@ function manageHTML() {
     <div class="mg-acts"><button class="btn btn-g" id="mgSel" ${all.length ? "" : "disabled"}>${icon("i-check", 17)}Seleccionar</button><button class="btn btn-g" id="mgCacheClr">${icon("i-trash", 17)}Vaciar caché</button>
       <button class="btn mg-danger" id="mgAll" style="grid-column:1/-1" ${all.length ? "" : "disabled"}>${icon("i-trash", 17)}Eliminar todas las descargadas</button></div>
     <div class="mg-chips">${[["recent", "Recientes"], ["name", "Nombre"], ["size", "Más pesadas"]].map(([k, l]) => `<button data-mgs="${k}" class="${MG.sort === k ? "on" : ""}">${l}</button>`).join("")}</div>
-    ${MG.list.length ? `<div id="mgList">${MG.list.map((x, i) => `<div class="mg-row" data-sk="${i}">${artHTML({ thumb: x.thumbnail, title: x.title }, 48)}<div class="t"><b>${esc(x.title)}</b><span>${esc(cleanArtist(x.uploader) || "—")} · ${fmtSize(x.size)}${x.duration ? " · " + fmt(x.duration) : ""}</span></div><button class="mg-del" data-mgd="${i}" aria-label="Eliminar">${icon("i-trash", 18)}</button></div>`).join("")}</div>`
+    ${MG.list.length ? `<div id="mgList">${MG.list.map((x, i) => `<div class="mg-row" data-sk="${i}">${artHTML({ thumb: x.thumbnail, title: x.title }, 48)}<div class="t"><b>${esc(x.title)}</b><span>${esc(cleanArtist(x.uploader) || "—")} · ${fmtSize(x.size)}${x.duration ? " · " + fmtDur(x.duration) : ""}</span></div><button class="mg-del" data-mgd="${i}" aria-label="Eliminar">${icon("i-trash", 18)}</button></div>`).join("")}</div>`
       : `<div class="m-empty"><div class="ic">${icon("i-dl", 32)}</div><h3>No hay música descargada</h3>Cuando descargues canciones podrás borrarlas desde aquí.</div>`}`;
 }
 async function mgDelete(items) {
@@ -3614,6 +3617,9 @@ async function mgDelete(items) {
   try { lib = await api("/api/library"); } catch {}
   try { const m = LS.get("dlids", {}); for (const k in m) if (items.some(x => x.path === m[k])) delete m[k]; LS.set("dlids", m); } catch {}
   renderMusic();
+}
+async function mgSummary() {
+  try { const l = await api("/api/library"); lib = l; const a = l.filter(x => x.audio), t = a.reduce((n, x) => n + (x.size || 0), 0); const e = document.getElementById("mgSub"); if (e) e.textContent = a.length ? `${a.length} canciones descargadas · ${fmtSize(t)}` : "Todavía no tienes música descargada."; } catch {}
 }
 function mgWire(root) {
   root.querySelectorAll("[data-mgs]").forEach(b => b.onclick = () => { MG.sort = b.dataset.mgs; renderMusic(); });
