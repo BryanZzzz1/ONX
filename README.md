@@ -8,11 +8,11 @@
 
 <br>
 
-[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.7-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
+[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.42-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
 [![Licencia](https://img.shields.io/badge/Licencia-MIT-f472b6?style=for-the-badge)](LICENSE)
 
 ![Rust](https://img.shields.io/badge/Rust-edici%C3%B3n%202024-dea584?style=flat-square&logo=rust&logoColor=black)
-![Android](https://img.shields.io/badge/Android-8%2B-3ddc84?style=flat-square&logo=android&logoColor=white)
+![Android](https://img.shields.io/badge/Android-11%2B-3ddc84?style=flat-square&logo=android&logoColor=white)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square&logo=tauri&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows11&logoColor=white)
 ![WebView2](https://img.shields.io/badge/WebView2-ventana-0078d4?style=flat-square&logo=microsoftedge&logoColor=white)
@@ -33,7 +33,7 @@
 ONX es una aplicación para Windows y **Android** escrita en **Rust** con **Tauri 2**. Reúne en una interfaz tipo *glassmorph*
 un **descargador** en máxima calidad, un **reproductor de música** al estilo Spotify apoyado en YouTube Music
 (con letras sincronizadas) y un **reproductor de videos** con recomendaciones, SponsorBlock y sin anuncios.
-Las cookies y la configuración se guardan solo en tu PC.
+Las cookies y la configuración se guardan solo en tu dispositivo. La cuenta ONX (nube con Supabase) existe en el código pero está **apagada**; el inicio de sesión es con YouTube.
 
 > ⚠️ Proyecto personal. Usa [yt-dlp](https://github.com/yt-dlp/yt-dlp); descargar contenido de YouTube puede ir
 > contra sus términos de servicio. Cada usuario es responsable de lo que descarga.
@@ -112,10 +112,13 @@ El APK se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases
 - **Interfaz móvil:** diseño *glassmorph* hecho para el celular, con barra inferior, mini reproductor, cámara/notch respetados y gesto «atrás» que no cierra la app.
 - **Segundo plano:** la música y los videos siguen sonando con la pantalla apagada, con notificación y controles (anterior / pausa / siguiente).
 - **Canciones rápidas:** se resuelven por adelantado y se guardan en caché; los videos se consultan al tocarlos y reproducen imagen y audio a la vez.
+- **Tu música de YouTube Music:** importa tus playlists, «Me gusta», artistas y álbumes; también playlists por link y cambio de cuenta o canal.
+- **Descargas:** van de una en una (una playlist cuenta como una descarga), las canciones ya descargadas se reconocen con un indicador y puedes seleccionar varias para eliminarlas.
+- **Modo sin conexión:** se activa solo cuando no hay internet.
 - **Actualizaciones dentro de la app:** *Ajustes → Buscar actualización de ONX* revisa las *Releases*, descarga el APK nuevo y abre el instalador.
 
 **Instalar:** descarga `ONX-<versión>-android-arm64.apk` desde *Releases*, ábrelo en el celular y permite instalar desde esa fuente.
-Requiere Android 8 o superior (64 bits, `arm64-v8a`).
+Requiere Android 11 o superior (64 bits, `arm64-v8a`).
 
 **Compilar el APK** (Android SDK, NDK 27, JDK 17 y `cargo install tauri-cli`):
 
@@ -139,7 +142,7 @@ Los detalles del port están en [`ONX-ANDROID.md`](ONX-ANDROID.md).
 
 ## 🧭 Roadmap
 
-Estado actual: **v3.1.7**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
+Estado actual: **v3.1.42**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
 
 **✅ Hecho**
 - [x] Descargador con cola, playlists y máxima calidad
@@ -149,6 +152,8 @@ Estado actual: **v3.1.7**. El detalle y las prioridades están en [`ROADMAP.md`]
 - [x] Compilación automática en GitHub Actions
 - [x] Migración a **Tauri 2**
 - [x] **Android**: APK con música y video en segundo plano y actualizador integrado
+- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.42)
+- [x] Modo sin conexión, calidad WiFi/datos y canciones descargadas reconocidas en el móvil
 
 **🔧 v3.2 · Estabilizar**
 - [ ] Firma de código del instalador (evitar el aviso de SmartScreen)
@@ -162,7 +167,7 @@ Estado actual: **v3.1.7**. El detalle y las prioridades están en [`ROADMAP.md`]
 
 **🚀 v4.0 · Multiplataforma**
 - [ ] Linux y macOS (Apple Silicon) e iOS
-- [ ] Android: modo imagen en imagen, descargas en segundo plano y compilación del APK en GitHub Actions
+- [ ] Android: modo imagen en imagen, descargas en segundo plano y compilación del APK en GitHub Actions (hoy se compila y firma en local con `build-android.ps1` y `firmar-apk.ps1`)
 
 **🏁 v5.0 · Estable**
 - [ ] Ejecutables firmados, pruebas en todas las plataformas y guía de contribución
@@ -225,5 +230,5 @@ y [wry](https://github.com/tauri-apps/wry).
 
 ## 🧪 Estado y contacto
 
-Versión **3.1.7**. Si encuentras un problema, abre un *issue* con tu versión de Windows y, si puedes, el
+Versión **3.1.42**. Si encuentras un problema, abre un *issue* con tu versión de Windows y, si puedes, el
 contenido de `%USERPROFILE%\.onx\engine.log`.

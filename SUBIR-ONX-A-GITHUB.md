@@ -1,3 +1,5 @@
+> **Nota:** guía histórica de la primera publicación (v3.1.6). El repo ya está publicado; hoy la versión es 3.1.42.
+
 # Tarea: publicar ONX en GitHub
 
 Eres un agente de código. Tu tarea es publicar el proyecto **ONX** en un repositorio de GitHub del usuario
