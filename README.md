@@ -8,7 +8,7 @@
 
 <br>
 
-[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.52-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
+[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.55-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
 [![Licencia](https://img.shields.io/badge/Licencia-MIT-f472b6?style=for-the-badge)](LICENSE)
 
 ![Rust](https://img.shields.io/badge/Rust-edici%C3%B3n%202024-dea584?style=flat-square&logo=rust&logoColor=black)
@@ -115,6 +115,7 @@ El APK se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases
 - **Tu música de YouTube Music:** importa tus playlists, «Me gusta», artistas y álbumes; también playlists por link y cambio de cuenta o canal.
 - **Descargas verificadas:** van de una en una; cada archivo se comprueba (tamaño, MP4 completo, duración) antes de marcarlo como descargado. La música descargada aparece en **Música** (no en Biblioteca) y las playlists completas llevan la insignia verde «Descargada».
 - **Spotify (solo datos públicos):** pega el enlace de una playlist o álbum para ver la lista original (portada, orden, artistas, duración) y escuchar cualquier tema; «Importar a ONX» busca cada uno en YouTube Music, comprueba que suene y guarda la playlist con la marca «De Spotify» (se puede sincronizar). No usa cuenta ni audio de Spotify; el método entrega hasta ~100 canciones por lista.
+- **Importar CSV:** listas de cualquier tamano (sin el limite de 100 de Spotify) desde un archivo exportado con Exportify o Soundiiz; ONX busca cada tema en YouTube Music. No usa ninguna API de Spotify.
 - **Comprobar playlists:** prueba cada canción en el teléfono, cambia por otra versión las que no suenan y aparta las que no se encuentran en una lista para rebuscarlas.
 - **Administrar música:** sección para ver el espacio usado, eliminar canciones una a una, por selección o todas, y vaciar la caché.
 - **Modo sin conexión automático:** la app detecta que no hay internet, se activa sola, muestra un icono de desconexión en el logo y reproduce solo lo descargado; no vuelve a pedir iniciar sesión por estar sin red.
@@ -145,7 +146,7 @@ Los detalles del port están en [`ONX-ANDROID.md`](ONX-ANDROID.md).
 
 ## 🧭 Roadmap
 
-Estado actual: **v3.1.52**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
+Estado actual: **v3.1.55**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
 
 **✅ Hecho**
 - [x] Descargador con cola, playlists y máxima calidad
@@ -155,9 +156,9 @@ Estado actual: **v3.1.52**. El detalle y las prioridades están en [`ROADMAP.md`
 - [x] Compilación automática en GitHub Actions
 - [x] Migración a **Tauri 2**
 - [x] **Android**: APK con música y video en segundo plano y actualizador integrado
-- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.52)
+- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.55)
 - [x] Modo sin conexión, calidad WiFi/datos y canciones descargadas reconocidas en el móvil
-- [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.52), descargas verificadas, modo sin conexión automático y sección «Administrar música»
+- [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.55), descargas verificadas, modo sin conexión automático y sección «Administrar música»
 
 **🔧 v3.2 · Estabilizar**
 - [ ] Firma de código del instalador (evitar el aviso de SmartScreen)
@@ -234,5 +235,5 @@ y [wry](https://github.com/tauri-apps/wry).
 
 ## 🧪 Estado y contacto
 
-Versión **3.1.52**. Si encuentras un problema, abre un *issue* con tu versión de Windows y, si puedes, el
+Versión **3.1.55**. Si encuentras un problema, abre un *issue* con tu versión de Windows y, si puedes, el
 contenido de `%USERPROFILE%\.onx\engine.log`.

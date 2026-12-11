@@ -11,7 +11,7 @@ Unicode true
   !define OUTFILE "..\..\dist\ONX-Setup.exe"
 !endif
 !define APP "ONX"
-!define VERSION "3.1.52"
+!define VERSION "3.1.55"
 !define UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ONX"
 !define WEBVIEW2_GUID "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 

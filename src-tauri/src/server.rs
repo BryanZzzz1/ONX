@@ -495,7 +495,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
         }
         (Method::Post, "/api/open_url") => {
             let u = b["url"].as_str().unwrap_or("");
-            let ok = u.starts_with("https://www.youtube.com/watch?v=") && u.len() <= 64 && u.chars().all(|c| c.is_ascii_alphanumeric() || ":/.?=_-".contains(c));
+            let ok = (u == "https://exportify.app/" || u.starts_with("https://www.youtube.com/watch?v=")) && u.len() <= 64 && u.chars().all(|c| c.is_ascii_alphanumeric() || ":/.?=_-".contains(c));
             if ok {
                 util::open_web(u);
             }

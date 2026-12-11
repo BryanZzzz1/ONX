@@ -1,6 +1,6 @@
 # 🧭 Roadmap de ONX
 
-Estado actual: **v3.1.52** (Windows 10/11 64 bits y Android 11+). Este documento lista lo que viene y en qué orden.
+Estado actual: **v3.1.55** (Windows 10/11 64 bits y Android 11+). Este documento lista lo que viene y en qué orden.
 Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcado como hecho está garantizado.
 
 ## ✅ Hecho (v3.x)
@@ -16,17 +16,17 @@ Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcad
 - [x] Migración a Tauri 2 y **Android** (APK por GitHub Releases; música y video en segundo plano, actualizador integrado, QuickJS)
 - [x] Importar de YouTube Music: playlists, «Me gusta», artistas y álbumes; playlists por link
 - [x] Modo sin conexión **automático**, calidad WiFi/datos, canciones descargadas reconocidas, selección múltiple y sección «Administrar música»
-- [x] **Motor propio de reproducción** (v3.1.43–3.1.52): audio y video con consulta directa a YouTube (~0,1–0,7 s en vez de 10–30 s), descarga por tramos, calidad real visible, búsqueda y «Mix» de videos sin yt-dlp; yt-dlp queda de respaldo
+- [x] **Motor propio de reproducción** (v3.1.43–3.1.55): audio y video con consulta directa a YouTube (~0,1–0,7 s en vez de 10–30 s), descarga por tramos, calidad real visible, búsqueda y «Mix» de videos sin yt-dlp; yt-dlp queda de respaldo
 - [x] Descargas verificadas al terminar (tamaño, MP4 completo, duración) y corrección de canciones que traían la versión de video
 - [x] Avisos de actualización automáticos (al abrir, al volver y al recuperar red)
 - [x] Cuentas ONX con Supabase (sincronización) implementadas, pero **apagadas** desde v3.1.35 (`ACCOUNTS_ON = false`)
 
 ## 🔧 v3.2 · Estabilizar
 
-- [ ] **Pendientes tras el uso real (v3.1.52):** corregir los errores que salgan con la app en uso; probar en el teléfono lo que solo se verificó en la PC (reproducción HLS de respaldo, insignias y diálogos, lag con video)
+- [ ] **Pendientes tras el uso real (v3.1.55):** corregir los errores que salgan con la app en uso; probar en el teléfono lo que solo se verificó en la PC (reproducción HLS de respaldo, insignias y diálogos, lag con video)
 - [ ] «Recomendados para ti» del inicio de Videos (necesita sesión) todavía usa yt-dlp: moverlo al motor propio
 - [ ] Medir el lag con video en el teléfono; si persiste, reemplazar más usos de yt-dlp
-- [ ] Confirmar la causa por la que a veces no aparecía el aviso de actualización (hay respaldo desde la 3.1.52)
+- [ ] Confirmar la causa por la que a veces no aparecía el aviso de actualización (hay respaldo desde la 3.1.55)
 - [ ] Fase 1 del plan InnerTube: búsqueda y páginas de YouTube Music propias en lugar de `ytmusicapi`, y capa de proveedores (ver `docs/INNERTUBE-ESTUDIO.md`)
 
 - [ ] Firma de código del instalador y del `.exe` (evitar el aviso de SmartScreen)

@@ -67,6 +67,13 @@ class MainActivity : TauriActivity() {
       } catch (_: Throwable) {}
     }
 
+    /** Abre en el navegador del teléfono solo los enlaces de ayuda que la app conoce. */
+    @JavascriptInterface
+    fun openUrl(url: String): Boolean {
+      if (url != "https://exportify.app/") return false
+      return try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: Throwable) { false }
+    }
+
     @JavascriptInterface
     fun version(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
 
