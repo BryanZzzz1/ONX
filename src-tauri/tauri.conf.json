@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "ONX",
-  "version": "3.1.51",
+  "version": "3.1.52",
   "identifier": "com.onx.app",
   "build": {
     "frontendDist": "../ui"

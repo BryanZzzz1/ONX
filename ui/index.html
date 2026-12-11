@@ -1357,6 +1357,11 @@ html.selmode .mg-row .mg-del{display:none}
 .vr-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.vr-stats>div{padding:10px;border-radius:14px;background:rgba(255,255,255,.07);text-align:center}
 .vr-stats b{display:block;font-size:22px}.vr-stats small{font-size:11px;color:var(--muted)}
 .vr-h{font-weight:800;margin:6px 4px}
+.sp-hd{display:flex;gap:14px;align-items:center;margin-bottom:8px}.sp-hd img{width:84px;height:84px;border-radius:14px;object-fit:cover;flex:none}
+.sp-hd .k{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:#1ed760;font-weight:800}.sp-hd h3{margin:2px 0;font-size:18px}.sp-hd small{color:var(--muted);font-size:12.5px}
+.sp-row{display:flex;align-items:center;gap:10px;padding:8px 4px;border-radius:12px}.sp-row .sp-n{width:24px;text-align:center;color:var(--muted);font-size:12.5px;flex:none}
+.sp-row .t{flex:1;min-width:0}.sp-row .t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sp-row .t span{font-size:12px;color:var(--muted)}
+.sp-ok{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(30,215,96,.2);color:#1ed760}
 .pm-note{margin:0 0 10px;font-size:12.5px;color:var(--muted)}
 .pm-row,.rs-card{display:flex;align-items:center;gap:12px;padding:8px 6px;border-radius:14px}
 .pm-row .pm-art,.rs-col{flex:none;width:52px;height:52px;border-radius:12px;overflow:hidden;position:relative}
@@ -2121,7 +2126,7 @@ let tab = "video";
 async function analyze(url) {
   url = (url || "").trim();
   if (!url) return;
-  if (/open\.spotify\.com\//i.test(url)) { $("#aUrl").value = ""; return spotifyImport(url); }
+  if (/open\.spotify\.com\//i.test(url)) { $("#aUrl").value = ""; return spotifyPreview(url); }
   Object.assign(an, { phase: "analyzing", url, info: null, err: "", quality: "best", playlist: false });
   sJob = null; render();
   try {
@@ -3642,7 +3647,7 @@ function renderMusic() {
   root.dataset.page = M.page;
   root.innerHTML = musicHead() + body;
   { const pk = M.page + "|" + M.id + "|" + (M.page === "search" ? M.q + M.filter : ""); if (M.data && root.dataset.pk !== pk) { root.dataset.pk = pk; root.classList.remove("pg"); void root.offsetWidth; root.classList.add("pg"); } }
-  $("#mForm").onsubmit = e => { e.preventDefault(); const q = $("#mQ").value.trim(); if (/open\.spotify\.com\//i.test(q)) return spotifyImport(q); if (q) openMusicPage({ page: "search", q, filter: "all" }); };
+  $("#mForm").onsubmit = e => { e.preventDefault(); const q = $("#mQ").value.trim(); if (/open\.spotify\.com\//i.test(q)) return spotifyPreview(q); if (q) openMusicPage({ page: "search", q, filter: "all" }); };
   { const cb = root.querySelector(".coll-bar"), dk = M.data?.kind;
     if (cb && ["onxpl", "likes", "local"].includes(dk) && (M.data.tracks || []).length) cb.insertAdjacentHTML("beforeend", `<button class="icon-btn" id="mSel" data-tip="Seleccionar varias" style="width:44px;height:44px">${icon("i-check", 22)}</button>`);
     const ms = $("#mSel"); if (ms) ms.onclick = () => {
@@ -3676,6 +3681,7 @@ function renderMusic() {
   };
   { const pl0 = M.page === "onxpl" ? COL.playlists.find(p => p.id === M.id) : null;
     const mv = $("#mVerify"); if (mv && pl0) mv.onclick = () => verifyPlaylist(pl0);
+    const msv = $("#mSpView"); if (msv && pl0?.sp) msv.onclick = () => spotifySheet({ name: pl0.name, cover: pl0.sp.cover, tracks: pl0.sp.tracks }, pl0.sp.url, pl0);
     const mm = $("#mMissing"); if (mm && pl0) mm.onclick = () => missingSheet(pl0); }
   const pr = $("#mPlRen"); if (pr) pr.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); const n = await ask("Cambiar nombre", "Nombre", pl.name); if (n) { pl.name = n; saveCol(); M.data = null; renderMusic(); loadMusic(); } };
   const pd = $("#mPlDel"); if (pd) pd.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl && await gconfirm(`¿Eliminar la playlist «${pl.name}»?`, "Las canciones no se borran, solo la lista.", "Eliminar")) { COL.playlists = COL.playlists.filter(p => p.id !== M.id); saveCol(); toast("Playlist eliminada"); openMusicPage({ page: "home" }); } };
@@ -3900,7 +3906,7 @@ function plManager() {
   const { el, close } = sheetOpen("plMgr", `<div class="dl-sheet-hd"><h3>Playlists en tu pantalla</h3><button class="btn btn-g btn-sm" id="pmAll">Mostrar todas</button></div>
     <p class="pm-note">Apaga las que no quieras ver. No se borran: solo se ocultan de la pantalla principal.</p>
     <div class="dl-sheet-list" id="pmList">${paint() || `<div class="m-empty">Todavía no hay playlists.</div>`}</div>
-    <div class="pm-foot"><button class="btn btn-g" id="pmSp">Importar de Spotify</button><button class="btn btn-acc" id="pmOk">Listo</button></div>`);
+    <div class="pm-foot"><button class="btn btn-g" id="pmSp">Ver lista de Spotify</button><button class="btn btn-acc" id="pmOk">Listo</button></div>`);
   el.querySelector("#pmList").onclick = e => {
     const r = e.target.closest("[data-pk]"); if (!r) return;
     const k = r.dataset.pk; if (hid[k]) delete hid[k]; else hid[k] = 1;
@@ -3908,17 +3914,74 @@ function plManager() {
   };
   el.querySelector("#pmAll").onclick = () => { Object.keys(hid).forEach(k => delete hid[k]); LS.set("hidepl", hid); el.querySelectorAll(".toggle").forEach(t => t.classList.add("on")); };
   el.querySelector("#pmOk").onclick = () => { close(); if (M.page === "home") renderMusic(); };
-  el.querySelector("#pmSp").onclick = async () => { close(); const u = await ask("Importar de Spotify", "Pega el enlace de la playlist o álbum"); if (u) spotifyImport(u); };
+  el.querySelector("#pmSp").onclick = async () => { close(); const u = await ask("Playlist de Spotify", "Pega el enlace de la playlist o álbum"); if (u) spotifyPreview(u); };
+}
+/* Vista de una lista de Spotify: la original, tal cual (portada, orden, artistas y duración). Sirve de vista previa antes de importar
+   y, en una playlist ya importada, muestra el estado de cada tema y permite rebuscar o sincronizar. */
+const _spCache = new Map();
+function spotifySheet(r, url, pl) {
+  const tracks = r.tracks, ids = pl ? new Set(pl.items.map(i => i.id)) : null;
+  const status = x => {
+    if (!pl) return "";
+    if (x.id && ids.has(x.id)) return "ok";
+    const nt = normT(x.title); return pl.items.some(i => { const it = normT(i.title); return it && (it === nt || it.includes(nt) || nt.includes(it)); }) ? "ok" : "miss";
+  };
+  const cnt = pl ? tracks.filter(x => status(x) === "ok").length : 0;
+  const row = (x, i) => { const st = status(x); return `<div class="sp-row" data-sp="${i}"><span class="sp-n">${i + 1}</span><div class="t"><b>${esc(x.title)}</b><span>${esc(x.artist)}${x.duration ? " · " + fmtDur(x.duration) : ""}</span></div>${pl ? (st === "ok" ? `<span class="sp-ok" title="Está en ONX">${icon("i-check", 14)}</span>` : `<button class="btn btn-g btn-sm" data-sp-find="${i}">Buscar</button>`) : `<button class="icon-btn" data-sp-play="${i}" aria-label="Escuchar">${icon("i-play", 16)}</button>`}</div>`; };
+  const { el, close } = sheetOpen("spSheet", `<div class="sp-hd">${r.cover ? `<img src="${esc(r.cover)}" referrerpolicy="no-referrer" onerror="this.style.display='none'">` : ""}<div><div class="k">${pl ? "Playlist de Spotify" : "Vista previa de Spotify"}</div><h3>${esc(r.name)}</h3><small>${tracks.length} canciones${pl ? ` · ${cnt} en ONX${tracks.length - cnt ? ` · ${tracks.length - cnt} faltan` : ""}` : ""}</small></div></div>
+    <div class="pm-foot" style="padding:6px 0 8px">${pl ? `<button class="btn btn-g" id="spSync">Sincronizar</button><button class="btn btn-acc" id="spClose">Cerrar</button>` : `<button class="btn btn-g" id="spClose">Cerrar</button><button class="btn btn-acc" id="spImp">Importar a ONX</button>`}</div>
+    <div class="dl-sheet-list" id="spList">${tracks.map(row).join("")}</div>`);
+  el.querySelector("#spClose").onclick = close;
+  const imp = el.querySelector("#spImp"); if (imp) imp.onclick = () => { close(); spotifyImport(url, r); };
+  const syn = el.querySelector("#spSync"); if (syn) syn.onclick = async () => { syn.disabled = true; syn.textContent = "Sincronizando…"; await spotifySync(pl); close(); };
+  el.querySelector("#spList").onclick = async e => {
+    const pb = e.target.closest("[data-sp-play]"), fb = e.target.closest("[data-sp-find]");
+    if (pb) {
+      const i = +pb.dataset.spPlay, t = tracks[i], key = normT(t.title + " " + t.artist);
+      pb.disabled = true; try {
+        let m = _spCache.get(key); if (m === undefined) { m = (await mapi("spmatch", t)).track || null; _spCache.set(key, m); }
+        if (!m) toast("No encontré «" + t.title + "» en YouTube Music", true); else playList([m]);
+      } catch (er) { toast(er.message || "No se pudo buscar", true); } pb.disabled = false;
+    }
+    if (fb) {
+      const t = tracks[+fb.dataset.spFind]; pl.missing = pl.missing || [];
+      let mi = pl.missing.findIndex(m => normT(m.title) === normT(t.title)); if (mi < 0) { pl.missing.push({ title: t.title, artist: t.artist, duration: t.duration }); mi = pl.missing.length - 1; saveCol(); }
+      findSheet(pl, mi, () => { close(); if (M.page === "onxpl") { M.data = null; renderMusic(); loadMusic(); } });
+    }
+  };
+}
+async function spotifyPreview(url) {
+  if (offline()) return toast("Necesitas internet para ver la lista de Spotify", true);
+  try { toast("Leyendo la lista de Spotify…", false, "sp", { ms: 20000 }); const r = await mapi("spimport", { url }); toast("Lista leída", false, "sp", { ms: 1200 }); spotifySheet(r, url, null); }
+  catch (e) { toast(e.message || "No se pudo leer la lista", true, "sp"); }
+}
+async function spotifySync(pl) {
+  if (!pl.sp?.url) return toast("Esta playlist no tiene enlace de Spotify", true);
+  if (offline()) return toast("Necesitas internet para sincronizar", true);
+  try {
+    toast("Buscando canciones nuevas…", false, "sp", { ms: 20000 });
+    const r = await mapi("spimport", { url: pl.sp.url }), have = new Set(pl.sp.tracks.map(x => normT(x.title + " " + x.artist)));
+    const fresh = r.tracks.filter(x => !have.has(normT(x.title + " " + x.artist)));
+    if (!fresh.length) return toast("Ya está al día: no hay canciones nuevas", false, "sp");
+    let added = 0;
+    for (const t of fresh) {
+      let id = ""; try { const m = (await mapi("spmatch", t)).track; if (m) { id = m.id; if (!pl.items.some(i => i.id === m.id)) { pl.items.push(slim(m)); added++; } } } catch {}
+      pl.sp.tracks.push({ title: t.title, artist: t.artist, duration: t.duration, id });
+    }
+    pl.sp.cover = r.cover || pl.sp.cover; saveCol();
+    toast(`Sincronizada: ${added} canción${added === 1 ? "" : "es"} nueva${added === 1 ? "" : "s"} de ${fresh.length}`, false, "sp", { ms: 5000 });
+    if (M.page === "onxpl" && M.id === pl.id) { M.data = null; renderMusic(); loadMusic(); }
+  } catch (e) { toast(e.message || "No se pudo sincronizar", true, "sp"); }
 }
 /* Spotify: se leen los datos públicos de la lista (título, artistas, duración) y cada tema se busca en YouTube Music */
 let _spBusy = false;
-async function spotifyImport(url) {
+async function spotifyImport(url, pre) {
   if (_spBusy) return toast("Ya hay una importación en curso");
   if (offline()) return toast("Necesitas internet para importar de Spotify", true);
   _spBusy = true;
   try {
-    toast("Leyendo la lista de Spotify…", false, "sp", { ms: 20000 });
-    const r = await mapi("spimport", { url }), n = r.tracks.length, found = new Array(n).fill(null); let done = 0, next = 0;
+    if (!pre) toast("Leyendo la lista de Spotify…", false, "sp", { ms: 20000 });
+    const r = pre || await mapi("spimport", { url }), n = r.tracks.length, found = new Array(n).fill(null); let done = 0, next = 0;
     const worker = async () => {
       while (next < n) {
         const i = next++, t = r.tracks[i];
@@ -3929,7 +3992,8 @@ async function spotifyImport(url) {
     await Promise.all([worker(), worker(), worker()]);
     const items = found.filter(Boolean).map(slim), seen = new Set(), uniq = items.filter(x => !seen.has(x.id) && seen.add(x.id));
     if (!uniq.length) { toast("No encontré esas canciones en YouTube Music", true, "sp"); return; }
-    const pl = { id: "pl" + Date.now().toString(36), name: r.name, items: uniq, created: Date.now(), from: "spotify" };
+    const pl = { id: "pl" + Date.now().toString(36), name: r.name, items: uniq, created: Date.now(), from: "spotify",
+      sp: { url, cover: r.cover || "", tracks: r.tracks.map((t, i) => ({ title: t.title, artist: t.artist, duration: t.duration, id: found[i]?.id || "" })) } };
     COL.playlists.unshift(pl); saveCol();
     toast(`«${r.name}» importada: ${uniq.length} de ${n} canciones`, false, "sp", { ms: 6000 });
     openMusicPage({ page: "onxpl", id: pl.id });
@@ -4058,12 +4122,14 @@ function collectionHTML(d) {
       ${!tr.length && !vids.length ? `<div class="m-empty">${d.kind === "likes" ? "Toca el corazón en canciones o videos para guardarlos aquí." : "Agrega canciones o videos con el botón «+» o «Guardar»."}</div>` : ""}`;
   }
   const total = tr.reduce((a, t) => a + (t.duration || 0), 0);
-  const kind = { album: "Álbum", playlist: "Playlist", local: "Tu música", offline: "Guardada" }[d.kind] || "Playlist";
+  const spPl = M.page === "onxpl" ? COL.playlists.find(p => p.id === M.id) : null;
+  const kind = (spPl?.sp ? "Playlist · De Spotify" : { album: "Álbum", playlist: "Playlist", local: "Tu música", offline: "Guardada" }[d.kind] || "Playlist");
   const cover = M.page === "liked" ? `<div class="art" style="width:200px;height:200px;background:linear-gradient(135deg,#5a22b8,#c9b6ff)">${icon("i-heart", 70)}</div>`
     : M.page === "local" ? `<div class="art" style="width:200px;height:200px;background:linear-gradient(135deg,#ff2a55,#ff8a5c)">${icon("i-dl", 70)}</div>` : artHTML(d, 200, false, 60);
   return `<div class="coll">${cover}<div style="min-width:0"><div class="k">${kind}</div><h2>${esc(d.title)}</h2><div class="s">${esc(d.sub || "")}${tr.length ? ` · ${tr.length} canciones, ${Math.round(total / 60)} min` : ""}${tr.length && tr.every(isDl) ? ` <span class="dlpill">${icon("i-check", 11)}Descargada</span>` : tr.some(isDl) ? ` <span class="dlpill part">${tr.filter(isDl).length} de ${tr.length} descargadas</span>` : ""}</div></div></div>
     <div class="coll-bar"><button class="bigplay" id="mPlayAll" data-tip="Reproducir">${icon("i-play", 24)}</button>
       <button class="icon-btn" id="mShuffle" data-tip="Reproducir en aleatorio" style="width:44px;height:44px">${icon("i-shuffle", 22)}</button>
+      ${spPl?.sp ? `<button class="btn btn-g btn-sm" id="mSpView" style="height:44px;padding:0 16px">${icon("i-list", 18)}Ver en Spotify</button>` : ""}
       ${M.page === "onxpl" && (M.data.tracks || []).length ? `<button class="btn btn-g btn-sm" id="mVerify" style="height:44px;padding:0 16px">${icon("i-check", 18)}Comprobar</button>` : ""}
       ${(M.page === "album" || M.page === "playlist") && (M.data.tracks || []).length ? `<button class="btn btn-acc btn-sm" id="mClone" style="height:44px;padding:0 16px">${icon("i-plus", 18)}Guardar como mía</button>` : ""}
       ${(M.page === "album" || M.page === "playlist") ? `<button class="icon-btn art-like" id="mColLike" data-tip="Guardar en Mis álbumes (no lo descarga)" style="width:44px;height:44px">${icon("i-heart", 24)}</button>` : ""}
