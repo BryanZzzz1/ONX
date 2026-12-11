@@ -299,7 +299,13 @@ def card(it, kind):
 # ----------------------------------------------------------------- comandos
 def c_status(a):
     yt()
-    return {"auth": _yt_auth, "err": "" if _yt_auth else _yt_auth_err}
+    has = False
+    try:
+        ck = cookie_header(COOKIES) if COOKIES and os.path.isfile(COOKIES) else ""
+        has = "__Secure-3PAPISID" in ck or "SAPISID" in ck
+    except Exception:  # noqa: BLE001
+        pass
+    return {"auth": _yt_auth, "cookies": has, "err": "" if _yt_auth else _yt_auth_err}
 
 
 def c_search(a):
@@ -1802,6 +1808,87 @@ def _vcodec_rank(f):
     return 3 if vc.startswith("avc1") else 2 if vc.startswith("vp09") or vc.startswith("vp9") else 1 if vc.startswith("av01") else 0
 
 
+def _vx_chapters(desc):
+    out = []
+    for ln in (desc or "").splitlines():
+        m = re.match(r"\s*[\-•▶►]?\s*\(?((?:\d{1,2}:)?\d{1,2}:\d{2})\)?\s*[\-–—:.)]?\s*(.+?)\s*$", ln)
+        if m:
+            parts = [int(x) for x in m.group(1).split(":")]
+            t = parts[-1] + 60 * parts[-2] + (3600 * parts[0] if len(parts) == 3 else 0)
+            if not out or t > out[-1]["start_time"]:
+                out.append({"start_time": t, "title": m.group(2)[:100]})
+    return out if len(out) >= 3 and out[0]["start_time"] == 0 else []
+
+
+def _vx_info(vid):
+    """Video resuelto con el motor propio (clientes visionOS / iOS): enlaces directos en ~0,1 s en vez de 20-30 s con yt-dlp.
+    Devuelve un dict con la misma forma que el de yt-dlp (así c_vinfo no cambia) o None si no se pudo."""
+    try:
+        vd = _ytx_visitor()
+        for cl in sorted(_ytx_clients(), key=lambda c: c["name"] != "visionos"):
+            if not _ytx_usable(cl["name"]):
+                continue
+            try:
+                d = _ytx_player(cl, vid, vd)
+            except Exception as e:  # noqa: BLE001
+                _ytx_mark(cl["name"], False)
+                log(f"vx {cl['name']} {vid}: {e}")
+                continue
+            det = d.get("videoDetails") or {}
+            if (d.get("playabilityStatus") or {}).get("status") != "OK" or det.get("isLive") or det.get("isLiveContent") and not det.get("lengthSeconds"):
+                _ytx_mark(cl["name"], (d.get("playabilityStatus") or {}).get("status") == "OK")
+                continue
+            sd = d.get("streamingData") or {}
+            fmts = []
+            hdr = {"User-Agent": cl["ua"]}
+            for f in sd.get("adaptiveFormats", []) + sd.get("formats", []):
+                if not f.get("url"):
+                    continue
+                mt = str(f.get("mimeType", ""))
+                kind = mt.split("/")[0]
+                m = re.match(r'(\w+)/(\w+);\s*codecs="([^"]+)"', mt)
+                if not m:
+                    continue
+                codec = m.group(3).split(",")[0].strip()
+                both = "," in m.group(3)
+                x = {"format_id": str(f.get("itag")), "url": f["url"], "protocol": "https", "http_headers": hdr,
+                     "ext": "m4a" if kind == "audio" and m.group(2) == "mp4" else m.group(2),
+                     "tbr": (f.get("averageBitrate") or f.get("bitrate") or 0) / 1000.0}
+                if kind == "video":
+                    x.update(vcodec=codec, acodec=("mp4a" if both else "none"), height=f.get("height"), width=f.get("width"), fps=f.get("fps"))
+                elif kind == "audio":
+                    x.update(vcodec="none", acodec=codec, abr=x["tbr"], format_note=(f.get("audioTrack") or {}).get("displayName") or "",
+                             language_preference=10 if (f.get("audioTrack") or {}).get("audioIsDefault") else 0)
+                else:
+                    continue
+                fmts.append(x)
+            vids = [f for f in fmts if f["vcodec"] != "none"]
+            if not vids or not any(f["vcodec"] == "none" for f in fmts):
+                _ytx_mark(cl["name"], False)
+                continue
+            # prueba barata (1 KB) de que el enlace sirve; si da 403 se prueba el otro cliente o yt-dlp
+            probe = min(vids, key=lambda f: f.get("height") or 9999)
+            try:
+                if not _ytx_probe(probe["url"], cl["ua"]):
+                    raise RuntimeError("enlace rechazado")
+            except Exception as e:  # noqa: BLE001
+                _ytx_mark(cl["name"], False)
+                log(f"vx {cl['name']} {vid}: sin acceso a los datos ({e})")
+                continue
+            _ytx_mark(cl["name"], True)
+            mf = (d.get("microformat") or {}).get("playerMicroformatRenderer") or {}
+            desc = det.get("shortDescription") or ""
+            log(f"vx {vid}: {cl['name']} · {len(vids)} calidades")
+            return {"id": vid, "title": det.get("title"), "channel": det.get("author"), "uploader": det.get("author"),
+                    "channel_id": det.get("channelId"), "view_count": int(det.get("viewCount") or 0) or None,
+                    "upload_date": (mf.get("publishDate") or "").replace("-", "")[:8] or None, "description": desc,
+                    "duration": int(det.get("lengthSeconds") or 0) or None, "live_status": "not_live",
+                    "chapters": _vx_chapters(desc), "formats": fmts}
+    except Exception as e:  # noqa: BLE001
+        log(f"vx {vid}: {e}")
+    return None
+
+
 _vic = {}  # id -> (hora, info): la consulta a YouTube es lo más lento; se reutiliza 25 min
 _vic_lock = {}
 
@@ -1813,7 +1900,7 @@ def _vcached(vid):
         c = _vic.get(vid)
         if c and time.time() - c[0] < 1500:
             return c[1]
-        info = _ydl(f"https://www.youtube.com/watch?v={vid}", {"format": "bv*+ba/b"})
+        info = _vx_info(vid) or _ydl(f"https://www.youtube.com/watch?v={vid}", {"format": "bv*+ba/b"})
         if len(_vic) > 40:
             _vic.pop(next(iter(_vic)), None)
         _vic[vid] = (time.time(), info)

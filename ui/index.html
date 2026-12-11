@@ -877,7 +877,11 @@ html.mobile .trk:active{background:var(--glass2)}
 html.mobile .titlebar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand sess" "search search";align-items:center;gap:10px 8px;padding:calc(var(--sat,0px) + 10px) 16px 6px;min-height:0;height:auto}
 html.mobile .brand{grid-area:brand;margin:0;font-size:20px;letter-spacing:2px}
 html.mobile .brand>div:last-child{display:block!important;background:var(--accent);-webkit-background-clip:text;background-clip:text;color:transparent}
-html.mobile .brand .logo{width:34px;height:34px}
+html.mobile .brand .logo{width:46px;height:46px}
+.logo-w{position:relative;display:inline-flex;flex:none}
+.lo-x{display:none;position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;color:var(--acc1);filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+html.net-off .lo-x{display:block;animation:hop .5s var(--spring)}
+html.net-off .brand .logo{filter:saturate(.55) drop-shadow(0 4px 14px rgba(var(--accRGB),.3))}
 html.mobile .session-chip{grid-area:sess}
 html.mobile .titlebar .grow{display:none}
 html.mobile .search{grid-area:search;position:static;transform:none;width:100%;min-width:0;height:46px;filter:drop-shadow(0 8px 18px rgba(var(--accRGB),.18))}
@@ -1198,6 +1202,11 @@ html.mobile .vmini .vm-t b{font-size:11px}
 html.mobile .vmini .vm-t span{display:none}
 html.mobile .vmini .vm-bar .icon-btn{width:28px;height:28px}
 html.mobile .vmini .vm-bar .icon-btn svg{width:15px;height:15px}
+/* Con un video activo se quita el desenfoque de vidrio (re-desenfocar cada cuadro del video es lo que hacía lenta la app) */
+html.mobile body.vid-on *,html.mobile body.vid-on *::before,html.mobile body.vid-on *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.mobile body.vid-on .side,html.mobile body.vid-on .vmini,html.mobile body.vid-on .vtop,html.mobile body.vid-on .sel-bar{background-color:rgba(16,11,26,.94)!important}
+html.mobile body.vid-on .glass,html.mobile body.vid-on .panel{background-color:rgba(28,20,44,.9)}
+html.mobile body.vid-on .tile,html.mobile body.vid-on .mcard{animation:none!important}
 html.mobile body.vid-on .pbar{display:none!important}
 html.mobile body.vid-on .vmini{bottom:calc(98px + var(--sab,0px))!important}
 html.mobile body.vid-on.has-track .amain{padding-bottom:calc(120px + var(--sab,0px))}
@@ -1315,6 +1324,21 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .dlbadge{position:absolute;top:8px;left:8px;z-index:3;display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 7px;border-radius:99px;background:rgba(40,200,150,.78);color:#fff;font-size:11px;font-weight:800;letter-spacing:.2px;border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 16px -6px rgba(0,0,0,.6);pointer-events:none}
 .mcard,.tile{position:relative}
 .tile .dlbadge{top:auto;bottom:6px;left:auto;right:8px;padding:2px 7px 2px 5px;font-size:10px}
+.mg-sum{display:flex;gap:14px;align-items:center;padding:16px;border-radius:20px;margin:10px 0 14px}
+.mg-sum .n{font-size:26px;font-weight:800;line-height:1}.mg-sum small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.mg-sum>div{flex:1;min-width:0}
+.mg-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.mg-acts .btn{height:44px;justify-content:center}
+.mg-danger{background:rgba(229,72,77,.22)!important;border:1px solid rgba(255,140,140,.45)!important;color:#ffd7d7!important}
+.mg-chips{display:flex;gap:8px;margin:6px 0 10px;overflow-x:auto}
+.mg-chips button{height:34px;padding:0 14px;border-radius:999px;background:var(--glass2,rgba(255,255,255,.1));border:1px solid rgba(255,255,255,.16);color:inherit;font-weight:700;font-size:13px;flex:none}
+.mg-chips button.on{background:var(--accent);border-color:transparent;color:#fff}
+.mg-row{display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px;position:relative}
+.mg-row .art{flex:none}.mg-row .t{flex:1;min-width:0}.mg-row .t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mg-row .t span{font-size:12px;color:var(--muted)}
+.mg-row .mg-del{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(229,72,77,.18);color:#ff9aa0;border:1px solid rgba(255,140,140,.3)}
+.mg-row.selected{background:rgba(var(--accRGB),.22);outline:2px solid var(--acc1)}
+html.selmode .mg-row .mg-del{display:none}
 .off-banner{display:flex;align-items:center;gap:12px;margin:6px 0 14px;padding:12px 14px;border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
 .off-banner svg{flex:none;color:var(--acc1)}.off-banner b{display:block;font-size:14px}.off-banner span{font-size:12.5px;color:var(--muted)}
 .dlpill{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 9px;border-radius:99px;background:rgba(56,217,169,.18);color:var(--ok);font-size:12px;font-weight:700}.dlpill.part{background:var(--glass2);color:var(--muted)}
@@ -1430,7 +1454,7 @@ html.mobile .onb .swatches{grid-template-columns:repeat(2,1fr)!important}
 <div class="win" id="win">
   <!-- ============ BARRA DE TÍTULO PROPIA ============ -->
   <header class="titlebar" id="titlebar" data-drag>
-    <div class="brand" data-drag><svg class="logo"><use href="#logo"/></svg><div data-drag>ONX</div></div>
+    <div class="brand" data-drag><span class="logo-w"><svg class="logo"><use href="#logo"/></svg><svg class="lo-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0b0b12" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" d="M5.5 9.8a9.6 9.6 0 0 1 4-2.3M18.5 9.8a9.6 9.6 0 0 0-3-1.9M8.3 13a5.6 5.6 0 0 1 2-1.2M15.7 13a5.6 5.6 0 0 0-1.4-1.1M12 16.4h.01M4.5 4.5l15 15"/></svg></span><div data-drag>ONX</div></div>
     <div class="seg glass simple-only" id="tabs">
       <span class="ind"></span>
       <button class="on" data-tab="video">Video</button>
@@ -1591,7 +1615,9 @@ html.mobile .onb .swatches{grid-template-columns:repeat(2,1fr)!important}
               <p style="margin:0 0 8px;font-size:12px">Con WiFi</p><div class="chips" id="aqW"></div>
               <p style="margin:10px 0 8px;font-size:12px">Con datos móviles (gasta menos internet)</p><div class="chips" id="aqM"></div></div>
             <div class="row"><div class="toggle" id="setOffline"><div class="sw"></div>Modo sin conexión (solo suena lo guardado)</div></div>
-            <div class="label">Caché de canciones</div>
+            <div class="label">Música descargada</div>
+            <div class="row" style="margin-top:0"><button class="btn btn-g btn-sm" id="mgOpen">Administrar / eliminar música</button></div>
+            <div class="label" style="margin-top:14px">Caché de canciones</div>
             <div class="row" style="margin-top:0"><span class="sub" style="margin:0" id="cacheSize">…</span><button class="btn btn-g btn-sm" id="cacheClear">Vaciar caché</button></div>
             <p style="margin-top:8px;font-size:12px">Lo que escuchas se guarda temporalmente para que vuelva a sonar al instante (sin límite: se guarda todo lo que escuchas para oírlo también sin internet).</p>
           </div>
@@ -2579,6 +2605,7 @@ function renderMusicSettings() {
 $("#trayChips").onclick = async e => { const b = e.target.closest("[data-tray]"); if (!b) return; state.config = await api("/api/config", { tray: b.dataset.tray }); renderMusicSettings(); };
 $("#setRadio").onclick = () => { P.radio = !P.radio; LS.set("radio", P.radio); renderMusicSettings(); if (P.cur) npChanged(); };
 $("#setOffline").onclick = () => { LS.set("offline", !LS.get("offline", false)); renderMusicSettings(); toast(LS.get("offline", false) ? "Modo sin conexión: suena solo lo guardado" : "Modo sin conexión desactivado"); if (M.page === "home" && aView === "music") renderMusic(); };
+$("#mgOpen").onclick = () => { showView("music"); openMusicPage({ page: "manage" }); };
 $("#cacheClear").onclick = async () => { await api("/api/music/cache_clear", {}); toast("Caché vaciada"); cacheSize(); };
 async function cacheSize() { try { const r = await api("/api/music/cache"); $("#cacheSize").textContent = "Usando " + (fmtSize(r.size) || "0 B"); } catch {} }
 $("#defFmt").onclick = async e => { const b = e.target.closest(".chip"); if (!b) return; state.config = await api("/api/config", { container: b.dataset.c }); renderSettings(); renderBottom(); };
@@ -2742,6 +2769,7 @@ function netSet(ok) {
   else if (up && !LS.get("offline", false)) toast("Conexión recuperada", false, "net");
   try { if (M.page === "home" && M.data) renderMusic(); } catch {}
 }
+setInterval(() => { if (!document.hidden) document.documentElement.classList.toggle("net-off", offline()); }, 2000);
 window.addEventListener("offline", () => netSet(false));
 window.addEventListener("online", () => netProbe());
 document.addEventListener("visibilitychange", () => { if (!document.hidden) netProbe(); });
@@ -3395,10 +3423,16 @@ async function loadMusic() {
       (async () => {
         const home = () => JSON.stringify([M.page, M.q, M.filter, M.id]) === my;
         try {
-          const st = await mapi("status").catch(() => ({ auth: false })); P.auth = !!st.auth;
+          // Sin red (o error pasajero) no se toca el estado de la cuenta; solo se da por perdida tras 3 respuestas seguidas de «no reconocida»
+          const st = await mapi("status").catch(() => null);
+          if (!st) { if (home()) { M.data = { auth: P.auth || !!hc?.auth, playlists: d.playlists }; renderMusic(); } return; }
+          if (st.auth) { LS.set("ytbad", 0); P.auth = true; }
+          else if (st.cookies && (hc?.auth || P.auth)) { const n = (LS.get("ytbad", 0) || 0) + 1; LS.set("ytbad", n); P.auth = n < 3; }
+          else P.auth = false;
           if (home()) { M.data = { auth: P.auth, playlists: d.playlists }; renderMusic(); }
           if (!lib.length) api("/api/library").then(l => { lib = l; if (home()) renderMusic(); }).catch(() => {});
           if (!P.auth) { LS.set("homeCache", { auth: false, playlists: [] }); return; }
+          if (!st.auth) return;
           const libp = await mapi("library").catch(() => ({ playlists: d.playlists }));
           LS.set("homeCache", { auth: true, playlists: libp.playlists || [] });
           if (home()) { M.data = { auth: true, playlists: libp.playlists || [] }; renderMusic(); }
@@ -3416,6 +3450,7 @@ async function loadMusic() {
     }
     else if (M.page === "myartists") d = { kind: "myartists" };
     else if (M.page === "myalbums") d = { kind: "myalbums" };
+    else if (M.page === "manage") { lib = await api("/api/library"); d = { kind: "manage" }; }
     else if (M.page === "offline") {
       const have = new Set((await api("/api/music/cached")).ids || []), ix = LS.get("offidx", {});
       const tr = Object.values(ix).filter(x => have.has(x.sid || x.id)).sort((a, b) => (b.at || 0) - (a.at || 0)).map(x => ({ ...x, off: true }));
@@ -3449,6 +3484,7 @@ function renderMusic() {
   else if (M.page === "artist") body = artistHTML(M.data);
   else if (M.page === "myartists") body = myArtistsHTML();
   else if (M.page === "myalbums") body = myAlbumsHTML();
+  else if (M.page === "manage") body = manageHTML();
   else body = collectionHTML(M.data);
   root.dataset.page = M.page;
   root.innerHTML = musicHead() + body;
@@ -3469,6 +3505,8 @@ function renderMusic() {
   { const sa = $("#mSelAlb"); if (sa) sa.onclick = () => selStart(".mcard[data-id]", "Quitar", keys => { const k = new Set(keys); COL.albums = COL.albums.filter(a => !k.has(a.id)); saveCol(); toast(keys.length + " quitado" + (keys.length === 1 ? "" : "s") + " de Mis álbumes"); renderMusic(); }); }
   { const hs = $("#hSel"); if (hs) hs.onclick = () => selStart('.tile[data-kind="onxpl"]', "Eliminar", keys => { const k = new Set(keys); COL.playlists = COL.playlists.filter(p => !k.has(p.id)); saveCol(); toast(keys.length + " playlist" + (keys.length === 1 ? "" : "s") + " eliminada" + (keys.length === 1 ? "" : "s")); renderMusic(); }); }
   $("#mBack").onclick = musicBack; $("#mHome").onclick = () => openMusicPage({ page: "home" });
+  if (M.page === "manage") mgWire(root);
+  const mgo = $("#mManage"); if (mgo) mgo.onclick = () => openMusicPage({ page: "manage" });
   const rt = $("#mRetry"); if (rt) rt.onclick = () => { M.err = ""; renderMusic(); loadMusic(); };
   root.querySelectorAll("[data-filter]").forEach(c => c.onclick = () => openMusicPage({ page: "search", q: M.q, filter: c.dataset.filter }, true));
   root.querySelectorAll("[data-login]").forEach(b => b.onclick = () => openLogin({ autostart: true, retry: () => { M.needLogin = false; M.err = ""; renderMusic(); loadMusic(); } }));
@@ -3556,6 +3594,34 @@ document.addEventListener("mouseover", e => {
 function loginCard(msg) {
   return `<div class="login-card"><div class="kic" style="width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;flex:none">${icon("i-key", 22)}</div><div style="flex:1"><b>Conecta tu cuenta de YouTube Music</b><p>${esc(msg || "Inicia sesión para ver tus playlists, Me gusta y para que YouTube no te bloquee.")}</p></div><button class="btn btn-acc btn-sm" data-login>Iniciar sesión</button></div>`;
 }
+const MG = { sort: "recent", list: [] };
+function manageHTML() {
+  const all = lib.filter(x => x.audio), tot = all.reduce((a, x) => a + (x.size || 0), 0);
+  const so = { recent: (a, b) => b.mtime - a.mtime, name: (a, b) => String(a.title).localeCompare(String(b.title), "es"), size: (a, b) => (b.size || 0) - (a.size || 0) }[MG.sort];
+  MG.list = all.slice().sort(so);
+  setTimeout(async () => { try { const r = await api("/api/music/cache"); const e = document.getElementById("mgCache"); if (e) e.textContent = fmtSize(r.size) || "0 B"; } catch {} }, 0);
+  return `<div class="m-title" style="font-size:26px">Administrar música</div>
+    <div class="mg-sum glass"><div><div class="n">${all.length}</div><small>canciones descargadas</small></div><div><div class="n">${fmtSize(tot) || "0 B"}</div><small>en tu teléfono</small></div><div><div class="n" id="mgCache">…</div><small>caché de reproducción</small></div></div>
+    <div class="mg-acts"><button class="btn btn-g" id="mgSel" ${all.length ? "" : "disabled"}>${icon("i-check", 17)}Seleccionar</button><button class="btn btn-g" id="mgCacheClr">${icon("i-trash", 17)}Vaciar caché</button>
+      <button class="btn mg-danger" id="mgAll" style="grid-column:1/-1" ${all.length ? "" : "disabled"}>${icon("i-trash", 17)}Eliminar todas las descargadas</button></div>
+    <div class="mg-chips">${[["recent", "Recientes"], ["name", "Nombre"], ["size", "Más pesadas"]].map(([k, l]) => `<button data-mgs="${k}" class="${MG.sort === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    ${MG.list.length ? `<div id="mgList">${MG.list.map((x, i) => `<div class="mg-row" data-sk="${i}">${artHTML({ thumb: x.thumbnail, title: x.title }, 48)}<div class="t"><b>${esc(x.title)}</b><span>${esc(cleanArtist(x.uploader) || "—")} · ${fmtSize(x.size)}${x.duration ? " · " + fmt(x.duration) : ""}</span></div><button class="mg-del" data-mgd="${i}" aria-label="Eliminar">${icon("i-trash", 18)}</button></div>`).join("")}</div>`
+      : `<div class="m-empty"><div class="ic">${icon("i-dl", 32)}</div><h3>No hay música descargada</h3>Cuando descargues canciones podrás borrarlas desde aquí.</div>`}`;
+}
+async function mgDelete(items) {
+  let n = 0; for (const x of items) { try { const r = await api("/api/delete", { path: x.path }); if (r.ok) n++; } catch {} }
+  toast(n + " eliminada" + (n === 1 ? "" : "s")); _dlN = -1;
+  try { lib = await api("/api/library"); } catch {}
+  try { const m = LS.get("dlids", {}); for (const k in m) if (items.some(x => x.path === m[k])) delete m[k]; LS.set("dlids", m); } catch {}
+  renderMusic();
+}
+function mgWire(root) {
+  root.querySelectorAll("[data-mgs]").forEach(b => b.onclick = () => { MG.sort = b.dataset.mgs; renderMusic(); });
+  root.querySelectorAll("[data-mgd]").forEach(b => b.onclick = async e => { e.stopPropagation(); const x = MG.list[+b.dataset.mgd]; if (x && await gconfirm("¿Eliminar esta canción?", x.title + " se borrará de tu teléfono.", "Eliminar")) mgDelete([x]); });
+  const sel = $("#mgSel"); if (sel) sel.onclick = () => selStart(".mg-row[data-sk]", "Eliminar", keys => mgDelete(keys.map(k => MG.list[+k]).filter(Boolean)));
+  const all = $("#mgAll"); if (all) all.onclick = async () => { const l = lib.filter(x => x.audio); if (l.length && await gconfirm(`¿Eliminar las ${l.length} canciones descargadas?`, "Se borrarán de tu teléfono. No se puede deshacer.", "Eliminar todas")) mgDelete(l); };
+  const cc = $("#mgCacheClr"); if (cc) cc.onclick = async () => { await api("/api/music/cache_clear", {}); toast("Caché vaciada"); renderMusic(); };
+}
 function greeting() { const h = new Date().getHours(); return h < 6 ? "Buenas noches" : h < 13 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches"; }
 window.addEventListener("online", () => { if (M.page === "home" && M.data) renderMusic(); });
 window.addEventListener("offline", () => { if (M.page === "home" && M.data) renderMusic(); });
@@ -3575,7 +3641,7 @@ function homeHTML(d) {
   const recent = history_.slice(0, 12).map(t => ({ ...t, kind: "song", id: tkey(t), sub: t.artist }));
   // Música descargada: aparece aquí (ya no en Biblioteca)
   const dlSongs = lib.filter(x => x.audio).sort((a, b) => b.mtime - a.mtime).slice(0, 14).map(x => ({ kind: "dlsong", id: x.path, title: x.title, sub: cleanArtist(x.uploader), thumb: x.thumbnail }));
-  const offBanner = offline() ? `<div class="off-banner">${icon("i-dl", 18)}<div><b>Sin conexión</b><span>${dlSongs.length ? "Escuchas lo que descargaste" : "No tienes canciones descargadas todavía"}</span></div></div>` : "";
+  const offBanner = "";
   const seenA = new Set(), arts = [];
   history_.forEach(t => { const a = cleanArtist(t.artist); if (t.artistId && a && !seenA.has(t.artistId) && arts.length < 14) { seenA.add(t.artistId); arts.push({ kind: "artist", id: t.artistId, title: a, thumb: t.thumb || "", sub: "Artista" }); } });
   return `<div style="display:flex;align-items:center;gap:10px"><div class="m-title" style="font-size:28px;flex:1">${greeting()}</div>${mob && COL.playlists.length ? `<button class="sel-top" id="hSel">Seleccionar</button>` : ""}</div>
@@ -3688,6 +3754,7 @@ function collectionHTML(d) {
       <button class="icon-btn" id="mShuffle" data-tip="Reproducir en aleatorio" style="width:44px;height:44px">${icon("i-shuffle", 22)}</button>
       ${(M.page === "album" || M.page === "playlist") && (M.data.tracks || []).length ? `<button class="btn btn-acc btn-sm" id="mClone" style="height:44px;padding:0 16px">${icon("i-plus", 18)}Guardar como mía</button>` : ""}
       ${(M.page === "album" || M.page === "playlist") ? `<button class="icon-btn art-like" id="mColLike" data-tip="Guardar en Mis álbumes (no lo descarga)" style="width:44px;height:44px">${icon("i-heart", 24)}</button>` : ""}
+      ${M.page === "local" ? `<button class="btn btn-g btn-sm" id="mManage" style="height:44px;padding:0 16px">${icon("i-trash", 18)}Administrar</button>` : ""}
       ${d.playlistId && M.page !== "liked" ? `<button class="icon-btn" id="mDlAll" data-tip="Descargar todo en MP3" style="width:44px;height:44px">${icon("i-dl", 22)}</button>` : ""}</div>
     ${tr.length ? trackRows(tr, { album: d.kind !== "album" }) : `<div class="m-empty">${M.page === "local" ? "Todavía no descargas música. Las canciones que bajes en MP3 aparecerán aquí." : "No hay canciones."}</div>`}`;
 }
@@ -4324,8 +4391,8 @@ async function useMuxed(why) {
 }
 // Controlador + sincronía imagen/audio (el video se ajusta suavemente al audio)
 setInterval(() => {
+  if (!VP.info || !VP.want) { SND.stuck = 0; return; }
   audioCheck();
-  if (!VP.info || !VP.want) return;
   // Segundo plano (pantalla apagada / otra app): el sistema deja de dibujar el video; el audio debe seguir solo
   if (bgNow()) {
     if (!VP.dual) { if (yv.paused) yv.play().catch(() => {}); }
@@ -4352,7 +4419,7 @@ setInterval(() => {
   if (Math.abs(d) > 0.35) yv.currentTime = ya.currentTime;
   else if (Math.abs(d) > 0.04) yv.playbackRate = VP.speed * (1 - Math.max(-0.08, Math.min(0.08, d)));
   else if (yv.playbackRate !== VP.speed) yv.playbackRate = VP.speed;
-}, 150);
+}, 200);
 let vSaveT = 0;
 yv.addEventListener("timeupdate", () => {
   vctlTime();
@@ -4369,7 +4436,7 @@ yv.addEventListener("timeupdate", () => {
 });
 // Modo ambiente: la luz del video se proyecta alrededor del reproductor
 const ambCtx = $("#ytAmb").getContext("2d");
-setInterval(() => { if (VP.ambient && aView === "yt" && !yv.paused && yv.readyState >= 2) { try { ambCtx.drawImage(yv, 0, 0, 48, 27); } catch {} } }, 140);
+setInterval(() => { if (VP.ambient && !document.documentElement.classList.contains("mobile") && aView === "yt" && !yv.paused && yv.readyState >= 2) { try { ambCtx.drawImage(yv, 0, 0, 48, 27); } catch {} } }, 140);
 
 function videoEnded() {
   if (VP.cur) LS.set("vprog." + VP.cur.id, 0);
@@ -4779,7 +4846,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
 (() => {
   if (!document.documentElement.classList.contains("mobile")) return;
   const upd = () => { const on = typeof VP !== "undefined" && !!VP.cur && VP.want && (aView === "yt" || !$("#vMini").classList.contains("hide")); document.body.classList.toggle("vid-on", on); };
-  setInterval(upd, 250); upd();
+  setInterval(() => { if (!document.hidden) upd(); }, 500); upd();
 })();
 
 /* Precarga: al tocar (o al ver) una tarjeta de video se consulta YouTube antes de abrirla */
@@ -4873,6 +4940,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   const hideCtl = () => { clearTimeout(hideT); box.classList.remove("ctl-on"); };
   const ppUI = () => $("#vmPP use").setAttribute("href", VP.want ? "#i-pause" : "#i-play");
   setInterval(() => {
+    if (document.hidden || !VP.cur) return;
     ppUI();
     if (!VP.want && VP.cur && !box.classList.contains("ctl-on") && box.parentElement.id !== "vmSlot") box.classList.add("ctl-on"); // en pausa siempre se ven
   }, 300);
