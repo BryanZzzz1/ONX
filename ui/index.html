@@ -3579,13 +3579,17 @@ function openMusicPage(p, noPush) {
   if (html.dataset.mode === "simple") { setMode("advanced"); setTimeout(() => openMusicPage(p, noPush), 320); return; }
   if (p.page === "home") M.stack = [];
   else if (!noPush && M.page) M.stack.push({ page: M.page, q: M.q, filter: M.filter, id: M.id });
-  Object.assign(M, { q: M.q, filter: "all", ...p, data: null, err: "" });
+  Object.assign(M, { q: M.q, filter: "all", ...p, data: p.page === "home" ? homeSeed() : null, err: "" });
   if (aView !== "music") showView("music");
   toggleLyrics(false); if (typeof qOpen !== "undefined" && qOpen) toggleQueue(false);
   document.getElementById("tsheet")?.remove();
   renderMusic(); loadMusic();
 }
 function musicBack() { const p = M.stack.pop(); if (p) openMusicPage(p, true); }
+/* Inicio: se pinta una sola vez con lo último guardado; los datos que llegan después solo redibujan si algo cambió de verdad */
+function homeSeed() { const hc = LS.get("homeCache", null); return { auth: P.auth || !!hc?.auth, playlists: hc?.playlists || [] }; }
+const homeSig = d => JSON.stringify([!!d.auth, (d.playlists || []).map(p => (p.id || "") + "|" + (p.title || ""))]) + "|" + lib.length;
+function homeSet(nd) { const same = M.data && M.homeSig === homeSig(nd); M.data = nd; if (!same) renderMusic(); }
 async function loadMusic() {
   const my = JSON.stringify([M.page, M.q, M.filter, M.id]);
   const key = my;
@@ -3600,17 +3604,17 @@ async function loadMusic() {
         try {
           // Sin red (o error pasajero) no se toca el estado de la cuenta; solo se da por perdida tras 3 respuestas seguidas de «no reconocida»
           const st = await mapi("status").catch(() => null);
-          if (!st) { if (home()) { M.data = { auth: P.auth || !!hc?.auth, playlists: d.playlists }; renderMusic(); } return; }
+          if (!st) { if (home()) homeSet({ auth: P.auth || !!hc?.auth, playlists: d.playlists }); return; }
           if (st.auth) { LS.set("ytbad", 0); P.auth = true; }
           else if (st.cookies && (hc?.auth || P.auth)) { const n = (LS.get("ytbad", 0) || 0) + 1; LS.set("ytbad", n); P.auth = n < 3; }
           else P.auth = false;
-          if (home()) { M.data = { auth: P.auth, playlists: d.playlists }; renderMusic(); }
-          if (!lib.length) api("/api/library").then(l => { lib = l; if (home()) renderMusic(); }).catch(() => {});
+          if (home()) homeSet({ auth: P.auth, playlists: d.playlists });
+          if (!lib.length) api("/api/library").then(l => { lib = l; if (home() && l.length) renderMusic(); }).catch(() => {});
           if (!P.auth) { LS.set("homeCache", { auth: false, playlists: [] }); return; }
           if (!st.auth) return;
           const libp = await mapi("library").catch(() => ({ playlists: d.playlists }));
           LS.set("homeCache", { auth: true, playlists: libp.playlists || [] });
-          if (home()) { M.data = { auth: true, playlists: libp.playlists || [] }; renderMusic(); }
+          if (home()) homeSet({ auth: true, playlists: libp.playlists || [] });
           setTimeout(() => { try { importYtLikes(); } catch {} }, 2500);
         } catch {}
       })();
@@ -3635,6 +3639,7 @@ async function loadMusic() {
     else d = M.cache[key] || await mapi(M.page, { id: M.id });
     if (["artist", "album", "playlist"].includes(M.page)) M.cache[key] = d;
     if (JSON.stringify([M.page, M.q, M.filter, M.id]) !== my) return;
+    if (M.page === "home" && M.data && M.homeSig === homeSig(d)) { M.data = d; return; }   // ya está pintado igual
     M.data = d;
   } catch (e) {
     if (JSON.stringify([M.page, M.q, M.filter, M.id]) !== my) return;
@@ -3663,6 +3668,7 @@ function renderMusic() {
   else body = collectionHTML(M.data);
   root.dataset.page = M.page;
   root.innerHTML = musicHead() + body;
+  M.homeSig = M.page === "home" && M.data ? homeSig(M.data) : null;
   { const pk = M.page + "|" + M.id + "|" + (M.page === "search" ? M.q + M.filter : ""); if (M.data && root.dataset.pk !== pk) { root.dataset.pk = pk; root.classList.remove("pg"); void root.offsetWidth; root.classList.add("pg"); } }
   $("#mForm").onsubmit = e => { e.preventDefault(); const q = $("#mQ").value.trim(); if (/open\.spotify\.com\//i.test(q)) return spotifyPreview(q); if (q) openMusicPage({ page: "search", q, filter: "all" }); };
   { const cb = root.querySelector(".coll-bar"), dk = M.data?.kind;
