@@ -4012,10 +4012,12 @@ function parseCsv(txt) {
 }
 function csvTracks(txt) {
   const rows = parseCsv(txt); if (rows.length < 2) return [];
-  const hd = rows[0].map(h => h.trim().toLowerCase()), find = names => hd.findIndex(h => names.includes(h));
-  const iT = find(["track name", "title", "name", "song", "track", "titulo", "título", "canción", "cancion"]);
-  const iA = find(["artist name(s)", "artist name", "artist", "artists", "artista", "artistas"]);
-  const iD = find(["duration (ms)", "duration_ms", "duration", "length", "duración", "duracion"]);
+  const nrm = h => h.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  const hd = rows[0].map(nrm);
+  const find = (exact, has) => { let i = hd.findIndex(h => exact.includes(h)); if (i < 0) i = hd.findIndex(h => has.some(x => h.includes(x)) && !/uri|url|album|disco|numero|fecha|release|popular|isrc|preview|explicit/.test(h)); return i; };
+  const iT = find(["track name", "title", "name", "song", "track", "titulo", "cancion", "nombre de la cancion", "nombre"], ["track name", "nombre de la cancion", "titulo", "title"]);
+  const iA = find(["artist name(s)", "artist name", "artist", "artists", "artista", "artistas", "nombre(s) del artista"], ["artist name", "nombre(s) del artista", "nombre del artista", "artista", "artist"]);
+  const iD = find(["duration (ms)", "duration_ms", "duration", "length", "duracion", "duracion (ms)", "duracion de la cancion (ms)"], ["duration", "duracion"]);
   if (iT < 0) return [];
   return rows.slice(1).map(r => {
     let d = iD >= 0 ? String(r[iD] || "").trim() : "", sec = 0;
