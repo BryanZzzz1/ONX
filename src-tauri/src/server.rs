@@ -435,7 +435,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
                 Err(e) => send_json(req, 400, json!({"error": e})),
             }
         }
-        (Method::Post, "/api/music/quick") => match app.music.quick(b["id"].as_str().unwrap_or(""), b["q"].as_str().unwrap_or("normal"), b["only"].as_bool().unwrap_or(false)) {
+        (Method::Post, "/api/music/quick") => match app.music.quick(b["id"].as_str().unwrap_or(""), b["q"].as_str().unwrap_or("normal"), b["only"].as_bool().unwrap_or(false), &b) {
             Ok(v) => send_json(req, 200, v),
             Err(e) => send_json(req, 400, json!({"error": e})),
         },
@@ -637,6 +637,7 @@ fn library(folder: &Path) -> Value {
     }
     let mut items: Vec<Value> = files
         .into_iter()
+        .filter(|p| std::fs::metadata(p).map(|m| m.len() > 0).unwrap_or(false)) // archivos vacíos (descargas cortadas) no cuentan
         .map(|p| {
             let md = std::fs::metadata(&p).ok();
             let size = md.as_ref().map(|m| m.len()).unwrap_or(0);

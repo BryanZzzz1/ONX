@@ -180,7 +180,7 @@ impl Music {
 
     /// Arranque rápido (Android): si la canción ya está en caché devuelve la ruta; si no, un enlace directo
     /// por el proxy del motor mientras la descarga la llena en segundo plano.
-    pub fn quick(&self, id: &str, q: &str, only: bool) -> Result<Value, String> {
+    pub fn quick(&self, id: &str, q: &str, only: bool, hint: &Value) -> Result<Value, String> {
         if !(id.len() == 11 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
             return Err("Identificador de canción inválido.".into());
         }
@@ -193,8 +193,8 @@ impl Music {
             return Err("Esta canción no está guardada en este equipo para escucharla sin conexión. Apaga el modo sin conexión para bajarla.".into());
         }
         let out = dir.join(format!("{}.%(ext)s", qkey(id, q))).to_string_lossy().into_owned();
-        let v = self.call_t("aplay", json!({"id": id, "out": out, "q": q}), 60)?;
-        Ok(json!({"url": v["url"], "itag": v["itag"]}))
+        let v = self.call_t("aplay", json!({"id": id, "out": out, "q": q, "title": hint["title"], "artist": hint["artist"], "duration": hint["duration"]}), 60)?;
+        Ok(json!({"url": v["url"], "itag": v["itag"], "id": v["id"]}))
     }
 
     /// Deja el audio de una canción en la caché y devuelve la ruta (dedupe de pedidos simultáneos).

@@ -1302,14 +1302,21 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .dl-sum{margin:0 0 12px;padding:14px 16px;border-radius:16px;background:var(--glass2);border:1px solid var(--stroke)}
 .dl-sum b{font-size:15px}.dl-sum span{display:block;margin-top:6px;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dl-sum .bar{margin-top:10px}
-.sel-bar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:95;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:18px;background:var(--pop);border:1px solid var(--stroke2);box-shadow:0 20px 50px -12px rgba(0,0,0,.8);animation:mvin .22s ease}
-.sel-bar b{flex:1;font-size:14px}
-.sel-bar button{height:38px;padding:0 14px;border-radius:12px;background:var(--glass2);border:1px solid var(--stroke);color:#fff;font-weight:700;font-size:13px}
-.sel-bar button.go{background:var(--bad,#e5484d);border-color:transparent}.sel-bar button:disabled{opacity:.45}
+.sel-bar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:95;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:8px;padding:12px;border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.07)),rgba(26,18,42,.5);border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 22px 50px -14px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.28);animation:mvin .22s ease}
+.sel-bar b{grid-column:1/-1;text-align:center;font-size:14px;font-weight:800;padding:2px 0 4px}
+.sel-bar button{height:42px;min-width:0;padding:0 8px;border-radius:14px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.sel-bar button.go{background:rgba(229,72,77,.62);border-color:rgba(255,140,140,.5)}.sel-bar button:disabled{opacity:.45}
+#cfmSheet{position:fixed;inset:0;z-index:420;display:grid;place-items:center;background:rgba(5,4,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:zin .25s var(--ease)}
+#cfmSheet .us-ic.danger{background:linear-gradient(135deg,#e5484d,#ff7a59)}
 .selmode .trk,.selmode .card,.selmode .mcard,.selmode .tile{cursor:pointer;position:relative}
 .selmode .selected{outline:2px solid var(--acc1);outline-offset:-2px;background:rgba(var(--accRGB),.2)!important}
 .selmode .selected::after{content:"✓";position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:var(--acc1);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;z-index:3}
 .sel-top{height:34px;padding:0 14px;border-radius:12px;background:var(--glass2);border:1px solid var(--stroke);color:#fff;font-weight:700;font-size:13px}
+.dlbadge{position:absolute;top:8px;left:8px;z-index:3;display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 7px;border-radius:99px;background:rgba(40,200,150,.78);color:#fff;font-size:11px;font-weight:800;letter-spacing:.2px;border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 16px -6px rgba(0,0,0,.6);pointer-events:none}
+.mcard,.tile{position:relative}
+.tile .dlbadge{top:auto;bottom:6px;left:auto;right:8px;padding:2px 7px 2px 5px;font-size:10px}
+.off-banner{display:flex;align-items:center;gap:12px;margin:6px 0 14px;padding:12px 14px;border-radius:18px;background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.off-banner svg{flex:none;color:var(--acc1)}.off-banner b{display:block;font-size:14px}.off-banner span{font-size:12.5px;color:var(--muted)}
 .dlpill{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:2px 9px;border-radius:99px;background:rgba(56,217,169,.18);color:var(--ok);font-size:12px;font-weight:700}.dlpill.part{background:var(--glass2);color:var(--muted)}
 .dlok{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--ok);color:#06241a;margin-right:6px;vertical-align:-2px;flex:none}
 .rs-drop{position:fixed;left:12px;right:12px;z-index:70;border-radius:18px;padding:12px;background:var(--pop);border:1px solid var(--stroke2);box-shadow:0 20px 50px -16px rgba(0,0,0,.7);display:none}
@@ -1749,7 +1756,7 @@ function selBar() {
       if (a === "x") return selStop(); if (a === "all") return selAll();
       if (a === "go" && SEL.set.size) {
         const keys = [...SEL.set], n = keys.length;
-        if (!confirm(`¿${SEL.label} ${n} elemento${n > 1 ? "s" : ""}?`)) return;
+        if (!await gconfirm(`¿${SEL.label} ${n} elemento${n > 1 ? "s" : ""}?`, SEL.label === "Eliminar" ? "Esta acción no se puede deshacer." : "", SEL.label)) return;
         const run = SEL.run, ctx = SEL.ctx; selStop(); await run(keys, ctx);
       }
     };
@@ -1765,16 +1772,24 @@ document.addEventListener("click", e => {
 }, true);
 const normT = x => String(x || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 let _dlT = null, _dlN = -1;
-function isDl(t) {
-  if (!t) return false;
-  if (t.path) return true;
-  if (t.id && (LS.get("dlids", {}))[t.id]) return true;
-  if (_dlN !== lib.length) { _dlN = lib.length; _dlT = lib.filter(x => x.audio).map(x => ({ t: " " + normT(x.title) + " ", u: normT(x.uploader) })); }
-  const T = normT(shortTitle(t.title)) || normT(t.title); if (T.length < 2) return false;
-  const A = normT((t.artist || "").split(/[,&]| feat\.? | ft\.? /i)[0]);
-  const needle = " " + T + " ";
-  return _dlT.some(x => x.t === needle || (x.t.includes(needle) && (!A || x.t.includes(A) || x.u.includes(A))));
+function dlIndex() {
+  if (!_dlT || _dlN !== lib.length) { _dlN = lib.length; _dlT = lib.filter(x => x.audio).map(x => ({ it: x, t: " " + normT(x.title) + " ", u: normT(x.uploader) })); }
+  return _dlT;
 }
+/* Archivo descargado que corresponde a una canción (o null): por id exacto si se bajó desde ONX; si no, por título/artista y duración parecida.
+   Solo cuenta si el archivo existe en la biblioteca (la lista ya descarta los vacíos). */
+function localOf(t) {
+  if (!t) return null;
+  if (t.path) return t;
+  const idx = dlIndex(), ids = LS.get("dlids", {}), k = ids[t.id] || ids[t.sid];
+  if (typeof k === "string") { const h = idx.find(x => x.it.path === k); if (h) return h.it; }
+  const T = normT(shortTitle(t.title)) || normT(t.title); if (T.length < 2) return null;
+  const A = normT((t.artist || "").split(/[,&]| feat\.? | ft\.? /i)[0]), needle = " " + T + " ", d = +t.duration || 0;
+  const near = x => d && x.it.duration && Math.abs(x.it.duration - d) <= 3 && T.split(" ").length >= 3;   // título largo y misma duración: no hace falta que coincida el artista
+  const h = idx.find(x => (x.t === needle || (x.t.includes(needle) && (!A || x.t.includes(A) || x.u.includes(A) || near(x)))) && (!d || !x.it.duration || Math.abs(x.it.duration - d) <= 10));
+  return h ? h.it : null;
+}
+function isDl(t) { return !!localOf(t); }
 // vuelve a marcar las canciones descargadas que ya están dibujadas
 function paintDl() {
   document.querySelectorAll(".trk[data-i]").forEach(row => {
@@ -1804,6 +1819,7 @@ function dlToast(newDone) {
     BATCH.notified = true;
     const ok = state.jobs.filter(j => inBatch(j) && j.status === "done").length;
     toast(`Playlist «${BATCH.name}» descargada · ${ok} canciones`, false, "dl", { ms: 6000 });
+    if (BATCH.pid && ok >= Math.max(2, BATCH.total)) { const m = LS.get("dlpls", {}); m[BATCH.pid] = 1; LS.set("dlpls", m); }
   }
   const active = state.jobs.filter(j => ACTIVE.includes(j.status) && !inBatch(j));
   active.forEach(j => DLB.ids.add(j.id));
@@ -2426,15 +2442,16 @@ function libGroups(items) {
 function renderLibrary() {
   if (!libBy) { libKind = LS.get("libkind", "all"); libBy = LS.get("libby", "date"); }
   const f = $("#libFilter").value.toLowerCase();
-  const nMus = lib.filter(x => x.audio).length, nVid = lib.length - nMus;
-  $("#libSub").textContent = lib.length ? `${nMus} canciones · ${nVid} videos · ${fmtSize(lib.reduce((a, b) => a + b.size, 0))}` : "Lo que has descargado";
-  $("#libChips").innerHTML = lib.length ? [["all", `Todo (${lib.length})`], ["music", `Música (${nMus})`], ["video", `Videos (${nVid})`]]
+  const mob = html.classList.contains("mobile"), L = mob ? lib.filter(x => !x.audio) : lib, kindNow = mob ? "all" : libKind;
+  const nMus = mob ? 0 : lib.filter(x => x.audio).length, nVid = L.length - nMus;
+  $("#libSub").textContent = L.length ? (mob ? `${nVid} videos` : `${nMus} canciones · ${nVid} videos`) + ` · ${fmtSize(L.reduce((a, b) => a + b.size, 0))}` : mob ? "Tus videos descargados" : "Lo que has descargado";
+  $("#libChips").innerHTML = L.length ? (mob ? [] : [["all", `Todo (${lib.length})`], ["music", `Música (${nMus})`], ["video", `Videos (${nVid})`]])
       .map(([k, l], i) => `<button class="chip ${libKind === k ? "on" : ""}" data-kind="${k}" style="animation-delay:${i * 40}ms">${k === "music" ? icon("i-music", 14) : k === "video" ? icon("i-playo", 14) : ""}${l}</button>`).join("")
     + `<span class="lib-by">Agrupar por ${LIB_BY.map(([k, l]) => `<button class="chip ${libBy === k ? "on" : ""}" data-by="${k}">${l}</button>`).join("")}</span>` : "";
-  const match = i => (libKind === "all" || (libKind === "music") === !!i.audio) && (!f || i.title.toLowerCase().includes(f) || (i.uploader || "").toLowerCase().includes(f) || (i.playlist || "").toLowerCase().includes(f));
-  const groups = libGroups(lib.filter(match));
+  const match = i => (kindNow === "all" || (kindNow === "music") === !!i.audio) && (!f || i.title.toLowerCase().includes(f) || (i.uploader || "").toLowerCase().includes(f) || (i.playlist || "").toLowerCase().includes(f));
+  const groups = libGroups(L.filter(match));
   const g = $("#libGrid");
-  if (!groups.length) { g.innerHTML = `<div class="empty" style="margin-top:20px">${lib.length ? "Nada coincide con la búsqueda." : "Todavía no hay nada aquí. Descarga algo y aparecerá en esta lista."}</div>`; return; }
+  if (!groups.length) { g.innerHTML = `<div class="empty" style="margin-top:20px">${L.length ? "Nada coincide con la búsqueda." : mob ? "Aquí van los videos que descargues. Tu música descargada está en la pantalla principal de Música." : "Todavía no hay nada aquí. Descarga algo y aparecerá en esta lista."}</div>`; return; }
   const ic = libBy === "date" ? "i-clock" : libBy === "artist" ? "i-user" : libBy === "playlist" ? "i-list" : "i-music";
   g.innerHTML = groups.map(([k, v], i) => `
     <div class="sec ${closedSecs.has(libBy + k) ? "closed" : ""}" data-k="${esc(libBy + k)}" style="animation-delay:${Math.min(i, 10) * 60}ms">
@@ -2473,7 +2490,7 @@ $("#libGrid").onclick = e => {
       if (o.a === "play") openPlayer(it);
       if (o.a === "reveal") api("/api/reveal", { path: it.path });
       if (o.a === "open") api("/api/open", { path: it.path });
-      if (o.a === "del" && confirm(`¿Eliminar "${it.title}" del disco?`)) { const r = await api("/api/delete", { path: it.path }); toast(r.ok ? "Archivo eliminado" : "No se pudo eliminar", !r.ok); loadLibrary(); }
+      if (o.a === "del" && await gconfirm(`¿Eliminar este archivo?`, it.title + " se borrará de tu teléfono.", "Eliminar")) { const r = await api("/api/delete", { path: it.path }); toast(r.ok ? "Archivo eliminado" : "No se pudo eliminar", !r.ok); loadLibrary(); }
     });
   openPlayer(it);
 };
@@ -2627,7 +2644,7 @@ async function poll() {
     lastUpd = U;
     const newDone = state.jobs.filter(j => j.status === "done" && !seenDone.has(j.id));
     newDone.forEach(j => seenDone.add(j.id));
-    if (newDone.length) { const m = LS.get("dlids", {}); newDone.forEach(j => { const x = /[?&]v=([\w-]{11})/.exec(j.url || ""); if (x) m[x[1]] = 1; }); LS.set("dlids", m); _dlN = -1; }
+    if (newDone.length) { const m = LS.get("dlids", {}); newDone.forEach(j => { const x = /[?&]v=([\w-]{11})/.exec(j.url || ""); if (x && j.file) m[x[1]] = j.file; }); LS.set("dlids", m); _dlN = -1; }
     if (!first) dlToast(newDone);
     if (newDone.length && (aView === "library" || tab === "recent")) loadLibrary();
     else if (newDone.length) { _dlN = -1; paintDl(); clearTimeout(window.__rlq); window.__rlq = setTimeout(refreshLibQuiet, 2500); }
@@ -2694,7 +2711,50 @@ async function songId(t, always) {
 }
 /* Calidad del audio: una para WiFi y otra para datos móviles (solo en el celular) */
 const AQ = { low: "Baja", normal: "Normal", high: "Alta" };
-const offline = () => LS.get("offline", false);
+/* Conexión: se comprueba sola (eventos del sistema + una petición mínima a YouTube) y, sin internet de verdad, el modo sin conexión se activa solo */
+const NET = { up: true, fails: 0 };
+const offline = () => LS.get("offline", false) || !NET.up;
+let _probing = null;
+function netProbe() {
+  if (_probing) return _probing;
+  _probing = (async () => {
+    let ok = navigator.onLine !== false;
+    if (ok) {
+      try {
+        const c = new AbortController(), to = setTimeout(() => c.abort(), 5000);
+        await fetch("https://www.youtube.com/generate_204?_=" + Date.now(), { mode: "no-cors", cache: "no-store", signal: c.signal });
+        clearTimeout(to);
+      } catch { ok = false; }
+    }
+    netSet(ok);
+  })().finally(() => { _probing = null; });
+  return _probing;
+}
+function netSet(ok) {
+  NET.fails = ok ? 0 : NET.fails + 1;
+  // Una sola falla puede ser una red lenta: se confirma con la siguiente (sin conexión del sistema se acepta de inmediato)
+  const up = ok || (NET.fails < 2 && navigator.onLine !== false);
+  if (!ok && up) setTimeout(netProbe, 3000);
+  if (up === NET.up) return;
+  NET.up = up;
+  const hasDl = typeof lib !== "undefined" && lib.some(x => x.audio);
+  if (!up && !LS.get("offline", false)) toast(hasDl ? "Sin internet: solo suenan tus canciones descargadas" : "Sin internet", true, "net");
+  else if (up && !LS.get("offline", false)) toast("Conexión recuperada", false, "net");
+  try { if (M.page === "home" && M.data) renderMusic(); } catch {}
+}
+window.addEventListener("offline", () => netSet(false));
+window.addEventListener("online", () => netProbe());
+document.addEventListener("visibilitychange", () => { if (!document.hidden) netProbe(); });
+setInterval(() => { if (!document.hidden) netProbe(); }, 20000);
+setTimeout(netProbe, 1500);
+function friendlyErr(e) {
+  const m = String(e?.message || e || "");
+  if (/resolve|hostname|HTTPSConnection|ConnectionError|Max retries|timed out|Network|network|Unable to download|Failed to establish|SSL|conexi[oó]n con YouTube/i.test(m)) {
+    netProbe();
+    return offline() ? "sin conexión y esta canción no está descargada" : "no hay conexión con YouTube. Revisa tu internet.";
+  }
+  return m.split("\n")[0].replace(/^ERROR:\s*(\[youtube\][^:]*:\s*)?/i, "").slice(0, 140);
+}
 function audioQ() {
   if (offline()) return "low";   // sin internet: sirve cualquier calidad que ya esté guardada
   if (!document.documentElement.classList.contains("mobile")) return "normal";
@@ -2712,12 +2772,15 @@ function audioLabel(r) {
   return /\.(m4a|mp4)$/i.test(p) ? "AAC 128 kbps" : "";
 }
 async function srcFor(t) {
-  t.qlabel = "";
+  t.qlabel = ""; t.usedLocal = false;
   if (t.path) return media(t.path);
+  // Si la canción ya está descargada en el teléfono, suena ese archivo (sin internet y al instante)
+  const loc = t.nolocal ? null : localOf(t);
+  if (loc && loc.path) { t.usedLocal = true; t.qlabel = "Descargada"; return media(loc.path); }
   const id = await songId(t);
   if (id.length === 11) {
     // Arranque rápido: empieza a sonar con el enlace directo apenas se resuelve; la caché se llena sola en segundo plano
-    try { const q = await api("/api/music/quick", { id, q: t.off ? "low" : audioQ(), only: !!t.off || offline() }); t.qlabel = audioLabel(q); return q.path ? media(q.path) : q.url; } catch (e) { if (t.off || offline()) throw e; }
+    try { const q = await api("/api/music/quick", { id, q: t.off ? "low" : audioQ(), only: !!t.off || offline(), title: t.title, artist: t.artist || "", duration: t.duration || 0 }); t.qlabel = audioLabel(q); if (q.id && q.id !== id) t.sid = q.id; return q.path ? media(q.path) : q.url; } catch (e) { if (t.off || offline()) throw e; }
   }
   if (t.off || offline()) throw new Error("Esta canción no está guardada en este equipo para escucharla sin conexión.");
   const r = await api("/api/music/prepare", { id, q: t.off ? "low" : audioQ() });
@@ -2754,13 +2817,18 @@ async function playAt(i) {
     await P.audio.play();
   } catch (e) {
     if (tkey(P.cur) !== k) return;
+    if (t.usedLocal && !t.nolocal && !offline()) { t.nolocal = true; return playAt(i); }   // el archivo descargado falló: se prueba por internet
     P.loading = false; npChanged();
-    toast("No se pudo reproducir «" + t.title + "»: " + (e.message || e).split("\n")[0], true);
-    if (offline() && /no está guardada/.test(String(e.message))) setTimeout(() => { if (tkey(P.cur) === k) next(); }, 500);
+    const netErr = /resolve|hostname|HTTPSConnection|ConnectionError|Max retries|timed out|Unable to download|conexi[oó]n con YouTube/i.test(String(e.message || e));
+    if (netErr) await netProbe();
+    const skip = offline() && (/no está guardada/.test(String(e.message)) || netErr);
+    toast("No se pudo reproducir «" + shortTitle(t.title) + "»: " + (skip && netErr ? "no está descargada y no hay internet" : friendlyErr(e)), true);
+    if (skip && (P.skips = (P.skips || 0) + 1) <= 8) setTimeout(() => { if (tkey(P.cur) === k) next(); }, 500);
+    else if (skip) { P.skips = 0; toast("No hay más canciones descargadas en esta lista", true, "noskip"); }
     if (needsLogin(e.message)) openLogin({ reason: "YouTube pide confirmar que no eres un bot para reproducir. Inicia sesión y sigo.", retry: () => playAt(i) });
     return;
   }
-  P.loading = false;
+  P.loading = false; P.skips = 0;
   history_ = [t, ...history_.filter(x => tkey(x) !== k)].slice(0, 80); LS.set("history", history_);
   npChanged(); prefetch();
   lyrLine = ""; $("#pLyr").classList.remove("has");
@@ -2849,7 +2917,7 @@ P.audio.addEventListener("play", () => { npChanged(); pauseVideos(); });
 P.audio.addEventListener("pause", npChanged);
 P.audio.addEventListener("waiting", () => { $("#pbar").classList.add("p-loading"); });
 P.audio.addEventListener("playing", () => { $("#pbar").classList.remove("p-loading"); if (P.loading) { P.loading = false; npChanged(); } });
-P.audio.addEventListener("error", () => { if (P.cur && !P.loading && P.audio.src) { toast("Error al reproducir; paso a la siguiente", true); setTimeout(() => next(), 600); } });
+P.audio.addEventListener("error", () => { if (P.cur && !P.loading && P.audio.src) { if (P.cur.usedLocal && !P.cur.nolocal && !offline()) { P.cur.nolocal = true; playAt(P.idx); return; } toast("Error al reproducir; paso a la siguiente", true); setTimeout(() => next(), 600); } });
 let lastTick = 0;
 P.audio.addEventListener("timeupdate", () => {
   if (P.loading && !P.audio.paused && P.audio.currentTime > 0) { P.loading = false; npChanged(); }
@@ -3256,8 +3324,16 @@ document.addEventListener("click", e => {
   const row = b.closest(".m-sec").querySelector(".m-row");
   row.scrollBy({ left: +b.dataset.scroll * Math.max(300, row.clientWidth * 0.85), behavior: "smooth" });
 });
+/* ¿La playlist/álbum está descargada completa? (las propias se calculan; las de YouTube se recuerdan al abrirlas o al terminar su descarga) */
+function plDl(c) {
+  if (!c || !c.id) return false;
+  if (c.kind === "onxpl") { const it = (c.col || []).map(x => x.item || x).filter(x => x.kind !== "video"); return it.length > 0 && it.every(isDl); }
+  if (c.kind === "playlist" || c.kind === "album") return !!LS.get("dlpls", {})[c.id];
+  return false;
+}
+const dlBadge = c => plDl(c) ? `<span class="dlbadge">${icon("i-check", 11)}Descargada</span>` : "";
 function cardHTMLm(c) {
-  return `<div class="mcard" data-kind="${c.kind}" data-id="${esc(c.id)}">${artHTML(c, 0, c.kind === "artist", 34)}
+  return `<div class="mcard" data-kind="${c.kind}" data-id="${esc(c.id)}">${dlBadge(c)}${artHTML(c, 0, c.kind === "artist", 34)}
     <div class="t">${esc(c.title)}</div><div class="s">${esc(c.sub || "")}</div>
     ${c.kind !== "artist" ? `<button class="playfab" data-tip="Reproducir">${icon("i-play", 20)}</button>` : ""}</div>`;
 }
@@ -3273,12 +3349,14 @@ document.addEventListener("click", e => {
   if (kind === "myalbums") return openMusicPage({ page: "myalbums" });
   if (kind === "offline") return openMusicPage({ page: "offline" });
   if (kind === "song") { const t = history_.find(x => tkey(x) === id); return t && playList([t]); }
+  if (kind === "dlsong") { const tr = localTracks(), i = tr.findIndex(t => t.path === id); return playList(tr, Math.max(0, i), { keepOrder: true }); }
   openMusicPage({ page: kind, id });
 });
 async function playCollection(kind, id) {
   try {
     if (kind === "song") { const t = history_.find(x => tkey(x) === id); return t && playList([t]); }
     if (kind === "local") return playList(localTracks());
+    if (kind === "dlsong") { const tr = localTracks(), i = tr.findIndex(t => t.path === id); return playList(tr, Math.max(0, i), { keepOrder: true }); }
     if (kind === "likes") return playList(COL.likes.items.map(x => x.item).filter(x => x.kind !== "video"), 0, { keepOrder: !P.shuffle });
     if (kind === "onxpl") { const pl = COL.playlists.find(p => p.id === id); const songs = (pl?.items || []).filter(x => x.kind !== "video"); if (songs.length) return playList(songs, 0, { keepOrder: !P.shuffle }); const vids = (pl?.items || []).filter(x => x.kind === "video"); if (vids.length) return openVideo(vids[0], { queue: vids, qi: 0 }); return toast("La playlist está vacía", true); }
     const d = kind === "liked" ? await mapi("liked") : kind === "artist" ? await mapi("artist", { id }) : await mapi(kind, { id });
@@ -3401,12 +3479,12 @@ function renderMusic() {
     const all = (M.data.tracks || []).filter(t => t.id), trs = all.filter(t => !isDl(t));
     if (all.length > 1 && !trs.length) return toast("Ya tienes toda la playlist descargada");
     if (trs.length < 2) return trs.forEach(t => downloadTrack(t));
-    BATCH.ids = new Set(); BATCH.name = M.data.title || "playlist"; BATCH.total = trs.length; BATCH.notified = false;
+    BATCH.pid = M.id; BATCH.ids = new Set(); BATCH.name = M.data.title || "playlist"; BATCH.total = trs.length; BATCH.notified = false;
     toast(`Descargando playlist «${BATCH.name}»…` + (all.length > trs.length ? ` (${all.length - trs.length} ya estaban)` : ""));
     (async () => { for (const t of trs) { try { await downloadTrack(t, true); } catch {} } })();
   };
   const pr = $("#mPlRen"); if (pr) pr.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); const n = await ask("Cambiar nombre", "Nombre", pl.name); if (n) { pl.name = n; saveCol(); M.data = null; renderMusic(); loadMusic(); } };
-  const pd = $("#mPlDel"); if (pd) pd.onclick = () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl && confirm(`¿Eliminar la playlist «${pl.name}»?`)) { COL.playlists = COL.playlists.filter(p => p.id !== M.id); saveCol(); toast("Playlist eliminada"); openMusicPage({ page: "home" }); } };
+  const pd = $("#mPlDel"); if (pd) pd.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl && await gconfirm(`¿Eliminar la playlist «${pl.name}»?`, "Las canciones no se borran, solo la lista.", "Eliminar")) { COL.playlists = COL.playlists.filter(p => p.id !== M.id); saveCol(); toast("Playlist eliminada"); openMusicPage({ page: "home" }); } };
   root.querySelectorAll("[data-lcat]").forEach(c => c.onclick = async () => { if (c.dataset.lcat === "+") { const n = await ask("Nueva categoría de Me gusta", "Ej.: Para entrenar"); if (n && !COL.likes.cats.includes(n)) { COL.likes.cats.push(n); saveCol(); } renderMusic(); return; } openMusicPage({ page: "likes", id: c.dataset.lcat }, true); });
   if (M.page === "home") loadReco();
   const al = $("#mArtLike");
@@ -3485,7 +3563,8 @@ function homeHTML(d) {
   const mob = html.classList.contains("mobile");
   const tiles = [];
   tiles.push({ kind: "likes", id: "all", title: "Me gusta", thumb: "" });
-  if (!mob) { tiles.push({ kind: "local", id: "local", title: "Descargadas", thumb: "" }); tiles.push({ kind: "myartists", id: "myartists", title: "Mis artistas", thumb: "" }); }
+  tiles.push({ kind: "local", id: "local", title: "Descargadas", thumb: "" });
+  if (!mob) tiles.push({ kind: "myartists", id: "myartists", title: "Mis artistas", thumb: "" });
   tiles.push({ kind: "myalbums", id: "myalbums", title: "Mis álbumes", thumb: "" });
   // «Sin conexión» solo aparece cuando el teléfono no tiene internet (o el modo está activado)
   if (!mob || !navigator.onLine || offline()) tiles.push({ kind: "offline", id: "offline", title: offline() ? "Sin conexión (activo)" : "Sin conexión", thumb: "" });
@@ -3494,17 +3573,22 @@ function homeHTML(d) {
   const mine = (d.playlists || []).filter(p => !/shorts/i.test(p.title || ""));
   mine.slice(0, 6).forEach(p => tiles.push(p));
   const recent = history_.slice(0, 12).map(t => ({ ...t, kind: "song", id: tkey(t), sub: t.artist }));
+  // Música descargada: aparece aquí (ya no en Biblioteca)
+  const dlSongs = lib.filter(x => x.audio).sort((a, b) => b.mtime - a.mtime).slice(0, 14).map(x => ({ kind: "dlsong", id: x.path, title: x.title, sub: cleanArtist(x.uploader), thumb: x.thumbnail }));
+  const offBanner = offline() ? `<div class="off-banner">${icon("i-dl", 18)}<div><b>Sin conexión</b><span>${dlSongs.length ? "Escuchas lo que descargaste" : "No tienes canciones descargadas todavía"}</span></div></div>` : "";
   const seenA = new Set(), arts = [];
   history_.forEach(t => { const a = cleanArtist(t.artist); if (t.artistId && a && !seenA.has(t.artistId) && arts.length < 14) { seenA.add(t.artistId); arts.push({ kind: "artist", id: t.artistId, title: a, thumb: t.thumb || "", sub: "Artista" }); } });
   return `<div style="display:flex;align-items:center;gap:10px"><div class="m-title" style="font-size:28px;flex:1">${greeting()}</div>${mob && COL.playlists.length ? `<button class="sel-top" id="hSel">Seleccionar</button>` : ""}</div>
     ${d.auth ? "" : loginCard()}
-    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "myartists" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#6d28d9,#c026d3)">${collageHTML(COL.artists) || icon("i-user", 24)}</div>` : t.kind === "offline" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#334155,#64748b)">${icon("i-dl", 24)}</div>` : t.kind === "myalbums" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#0ea5e9,#6366f1)">${collageHTML(COL.albums) || icon("i-disc", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
+    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${dlBadge(t)}${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "myartists" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#6d28d9,#c026d3)">${collageHTML(COL.artists) || icon("i-user", 24)}</div>` : t.kind === "offline" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#334155,#64748b)">${icon("i-dl", 24)}</div>` : t.kind === "myalbums" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#0ea5e9,#6366f1)">${collageHTML(COL.albums) || icon("i-disc", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
     ${mob ? "" : recentSearchesHTML()}
+    ${offBanner}
+    ${dlSongs.length && (offline() || mob) ? rowSec(offline() ? "Tus descargadas" : "Descargadas", dlSongs) : ""}
     <div id="recoBox"></div>
-    ${recent.length ? rowSec("Escuchado recientemente", recent) : ""}
+    ${recent.length && !offline() ? rowSec("Escuchado recientemente", recent) : ""}
     ${mob && arts.length ? rowSec("Artistas escuchados últimamente", arts) : ""}
-    ${mine.length ? rowSec("Tus playlists", mine) : ""}
-    ${!recent.length ? `<div class="m-empty"><div class="ic">${icon("i-music", 32)}</div><h3>Busca algo para escuchar</h3>Canciones, artistas, álbumes o playlists de YouTube Music.</div>` : ""}`;
+    ${mine.length && !offline() ? rowSec("Tus playlists", mine) : ""}
+    ${!recent.length && !dlSongs.length ? `<div class="m-empty"><div class="ic">${icon("i-music", 32)}</div><h3>Busca algo para escuchar</h3>Canciones, artistas, álbumes o playlists de YouTube Music.</div>` : ""}`;
 }
 function searchHTML(d) {
   const chips = [["all", "Todo"], ["songs", "Canciones"], ["artists", "Artistas"], ["albums", "Álbumes"], ["playlists", "Playlists"]]
@@ -3577,6 +3661,8 @@ async function loadReco() {
   } catch {}
 }
 function collectionHTML(d) {
+  // recuerda si esta playlist/álbum está descargada completa (para la insignia verde en las tarjetas)
+  try { const t0 = d.tracks || []; if (M.id && (M.page === "playlist" || M.page === "album") && t0.length > 1) { const m = LS.get("dlpls", {}), all = t0.every(isDl); if (all !== !!m[M.id]) { all ? m[M.id] = 1 : delete m[M.id]; LS.set("dlpls", m); } } } catch {}
   const tr = d.tracks || [];
   if (d.kind === "onxpl" || d.kind === "likes") {
     const total = tr.reduce((a, t) => a + (t.duration || 0), 0), vids = d.videos || [];
@@ -3764,6 +3850,17 @@ async function newPlaylist() {
   const pl = { id: "pl" + Date.now().toString(36), name: n, items: [], created: Date.now() };
   COL.playlists.unshift(pl); saveCol(); toast(`Playlist «${n}» creada`);
   openMusicPage({ page: "onxpl", id: pl.id });
+}
+function gconfirm(title, text, okLabel = "Aceptar", danger = true) {
+  return new Promise(res => {
+    document.getElementById("cfmSheet")?.remove();
+    const d = document.createElement("div"); d.id = "cfmSheet";
+    d.innerHTML = `<div class="us-card"><div class="us-ic ${danger ? "danger" : ""}">${icon(danger ? "i-trash" : "i-check", 26)}</div><h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ""}
+      <div class="us-row"><button class="btn btn-g" data-r="0">Cancelar</button><button class="btn ${danger ? "" : "btn-acc"}" data-r="1" ${danger ? 'style="background:linear-gradient(135deg,#e5484d,#ff7a59);color:#fff"' : ""}>${esc(okLabel)}</button></div></div>`;
+    document.body.appendChild(d);
+    const fin = v => { d.remove(); res(v); };
+    d.onclick = e => { const b = e.target.closest("[data-r]"); if (b) fin(b.dataset.r === "1"); else if (e.target === d) fin(false); };
+  });
 }
 function ask(title, placeholder, value = "") {
   return new Promise(res => {

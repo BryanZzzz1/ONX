@@ -915,6 +915,7 @@ _ytx_lock = threading.Lock()
 _ytx_vd = {"v": None, "t": 0.0, "retry": 0.0}   # visitorData anónimo (identidad de visitante) y su hora
 _ytx_health = {}                                 # cliente -> {"fails": n, "until": hora}: los que fallan seguido descansan un rato
 _ytx_http = None
+_ulen = {}    # «id:calidad» -> duración real (s) del audio resuelto: sirve para detectar versiones equivocadas
 _uitag = {}   # «id:calidad» -> itag del audio elegido (para mostrar la calidad real en la app)
 
 
@@ -1054,6 +1055,10 @@ def _ytx_resolve(vid, q="normal"):
                 if m:
                     ttl = max(60, min(UTTL, int(m.group(1)) - time.time() - 600))
                 _uitag[vid + ":" + q] = f.get("itag")
+                try:
+                    _ulen[vid + ":" + q] = float((d.get("videoDetails") or {}).get("lengthSeconds") or 0)
+                except (TypeError, ValueError):
+                    pass
                 log(f"ytx {vid} {q} ok con {cl['name']} itag {f.get('itag')} en {time.time() - t0:.2f}s")
                 return (f["url"], {"User-Agent": cl["ua"]}, ext, time.time() - (UTTL - ttl))
             except Exception as e:  # noqa: BLE001
@@ -1156,6 +1161,7 @@ def _resolve(vid, url, q="normal", ytdlp=True):
         hdrs = dict(f.get("http_headers") or info.get("http_headers") or {})
         res = (direct, hdrs, f.get("ext") or "m4a", time.time())
         _uitag[ck] = int(f["format_id"]) if str(f.get("format_id", "")).isdigit() else None
+        _ulen[ck] = float(info.get("duration") or 0)
         _ucache[ck] = res
         if len(_ucache) > 300:
             for k in sorted(_ucache, key=lambda k: _ucache[k][3])[:100]:
@@ -1170,16 +1176,40 @@ def c_apre(a):
     return {}
 
 
+_altcache = {}   # id del video -> id de la versión canción que sí dura lo esperado («» = no hay)
+
+
 def c_aplay(a):
     """Arranque rápido de una canción: devuelve el enlace directo (a través del proxy local) y deja una descarga
-    en segundo plano que llena la caché para la próxima vez. args: id, out (plantilla)."""
+    en segundo plano que llena la caché para la próxima vez. args: id, out (plantilla), q, y opcionalmente
+    title/artist/duration: si el audio resuelto no dura lo que dice la lista (video en vez de canción), se busca la versión
+    canción y se usa esa antes de empezar a sonar."""
     vid, out = a["id"], a["out"]
-    direct, hdrs, ext, _t = _resolve(vid, f"https://music.youtube.com/watch?v={vid}", a.get("q") or "normal")
+    q = a.get("q") if a.get("q") in _FMT else "normal"
+    used = vid
+    direct, hdrs, ext, _t = _resolve(vid, f"https://music.youtube.com/watch?v={vid}", q)
+    exp, real = float(a.get("duration") or 0), _ulen.get(vid + ":" + q) or 0
+    if exp and real and abs(real - exp) > 12 and a.get("title"):
+        if vid not in _altcache:
+            try:
+                _altcache[vid] = c_songfix({"title": a["title"], "artist": a.get("artist") or "", "duration": exp, "bad": vid}).get("id") or ""
+            except Exception as e:  # noqa: BLE001
+                log(f"aplay versión {vid}: {e}")
+                _altcache[vid] = ""
+        alt = _altcache.get(vid)
+        if alt:
+            try:
+                d2 = _resolve(alt, f"https://music.youtube.com/watch?v={alt}", q)
+                log(f"aplay {vid}: dura {real:.0f}s y se esperaba {exp:.0f}s → versión canción {alt}")
+                direct, hdrs, ext, _t = d2
+                used = alt
+            except Exception as e:  # noqa: BLE001
+                log(f"aplay versión {alt}: {e}")
     dest = out.replace("%(ext)s", ext)
     if not _proxy_port:
         _start_proxy()
 
-    ck = vid + ":" + (a.get("q") if a.get("q") in _FMT else "normal")
+    ck = used + ":" + q
 
     def bg():
         try:
@@ -1188,7 +1218,7 @@ def c_aplay(a):
             log("aplay cache: " + str(e))
             _ucache.pop(ck, None)
     threading.Thread(target=bg, daemon=True).start()
-    return {"url": _register(direct, hdrs), "itag": _uitag.get(ck)}
+    return {"url": _register(direct, hdrs), "itag": _uitag.get(ck), "id": used}
 
 # ----------------------------------------------------------------- videos de YouTube
 import secrets
@@ -2195,6 +2225,77 @@ def _fmt_eta(s):
     return f"{s // 60}:{s % 60:02d}"
 
 
+def _mp4_complete(path, size):
+    """Recorre los bloques principales de un MP4/M4A: si alguno se sale del final del archivo, la descarga quedó cortada."""
+    import struct
+    try:
+        with open(path, "rb") as f:
+            pos = 0
+            while pos < size:
+                f.seek(pos)
+                h = f.read(16)
+                if len(h) < 8:
+                    return False
+                n, typ = struct.unpack(">I4s", h[:8])
+                if n == 1 and len(h) >= 16:
+                    n = struct.unpack(">Q", h[8:16])[0]
+                elif n == 0:
+                    return True          # «hasta el final del archivo»
+                if n < 8 or pos + n > size:
+                    return False
+                pos += n
+        return pos == size
+    except OSError:
+        return False
+
+
+def _check_audio(path, expected=None):
+    """Comprueba que un audio descargado existe, no está vacío, se puede leer y dura lo que debe. -> (ok, motivo)"""
+    try:
+        size = os.path.getsize(path)
+    except (OSError, TypeError):
+        return False, "el archivo no existe"
+    if size < 20000:
+        return False, "el archivo está vacío"
+    if not str(path).lower().endswith((".m4a", ".mp4")):
+        return True, ""
+    if not _mp4_complete(path, size):
+        return False, "el archivo está cortado"
+    try:
+        from mutagen.mp4 import MP4
+        n = float(MP4(path).info.length or 0)
+    except Exception as e:  # noqa: BLE001
+        return False, "no se puede leer (" + str(e)[:50] + ")"
+    if n <= 0:
+        return False, "no tiene audio"
+    try:
+        exp = float(expected or 0)
+    except (TypeError, ValueError):
+        exp = 0
+    if exp and abs(n - exp) > max(4.0, exp * 0.03):
+        return False, f"dura {n:.0f} s y debía durar {exp:.0f} s"
+    return True, ""
+
+
+def _publish_checked(src, kind, name, mime):
+    """Guarda en Música/Películas y comprueba que el archivo final tiene el mismo tamaño que el original (si no, reintenta una vez)."""
+    want = os.path.getsize(src)
+    for attempt in (1, 2):
+        final = _publish(src, kind, name, mime)
+        try:
+            got = os.path.getsize(final)
+        except OSError:
+            got = -1
+        if got == want:
+            return final
+        log(f"publicar {name}: tamaño {got} ≠ {want} (intento {attempt})")
+        try:
+            os.remove(final)
+        except OSError:
+            pass
+    raise UserError("No se pudo guardar la canción completa en tu teléfono. Revisa el espacio libre y vuelve a intentarlo.")
+
+
 def _dl_one(st, url, quality, tmpdir, playlist_title=""):
     import yt_dlp
     audio = quality == "audio"
@@ -2227,11 +2328,24 @@ def _dl_one(st, url, quality, tmpdir, playlist_title=""):
             "format": "140/ba[ext=m4a]/ba", "outtmpl": os.path.join(tmpdir, "a.%(ext)s"),
             "retries": 3, "fragment_retries": 5, "concurrent_fragment_downloads": 4, "updatetime": False,
         })
+        path, why = None, ""
         try:
-            with yt_dlp.YoutubeDL(o) as y:
-                info = y.extract_info(url, download=True)
-            meta = info
-            path = (info.get("requested_downloads") or [{}])[0].get("filepath")
+            for attempt in (1, 2):   # se comprueba el archivo; si quedó incompleto o dañado, se baja una vez más
+                with yt_dlp.YoutubeDL(o) as y:
+                    info = y.extract_info(url, download=True)
+                meta = info
+                path = (info.get("requested_downloads") or [{}])[0].get("filepath")
+                ok, why = _check_audio(path, meta.get("duration"))
+                if ok:
+                    break
+                log(f"descarga {url[-20:]} intento {attempt}: {why}")
+                if path:
+                    try:
+                        os.remove(path)
+                    except OSError:
+                        pass
+                path = None
+                st["progress"] = 0
         finally:
             if tmp:
                 try:
@@ -2239,14 +2353,14 @@ def _dl_one(st, url, quality, tmpdir, playlist_title=""):
                 except OSError:
                     pass
         if not path or not os.path.isfile(path):
-            raise UserError("No pude descargar el audio.")
+            raise UserError(f"La descarga quedó incompleta ({why or 'sin archivo'}). Revisa tu conexión y vuelve a intentarlo.")
         st["title"] = meta.get("track") or meta.get("title") or st["title"]
         st["thumbnail"] = meta.get("thumbnail") or st["thumbnail"]
         st["status"] = "processing"
         _tag_m4a(path, meta, _square_cover(meta.get("thumbnail")) if meta.get("thumbnail") else None)
         artist = meta.get("artist") or ", ".join(meta.get("artists") or [])
         base = _safe_name((artist + " - " if artist else "") + (meta.get("track") or meta.get("title") or "ONX"))
-        return _publish(path, "audio", base + ".m4a", "audio/mp4"), meta
+        return _publish_checked(path, "audio", base + ".m4a", "audio/mp4"), meta
     vf, af = _dl_formats(url, h, tmpdir, "v", hook)
     st["status"] = "processing"
     st["progress"] = 98
