@@ -4872,18 +4872,25 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   let found = null, busy = false;
   const check = async (manual) => {
     try {
-      const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
-      if (!r.ok) throw new Error(r.status);
-      const j = await r.json(), tag = j.tag_name || j.name || "";
-      const as = (j.assets || []).find(a => /android.*\.apk$/i.test(a.name));
-      if (as && newer(tag, cur)) {
-        found = { tag, url: as.browser_download_url };
+      let tag, url, body = "";
+      try {
+        const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
+        if (!r.ok) throw new Error(r.status);
+        const j = await r.json(), as = (j.assets || []).find(a => /android.*\.apk$/i.test(a.name));
+        if (!as) throw new Error("sin APK");
+        tag = j.tag_name || j.name || ""; url = as.browser_download_url; body = j.body;
+      } catch (e1) {
+        // GitHub limita la API (o la red del WebView falló): se consulta desde el motor de ONX por la página pública
+        const j = await mapi("appupd", { repo: REPO }); tag = j.tag; url = j.url; body = j.notes;
+      }
+      if (url && newer(tag, cur)) {
+        found = { tag, url };
         $("#appUpdTxt").textContent = "Instalar versión " + tag.replace(/^v/i, "");
         msg.textContent = "Hay una versión nueva";
         const ak = "updAsk." + tag, last = +localStorage.getItem(ak) || 0;
-        if (Date.now() - last > 3 * 3600 * 1000 && !document.getElementById("updSheet") && !document.querySelector(".onb.show")) { localStorage.setItem(ak, String(Date.now())); offer(tag.replace(/^v/i, ""), j.body); }
+        if (Date.now() - last > 3 * 3600 * 1000 && !document.getElementById("updSheet") && !document.querySelector(".onb.show")) { localStorage.setItem(ak, String(Date.now())); offer(tag.replace(/^v/i, ""), body); }
       } else if (manual) { msg.textContent = "Ya tienes la última versión (" + cur + ")"; }
-    } catch (e) { if (manual) msg.textContent = "No se pudo revisar. Revisa tu internet."; }
+    } catch (e) { if (manual) msg.textContent = "No se pudo revisar: " + String(e.message || e).slice(0, 60); }
   };
   // Aviso en cristal: «Actualizar ahora» o «Después»
   const offer = (v, notes) => {

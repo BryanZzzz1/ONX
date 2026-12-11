@@ -8,7 +8,7 @@
 
 <br>
 
-[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.46-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
+[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.47-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
 [![Licencia](https://img.shields.io/badge/Licencia-MIT-f472b6?style=for-the-badge)](LICENSE)
 
 ![Rust](https://img.shields.io/badge/Rust-edici%C3%B3n%202024-dea584?style=flat-square&logo=rust&logoColor=black)
@@ -142,7 +142,7 @@ Los detalles del port están en [`ONX-ANDROID.md`](ONX-ANDROID.md).
 
 ## 🧭 Roadmap
 
-Estado actual: **v3.1.46**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
+Estado actual: **v3.1.47**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
 
 **✅ Hecho**
 - [x] Descargador con cola, playlists y máxima calidad
@@ -152,7 +152,7 @@ Estado actual: **v3.1.46**. El detalle y las prioridades están en [`ROADMAP.md`
 - [x] Compilación automática en GitHub Actions
 - [x] Migración a **Tauri 2**
 - [x] **Android**: APK con música y video en segundo plano y actualizador integrado
-- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.46)
+- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.47)
 - [x] Modo sin conexión, calidad WiFi/datos y canciones descargadas reconocidas en el móvil
 
 **🔧 v3.2 · Estabilizar**
@@ -230,5 +230,5 @@ y [wry](https://github.com/tauri-apps/wry).
 
 ## 🧪 Estado y contacto
 
-Versión **3.1.46**. Si encuentras un problema, abre un *issue* con tu versión de Windows y, si puedes, el
+Versión **3.1.47**. Si encuentras un problema, abre un *issue* con tu versión de Windows y, si puedes, el
 contenido de `%USERPROFILE%\.onx\engine.log`.

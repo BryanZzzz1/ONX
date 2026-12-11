@@ -297,6 +297,33 @@ def card(it, kind):
 
 
 # ----------------------------------------------------------------- comandos
+def c_appupd(a):
+    """Última versión publicada de ONX. Respaldo de la revisión de la app: primero la API de GitHub y, si está limitada o
+    falla, la página pública de «releases» (sin límite de peticiones)."""
+    import requests
+    repo = a.get("repo") or "BryanZzzz1/ONX"
+    h = {"User-Agent": "ONX-updater", "Accept": "application/vnd.github+json"}
+    try:
+        r = requests.get(f"https://api.github.com/repos/{repo}/releases/latest", headers=h, timeout=10)
+        if r.status_code == 200:
+            j = r.json()
+            ap = next((x for x in j.get("assets", []) if re.search(r"android.*\.apk$", x.get("name", ""), re.I)), None)
+            if ap:
+                return {"tag": j.get("tag_name") or "", "url": ap["browser_download_url"], "notes": j.get("body") or "", "via": "api"}
+    except Exception as e:  # noqa: BLE001
+        log(f"appupd api: {str(e)[:120]}")
+    r = requests.get(f"https://github.com/{repo}/releases/latest", headers={"User-Agent": "ONX-updater"}, timeout=10, allow_redirects=True)
+    m = re.search(r"/releases/tag/([^/?#]+)", r.url)
+    if not m:
+        raise UserError("No se pudo consultar las versiones publicadas.")
+    tag = m.group(1)
+    page = requests.get(f"https://github.com/{repo}/releases/expanded_assets/{tag}", headers={"User-Agent": "ONX-updater"}, timeout=10).text
+    ap = re.search(r'href="(/' + re.escape(repo) + r'/releases/download/[^"]*android[^"]*\.apk)"', page, re.I)
+    if not ap:
+        raise UserError("La versión publicada no trae APK de Android.")
+    return {"tag": tag, "url": "https://github.com" + ap.group(1), "notes": "", "via": "web"}
+
+
 def c_status(a):
     yt()
     has = False
@@ -1696,7 +1723,94 @@ def vcard(e):
             "thumb": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg", "live": e.get("live_status") == "is_live"}
 
 
+_YTX_WEB = {"clientName": "WEB", "clientVersion": "2.20260101.01.00", "hl": "es", "gl": "US"}
+
+
+def _vx_post(ep, body):
+    vd = _ytx_visitor()
+    ctx = dict(_YTX_WEB)
+    if vd:
+        ctx["visitorData"] = vd
+    r = _ytx_session().post(f"https://www.youtube.com/youtubei/v1/{ep}?prettyPrint=false", json=dict(body, context={"client": ctx}),
+                            headers={"User-Agent": _YTX_UA_WEB, "Origin": "https://www.youtube.com", "X-YouTube-Client-Name": "1",
+                                     "X-YouTube-Client-Version": ctx["clientVersion"], "Content-Type": "application/json"}, timeout=8)
+    if r.status_code != 200:
+        raise RuntimeError(f"HTTP {r.status_code}")
+    return r.json()
+
+
+def _vx_secs(t):
+    try:
+        n = [int(x) for x in re.sub(r"[^\d:]", "", t or "").split(":") if x != ""]
+        return sum(v * 60 ** i for i, v in enumerate(reversed(n)))
+    except ValueError:
+        return 0
+
+
+def _vx_txt(o):
+    if not isinstance(o, dict):
+        return ""
+    return o.get("simpleText") or "".join(r.get("text", "") for r in o.get("runs", []))
+
+
+def _vx_walk(o, key, out):
+    """Recorre el JSON de YouTube y junta todos los objetos bajo `key` (su estructura cambia seguido)."""
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k == key and isinstance(v, dict):
+                out.append(v)
+            else:
+                _vx_walk(v, key, out)
+    elif isinstance(o, list):
+        for v in o:
+            _vx_walk(v, key, out)
+
+
+def _vx_card(r):
+    vid = r.get("videoId")
+    if not vid or len(vid) != 11:
+        return None
+    by = r.get("ownerText") or r.get("shortBylineText") or r.get("longBylineText") or {}
+    ch = _vx_txt(by)
+    cid = ((by.get("runs") or [{}])[0].get("navigationEndpoint") or {}).get("browseEndpoint", {}).get("browseId")
+    dur = _vx_txt(r.get("lengthText")) or ""
+    views = re.sub(r"\D", "", _vx_txt(r.get("viewCountText")).split(" ")[0]) if r.get("viewCountText") else ""
+    live = any("LIVE" in str((b.get("metadataBadgeRenderer") or {}).get("style", "")) for b in r.get("badges", []))
+    return {"kind": "video", "id": vid, "title": _vx_txt(r.get("title")), "channel": ch, "channelId": cid, "duration": _vx_secs(dur),
+            "views": int(views) if views else None, "thumb": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg", "live": live}
+
+
+def _vx_flat(url, limit):
+    """Búsquedas y «Mix» con la API de YouTube directa (0,3 s) en vez de yt-dlp (varios segundos de CPU). None si no aplica o falla."""
+    try:
+        m = re.match(r"ytsearch\d*:(.+)$", url, re.S)
+        if m:
+            d = _vx_post("search", {"query": m.group(1), "params": "EgIQAQ%3D%3D"})   # filtro: solo videos
+            rs = []
+            _vx_walk(d, "videoRenderer", rs)
+        else:
+            m = re.match(r"https://www\.youtube\.com/watch\?v=([\w-]{11})&list=(RD[\w-]+)$", url)
+            if not m:
+                return None
+            d = _vx_post("next", {"videoId": m.group(1), "playlistId": m.group(2)})
+            rs = []
+            _vx_walk(d, "playlistPanelVideoRenderer", rs)
+        out, seen = [], set()
+        for r in rs:
+            c = _vx_card(r)
+            if c and c["id"] not in seen and c["title"]:
+                seen.add(c["id"])
+                out.append(c)
+        return out[:limit] or None
+    except Exception as e:  # noqa: BLE001
+        log(f"vx lista: {str(e)[:150]}")
+        return None
+
+
 def _flat(url, limit=30):
+    got = _vx_flat(url, limit)
+    if got:
+        return got
     info = _ydl(url, {"extract_flat": "in_playlist", "playlistend": limit})
     return [c for c in (vcard(e) for e in (info.get("entries") or [])) if c]
 
@@ -1866,6 +1980,11 @@ def _vx_info(vid):
             if not vids or not any(f["vcodec"] == "none" for f in fmts):
                 _ytx_mark(cl["name"], False)
                 continue
+            # Respaldo con imagen y sonido juntos: el manifiesto HLS de YouTube (el reproductor elige la calidad)
+            hls = sd.get("hlsManifestUrl")
+            if hls:
+                fmts.append({"format_id": "hls", "url": hls, "protocol": "m3u8_native", "http_headers": hdr, "ext": "mp4", "tbr": 1.0,
+                             "vcodec": "avc1", "acodec": "mp4a", "height": min(1080, max(f.get("height") or 0 for f in vids))})
             # prueba barata (1 KB) de que el enlace sirve; si da 403 se prueba el otro cliente o yt-dlp
             probe = min(vids, key=lambda f: f.get("height") or 9999)
             try:
