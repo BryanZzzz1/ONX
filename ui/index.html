@@ -398,6 +398,7 @@ h3{font-size:16px;font-weight:700;margin:24px 0 12px;display:flex;align-items:ce
 .tracks{display:flex;flex-direction:column}
 .trk{display:grid;grid-template-columns:34px minmax(0,1.6fr) minmax(0,1fr) auto 64px;gap:14px;align-items:center;height:56px;padding:0 12px;border-radius:8px;cursor:default;transition:background .15s}
 .trk.nolb{grid-template-columns:34px minmax(0,1fr) auto 64px}
+.trk{content-visibility:auto;contain-intrinsic-size:auto 66px}
 .trk:hover{background:var(--glass2)}
 .trk.now .tt{color:var(--acc2)}
 .trk .n{color:var(--dim);font-size:13.5px;text-align:center;position:relative}
@@ -1251,8 +1252,8 @@ html.mobile .titlebar,html.mobile .amain{backdrop-filter:none!important;-webkit-
 html.mobile #amain{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 html.mobile img{image-rendering:auto;decoding:async}
 /* v12: menú y mini reproductor más glassmorph */
-html.mobile .side{background:rgba(255,255,255,.075)!important;backdrop-filter:blur(30px) saturate(1.7)!important;-webkit-backdrop-filter:blur(30px) saturate(1.7)!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 18px 44px -14px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05)!important}
-html.mobile .pbar{background:linear-gradient(100deg,rgba(var(--accRGB),.2),rgba(255,255,255,.07) 62%)!important;backdrop-filter:blur(30px) saturate(1.7)!important;-webkit-backdrop-filter:blur(30px) saturate(1.7)!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 14px 38px -14px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.22)!important}
+html.mobile .side{background:rgba(255,255,255,.075)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 18px 44px -14px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05)!important}
+html.mobile .pbar{background:linear-gradient(100deg,rgba(var(--accRGB),.2),rgba(255,255,255,.07) 62%)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 14px 38px -14px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.22)!important}
 html.mobile .side .nav.active{background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 0 1px rgba(255,255,255,.1)}
 html.mobile .vmini .vm-bar{background:rgba(255,255,255,.1);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6)}
 html.mobile #navYt{display:none!important}
@@ -2540,7 +2541,7 @@ const reveal = new IntersectionObserver(es => es.forEach(e => {
 }), { root: document.getElementById("amain"), threshold: 0.06 });
 function cardHTML(it) {
   return `<div class="card" data-i="${lib.indexOf(it)}">
-      <div class="thumb"><div class="ph">${icon(it.audio ? "i-music" : "i-playo", 38)}</div>${coverSrc({ path: it.path, thumb: it.thumbnail }) ? `<img src="${esc(coverSrc({ path: it.path, thumb: it.thumbnail }))}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ""}${it.duration ? `<span class="dur">${fmtDur(it.duration)}</span>` : ""}<span class="ext">${esc(it.ext)}</span><div class="play-ov"><span>${icon("i-play", 20)}</span></div></div>
+      <div class="thumb"><div class="ph">${icon(it.audio ? "i-music" : "i-playo", 38)}</div>${coverSrc({ path: it.path, thumb: it.thumbnail }) ? `<img src="${esc(coverSrc({ path: it.path, thumb: it.thumbnail }))}" referrerpolicy="no-referrer" loading="lazy" decoding="async" onerror="this.remove()">` : ""}${it.duration ? `<span class="dur">${fmtDur(it.duration)}</span>` : ""}<span class="ext">${esc(it.ext)}</span><div class="play-ov"><span>${icon("i-play", 20)}</span></div></div>
       <div class="card-title">${esc(it.title)}</div>
       <div class="card-meta">${it.uploader ? esc(it.uploader) + "<br>" : ""}${fmtSize(it.size)} · ${ago(it.mtime)}</div>
       <button class="icon-btn more" data-m="1" data-tip="Opciones">${icon("i-dots")}</button>
@@ -2856,7 +2857,7 @@ setInterval(() => { if (!document.hidden && lib.length !== _covN) { _covN = lib.
 function artHTML(o, size, round, iconSz) {
   const src = coverSrc(o);
   const h = hashHue(o.title || o.id), c1 = `hsl(${h % 360} 70% 45%)`, c2 = `hsl(${(h + 60) % 360} 75% 30%)`;
-  return `<div class="art ${src ? "" : "ph"} ${round ? "round" : ""}" style="${size ? `width:${size}px;height:${size}px;` : ""}--c1:${c1};--c2:${c2}">${icon(o.kind === "artist" ? "i-user" : "i-music", iconSz || 22)}${src ? `<img src="${esc(src)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ""}</div>`;
+  return `<div class="art ${src ? "" : "ph"} ${round ? "round" : ""}" style="${size ? `width:${size}px;height:${size}px;` : ""}--c1:${c1};--c2:${c2}">${icon(o.kind === "artist" ? "i-user" : "i-music", iconSz || 22)}${src ? `<img src="${esc(src)}" referrerpolicy="no-referrer" loading="lazy" decoding="async" onerror="this.remove()">` : ""}</div>`;
 }
 const mfmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 const tkey = t => t ? (t.id || t.path) : "";
@@ -3420,11 +3421,11 @@ document.addEventListener("keydown", e => {
 
 /* ---------------- listas de canciones (compartido) ---------------- */
 const lists = {}; let listSeq = 0;
-function trackRows(tracks, opts = {}) {
-  const lid = "L" + (++listSeq); lists[lid] = tracks;
-  const showAlbum = opts.album !== false;
-  return `<div class="tracks" data-list="${lid}">${tracks.map((t, i) => `
-    <div class="trk ${showAlbum ? "" : "nolb"}" data-i="${i}" data-sk="${i}" data-k="${esc(tkey(t))}" style="animation:zin .35s var(--ease) ${Math.min(i, 14) * 25}ms backwards">
+/* Las listas largas se pintan por tandas (las primeras filas al instante y el resto de a poco) para que abrir una playlist de cientos de canciones no congele la pantalla */
+const ROW_FIRST = 50, ROW_CHUNK = 120;
+function rowHTML(t, i, showAlbum, opts) {
+  return `
+    <div class="trk ${showAlbum ? "" : "nolb"}" data-i="${i}" data-sk="${i}" data-k="${esc(tkey(t))}" ${i < 14 ? `style="animation:zin .35s var(--ease) ${i * 25}ms backwards"` : ""}>
       <div class="n"><span class="num" data-n="${i + 1}">${i + 1}</span><span class="pl">${icon("i-play", 15)}</span></div>
       <div class="main">${artHTML(t, 40, false, 16)}<div style="min-width:0"><div class="tt" title="${esc(t.title)}">${t.explicit ? `<span class="exp">E</span>` : ""}${isDl(t) ? `<span class="dlok" title="Descargada">${icon("i-check", 10)}</span>` : ""}${esc(shortTitle(t.title))}</div><div class="ta">${t.artistId ? `<a data-artist="${esc(t.artistId)}">${esc(t.artist)}</a>` : esc(t.artist || t.playlist || "")}</div></div></div>
       ${showAlbum ? `<div class="al">${t.albumId ? `<a data-album="${esc(t.albumId)}">${esc(t.album)}</a>` : esc(t.album || "")}</div>` : ""}
@@ -3437,7 +3438,23 @@ function trackRows(tracks, opts = {}) {
       </div>
       <div class="d">${t.duration ? mfmt(t.duration) : ""}</div>
       <button class="icon-btn mmore" data-act="more" aria-label="Más opciones">${icon("i-dots", 20)}</button>
-    </div>`).join("")}</div>`;
+    </div>`;
+}
+function trackRows(tracks, opts = {}) {
+  const lid = "L" + (++listSeq); lists[lid] = tracks;
+  const showAlbum = opts.album !== false, first = Math.min(tracks.length, ROW_FIRST);
+  let out = "";
+  for (let i = 0; i < first; i++) out += rowHTML(tracks[i], i, showAlbum, opts);
+  if (tracks.length > first) setTimeout(() => appendRows(lid, first, showAlbum, opts), 60);
+  return `<div class="tracks" data-list="${lid}">${out}</div>`;
+}
+function appendRows(lid, from, showAlbum, opts) {
+  const box = document.querySelector(`.tracks[data-list="${lid}"]`), tracks = lists[lid];
+  if (!box || !tracks) return;   // la página ya cambió
+  const to = Math.min(tracks.length, from + ROW_CHUNK); let out = "";
+  for (let i = from; i < to; i++) out += rowHTML(tracks[i], i, showAlbum, opts);
+  box.insertAdjacentHTML("beforeend", out);
+  if (to < tracks.length) setTimeout(() => appendRows(lid, to, showAlbum, opts), 40); else markNow();
 }
 /* Hoja inferior con las acciones de una canción (móvil) */
 function trackSheet(anchor, t, row, list) {
@@ -3485,7 +3502,7 @@ function collageHTML(list) {
   const th = [...new Set((list || []).map(t => t && coverSrc(t)).filter(Boolean))].slice(0, 4);
   if (!th.length) return "";
   const cells = th.length === 1 ? [th[0]] : th.length === 2 ? [th[0], th[1], th[1], th[0]] : th.length === 3 ? [th[0], th[1], th[2], th[0]] : th;
-  return `<div class="collage ${cells.length === 1 ? "one" : ""}">${cells.map(u => `<img src="${esc(u)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.visibility='hidden'">`).join("")}</div>`;
+  return `<div class="collage ${cells.length === 1 ? "one" : ""}">${cells.map(u => `<img src="${esc(u)}" referrerpolicy="no-referrer" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`).join("")}</div>`;
 }
 function rowSec(title, items) {
   return `<div class="m-sec"><h4>${title}<span class="arr"><button class="l" data-scroll="-1" data-tip="Anterior">${icon("i-chev", 18)}</button><button class="r" data-scroll="1" data-tip="Más">${icon("i-chev", 18)}</button></span></h4><div class="rowwrap"><div class="m-row">${items.map(cardHTMLm).join("")}</div></div></div>`;
@@ -4526,7 +4543,7 @@ const vprogOf = id => LS.get("vprog." + id, 0);
 function vcardHTML(v, lid, i, delay) {
   const p = vprogOf(v.id), pr = v.duration && p ? Math.min(100, p / v.duration * 100) : 0;
   return `<div class="vcard" data-vl="${lid}" data-i="${i}" style="animation-delay:${Math.min(delay ?? i, 16) * 30}ms">
-    <div class="thumb"><div class="ph">${icon("i-playo", 36)}</div>${v.thumb ? `<img src="${esc(v.thumb)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ""}
+    <div class="thumb"><div class="ph">${icon("i-playo", 36)}</div>${v.thumb ? `<img src="${esc(v.thumb)}" referrerpolicy="no-referrer" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
       ${v.live ? `<span class="live">EN VIVO</span>` : v.duration ? `<span class="dur">${fmtDur(v.duration)}</span>` : ""}${pr > 2 ? `<div class="vprog"><i style="width:${pr}%"></i></div>` : ""}</div>
     <div class="vt">${esc(v.title)}</div><div class="vm">${esc(v.channel || "")}${v.views ? " · " + fmtViews(v.views) : ""}</div></div>`;
 }
@@ -4930,7 +4947,7 @@ function loadRelated(id, tries = 0) {
   const list = VP.queue || VP.related, lid = "Q" + (++vseq); vlists[lid] = list;
   $("#ytSideT").textContent = VP.queue ? `${VP.cur?.local ? "Tus videos" : "Playlist"} · ${VP.qi + 1}/${VP.queue.length}` : "A continuación";
   $("#ytAuto").classList.toggle("on", VP.autoplay);
-  $("#ytQueue").innerHTML = list.length ? list.map((v, i) => `<div class="rel ${VP.queue && i === VP.qi ? "now" : ""}" data-vl="${lid}" data-i="${i}" style="animation-delay:${Math.min(i, 12) * 30}ms"><div class="thumb"><div class="ph">${icon("i-playo", 22)}</div>${v.thumb ? `<img src="${esc(v.thumb)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ""}${v.duration ? `<span class="dur">${fmtDur(v.duration)}</span>` : ""}</div><div style="min-width:0"><div class="t">${esc(v.title)}</div><div class="m">${esc(v.channel || "")}${v.views ? "<br>" + fmtViews(v.views) : ""}</div></div></div>`).join("")
+  $("#ytQueue").innerHTML = list.length ? list.map((v, i) => `<div class="rel ${VP.queue && i === VP.qi ? "now" : ""}" data-vl="${lid}" data-i="${i}" style="animation-delay:${Math.min(i, 12) * 30}ms"><div class="thumb"><div class="ph">${icon("i-playo", 22)}</div>${v.thumb ? `<img src="${esc(v.thumb)}" referrerpolicy="no-referrer" loading="lazy" decoding="async" onerror="this.remove()">` : ""}${v.duration ? `<span class="dur">${fmtDur(v.duration)}</span>` : ""}</div><div style="min-width:0"><div class="t">${esc(v.title)}</div><div class="m">${esc(v.channel || "")}${v.views ? "<br>" + fmtViews(v.views) : ""}</div></div></div>`).join("")
     : VP.relErr ? `<div class="m-empty" style="padding:30px 10px"><h3>Sin recomendaciones</h3><p style="font-size:12.5px">${esc(VP.relErr)}</p><button class="btn btn-g btn-sm" id="relRetry" style="margin-top:10px">Reintentar</button></div>`
     : `<div class="sk" style="height:94px"></div><div class="sk" style="height:94px;margin-top:8px"></div><div class="sk" style="height:94px;margin-top:8px"></div>`;
   const rr = $("#relRetry"); if (rr) rr.onclick = () => loadRelated(VP.cur.id);
