@@ -211,6 +211,7 @@ class MainActivity : TauriActivity() {
   override fun onWebViewCreate(webView: WebView) {
     web = webView
     MediaBus.web = webView
+    webView.overScrollMode = android.view.View.OVER_SCROLL_NEVER   // sin el efecto de estiramiento al llegar al borde
     webView.settings.setSupportZoom(false); webView.settings.builtInZoomControls = false; webView.settings.displayZoomControls = false
     webView.addJavascriptInterface(Bridge(), "OnxAndroid")
     webView.addJavascriptInterface(Insets(), "OnxInsets")

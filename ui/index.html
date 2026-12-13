@@ -806,7 +806,7 @@ html[data-mode="advanced"].lyr-open .titlebar > :not(.brand):not(.wc):not(.grow)
 /* ===================== MÓVIL (Android) =====================
    La misma interfaz, adaptada: siempre modo avanzado, navegación abajo y reproductor compacto. */
 html.mobile{-webkit-tap-highlight-color:transparent}
-html.mobile body{overscroll-behavior:none}
+html.mobile,html.mobile body{overscroll-behavior:none}
 html.mobile .win{height:100dvh}
 html.mobile .wc,html.mobile #modeBtn,html.mobile #helpBtn,html.mobile #aPaste,html.mobile .brand>div:last-child,html.mobile .side hr,html.mobile .nav-ind,html.mobile #navWatch,html.mobile .p-right,html.mobile .p-volb,html.mobile .p-vol,html.mobile #pCur,html.mobile #pDur{display:none!important}
 html.mobile .titlebar{height:auto;min-height:56px;padding:calc(var(--sat,0px) + 8px) 12px 8px;gap:10px}
@@ -1250,7 +1250,7 @@ html.mobile .b4{display:none}
 html.mobile .trk,html.mobile #libGrid .card,html.mobile .qi,html.mobile .job{content-visibility:auto;contain-intrinsic-size:auto 72px}
 html.mobile .mcard{content-visibility:auto;contain-intrinsic-size:auto 84px}
 html.mobile .titlebar,html.mobile .amain{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html.mobile #amain{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.mobile #amain{overscroll-behavior:none;-webkit-overflow-scrolling:touch}
 html.mobile img{image-rendering:auto;decoding:async}
 /* v12: menú y mini reproductor más glassmorph */
 html.mobile .side{background:rgba(255,255,255,.075)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 18px 44px -14px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05)!important}
@@ -5598,8 +5598,9 @@ if (html.classList.contains("mobile")) {
   /* Letra dentro del reproductor: ocupa el hueco de la carátula; la flecha ↓ cierra todo */
   const lyEl = $("#lyrics");
   const lyPlace = () => {
-    const r = $("#mpArt").getBoundingClientRect();
-    lyEl.style.setProperty("--ly-t", r.top + "px"); lyEl.style.setProperty("--ly-b", (innerHeight - r.bottom) + "px");
+    const r = $("#mpArt").getBoundingClientRect(), cb = $("#mpClose").getBoundingClientRect();
+    const top = Math.max(r.top, cb.bottom + 4);   // la letra empieza debajo del botón de bajar (si no, lo tapa y no responde)
+    lyEl.style.setProperty("--ly-t", top + "px"); lyEl.style.setProperty("--ly-b", (innerHeight - r.bottom) + "px");
   };
   const lySync = () => {
     const on = html.classList.contains("lyr-open");
