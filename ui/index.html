@@ -1761,6 +1761,19 @@ html.mobile .tsheet-box{transition:transform .5s cubic-bezier(.2,.9,.25,1.06)}
 .us-card{animation:mdPop .45s cubic-bezier(.2,.9,.25,1.1) both}
 @media (prefers-reduced-motion:reduce){.modal,.us-card,.tsheet.open .tsheet-box>*,.pal-grid .sw-card{animation:none!important}}
 html.mobile #v-settings .set-bar{margin:0 0 6px;padding:4px 0 8px;background:none}
+/* Escritorio: Ajustes aprovecha todo el ancho (tarjetas en cuadrícula que se adaptan al tamaño de la ventana) */
+html:not(.mobile) #v-settings #setHome{max-width:1180px}
+html:not(.mobile) .set-prof{padding:26px 30px;gap:22px}
+html:not(.mobile) .set-av{width:84px;height:84px;font-size:34px}
+html:not(.mobile) .set-pt b{font-size:22px}
+html:not(.mobile) .set-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px;margin-top:18px;background:none;border:0;border-radius:0;overflow:visible}
+html:not(.mobile) .set-row{padding:20px 20px;border:1px solid var(--stroke,rgba(255,255,255,.1));border-radius:22px;background:rgba(255,255,255,.04);transition:transform .2s var(--ease,ease),background .2s,border-color .2s}
+html:not(.mobile) .set-row:last-child{border-bottom:1px solid var(--stroke,rgba(255,255,255,.1))}
+html:not(.mobile) .set-row:hover{transform:translateY(-3px);background:rgba(255,255,255,.08);border-color:var(--stroke2,rgba(255,255,255,.2))}
+html:not(.mobile) .set-ic{width:46px;height:46px;border-radius:15px}
+html:not(.mobile) .set-tx b{font-size:16.5px}
+html:not(.mobile) #v-settings .set-bar{margin-bottom:6px}
+html:not(.mobile) #v-settings #setPanels{max-width:1180px}
 </style>
 </head>
 <body>
@@ -5941,6 +5954,7 @@ function refreshHomeReco() { try { if (M.page === "home" && aView === "music") {
   let cur = AND ? OnxAndroid.version() : "";
   if (!AND) { try { const i = await api("/api/winupd/info"); if (!i || !i.supported) return; cur = i.version; } catch { return; } }
   const REPO = "BryanZzzz1/ONX";
+  window._onxVer = cur; try { setHomeRender(); } catch {}
   const num = v => String(v).replace(/^v/i, "").split(/[.\-]/).map(x => parseInt(x) || 0);
   const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
   const row = $("#appUpdRow"), btn = $("#appUpdBtn"), msg = $("#appUpdMsg"); row.classList.remove("hide");
