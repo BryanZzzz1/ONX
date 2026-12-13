@@ -3426,7 +3426,10 @@ P.audio.addEventListener("play", () => { npChanged(); pauseVideos(); });
 P.audio.addEventListener("pause", npChanged);
 P.audio.addEventListener("waiting", () => { $("#pbar").classList.add("p-loading"); });
 P.audio.addEventListener("playing", () => { $("#pbar").classList.remove("p-loading"); if (P.loading) { P.loading = false; npChanged(); } });
-P.audio.addEventListener("error", () => { if (P.cur && !P.loading && P.audio.src) { if (P.cur.usedLocal && !P.cur.nolocal && !offline()) { P.cur.nolocal = true; playAt(P.idx); return; } toast("Error al reproducir; paso a la siguiente", true); setTimeout(() => next(), 600); } });
+P.audio.addEventListener("error", () => { if (P.cur && !P.loading && P.audio.src) { if (P.cur.usedLocal && !P.cur.nolocal && !offline()) { P.cur.nolocal = true; playAt(P.idx); return; } const t = P.cur, ec = P.audio.error ? P.audio.error.code : 0;
+    // Antes de saltar a la siguiente se reintenta la misma canción (enlace nuevo) y se retoma donde iba
+    if (!t.path && !t.usedLocal && !offline() && (t._mr || 0) < 3) { t._mr = (t._mr || 0) + 1; t._fresh = true; const pos = P.audio.currentTime || 0, i = P.idx; toast("Reconectando «" + shortTitle(t.title) + "»…", false, "rt", { ms: 2500 }); playAt(i).then(() => { try { if (pos > 2 && P.cur === t && !P.loading) P.audio.currentTime = pos; } catch {} }); return; }
+    toast("Error al reproducir (código " + ec + "); paso a la siguiente", true); setTimeout(() => next(), 600); } });
 let lastTick = 0;
 P.audio.addEventListener("timeupdate", () => {
   if (P.loading && !P.audio.paused && P.audio.currentTime > 0) { P.loading = false; npChanged(); }
