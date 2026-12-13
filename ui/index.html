@@ -1219,7 +1219,7 @@ html.mobile .vmini .vm-bar .icon-btn{width:28px;height:28px}
 html.mobile .vmini .vm-bar .icon-btn svg{width:15px;height:15px}
 /* Con un video activo se quita el desenfoque de vidrio (re-desenfocar cada cuadro del video es lo que hacía lenta la app) */
 html.mobile body.vid-on *,html.mobile body.vid-on *::before,html.mobile body.vid-on *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html.mobile body.vid-on .side,html.mobile body.vid-on .vmini,html.mobile body.vid-on .vtop,html.mobile body.vid-on .sel-bar{background-color:rgba(16,11,26,.94)!important}
+html.mobile body.vid-on .side,html.mobile body.vid-on .vmini,html.mobile body.vid-on .sel-bar{background-color:rgba(16,11,26,.94)!important}
 html.mobile body.vid-on .glass,html.mobile body.vid-on .panel{background-color:rgba(28,20,44,.9)}
 html.mobile body.vid-on .tile,html.mobile body.vid-on .mcard{animation:none!important}
 html.mobile body.vid-on .pbar{display:none!important}
@@ -1581,6 +1581,7 @@ html.mobile[data-mpbg="original"]:is([data-mp="glass"],[data-mp="carousel"],[dat
 html.mobile[data-nav="caps"]{--tbh:96px}
 html.mobile[data-nav="caps"] .side{top:var(--tbh);bottom:auto;left:0!important;right:0!important;height:56px;border-radius:0;border:0!important;box-shadow:none!important;background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:6px 12px;gap:6px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;z-index:38}
 html.mobile[data-nav="caps"] .side::-webkit-scrollbar{display:none}
+html.mobile[data-nav="caps"] body.vid-on .side{background:none!important}
 html.mobile[data-nav="caps"] .side .nav{flex:1 1 auto;width:auto;min-width:0;justify-content:center;flex-direction:row;gap:6px;min-height:0;height:40px;padding:0 10px;font-size:13px;font-weight:700;border-radius:20px;background:rgba(255,255,255,.08);color:var(--muted);box-shadow:none}
 html.mobile[data-nav="caps"] .side .nav svg{width:18px;height:18px;display:none}
 html.mobile[data-nav="caps"] .side .nav.active svg{display:block;flex:none}
@@ -4995,7 +4996,7 @@ async function openVideo(card, opts = {}) {
     try { await setSources(VP.info); } catch (e) { vErrPanel(e.message); return; }
     ytHeader(); drawSeekMarks();
     const resume = vprogOf(id);
-    if (resume > 20 && card.duration && resume < card.duration * 0.93) { seekTo(resume); toast("Continuando desde " + fmtDur(resume)); }
+    if (resume > 20 && card.duration > 900 && resume < card.duration * 0.93) { seekTo(resume); toast("Continuando desde " + fmtDur(resume)); }
     vplay();
     return;
   }
@@ -5007,7 +5008,7 @@ async function openVideo(card, opts = {}) {
     await setSources(info);
     ytHeader();
     const resume = vprogOf(id);
-    if (resume > 20 && info.duration && resume < info.duration * 0.93) { seekTo(resume); toast("Continuando desde " + fmtDur(resume)); }
+    if (resume > 20 && info.duration > 900 && resume < info.duration * 0.93) { seekTo(resume); toast("Continuando desde " + fmtDur(resume)); }
     vplay(); armWatch(id, 12);
     vhist = [slim(VP.cur), ...vhist.filter(v => v.id !== id)].slice(0, 100); LS.set("vhist", vhist);
   } catch (e) {
