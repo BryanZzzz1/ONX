@@ -1607,6 +1607,13 @@ html.mobile .vmini .vm-t span{display:none}
 html.mobile body .vmini.vm-moved,html.mobile body.vid-on .vmini.vm-moved,html.mobile body:not(.has-track) .vmini.vm-moved{left:var(--vx)!important;top:var(--vy)!important;right:auto!important;bottom:auto!important;height:auto!important}
 html.mobile .vmini.vm-drag{transition:none;opacity:.94;transform:scale(1.03)}
 html.mobile .vmini:not(.vm-drag){transition:left .22s var(--ease),top .22s var(--ease),transform .2s}
+/* Mini video como el de YouTube: solo el video, con play/pausa al centro y una X arriba a la derecha; tocar el video lo abre */
+html.mobile .vmini .vm-bar{position:absolute;inset:0;padding:0;background:none!important;border-radius:16px;pointer-events:none}
+html.mobile .vmini .vm-t,html.mobile .vmini #vmBack{display:none!important}
+html.mobile .vmini #vmPlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.55)!important;filter:none}
+html.mobile .vmini #vmPlay svg{width:22px;height:22px}
+html.mobile .vmini #vmX{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.55)!important;filter:none}
+html.mobile .vmini #vmX svg{width:16px;height:16px}
 </style>
 </head>
 <body>
