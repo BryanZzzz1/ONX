@@ -1,6 +1,8 @@
 package com.onx.app
 
+import android.content.Context
 import android.content.Intent
+import android.media.AudioManager
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.system.Os
@@ -25,6 +27,21 @@ class MainActivity : TauriActivity() {
   inner class Bridge {
     @JavascriptInterface
     fun insets(): String = Insets().insets()
+
+    /** Volumen real del teléfono (multimedia), de 0.0 a 1.0. */
+    @JavascriptInterface
+    fun sysVol(): Double {
+      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      val mx = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+      return am.getStreamVolume(AudioManager.STREAM_MUSIC).toDouble() / mx
+    }
+
+    @JavascriptInterface
+    fun setSysVol(f: Double) {
+      val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      val mx = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+      am.setStreamVolume(AudioManager.STREAM_MUSIC, Math.round(f.coerceIn(0.0, 1.0) * mx).toInt(), 0)
+    }
 
     /** Video a pantalla completa: gira a horizontal y oculta las barras del sistema (como YouTube). */
     @JavascriptInterface

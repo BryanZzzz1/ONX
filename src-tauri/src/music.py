@@ -239,6 +239,17 @@ def track(t, album=None, album_thumb=""):
     if cp and cp.get("videoId") and t.get("videoType") != ATV and cp.get("videoType") in (ATV, None):
         t = {**t, **{k: v for k, v in cp.items() if v}, "videoType": ATV}
     name, aid = artists_of(t)
+    if not name:
+        # Sin artista en la ficha: usamos el autor/canal, o los artistas del álbum, antes de dejarla vacía
+        au = t.get("author") or t.get("artist")
+        if isinstance(au, str):
+            name = au
+        elif isinstance(au, (list, dict)):
+            name, aid = artists_of({"artists": au})
+        if not name and album:
+            name, aid2 = artists_of({"artists": album.get("artists") or []})
+            aid = aid or aid2
+    name = re.sub(r"\s*-\s*Topic$", "", name or "", flags=re.I).strip()
     alb = t.get("album") or {}
     if isinstance(alb, str):
         alb = {"name": alb}
@@ -258,11 +269,17 @@ def track(t, album=None, album_thumb=""):
 
 
 def tracks(lst, **kw):
-    return [x for x in (track(t, **kw) for t in (lst or [])) if x]
+    out = [x for x in (track(t, **kw) for t in (lst or [])) if x]
+    named = [x for x in out if x.get("artist")]
+    return named if named else out   # búsquedas y recomendaciones: fuera las que no traen artista
 
 
 def prefer_songs(lst, keep=4):
-    """Quita videos (subidas de usuarios, videoclips sin versión canción) cuando hay suficientes canciones reales."""
+    """Quita videos (subidas de usuarios, videoclips sin versión canción) cuando hay suficientes canciones reales.
+    Las que no traen artista se descartan si quedan otras que sí lo traen."""
+    named = [t for t in lst if t.get("artist")]
+    if named:
+        lst = named
     real = [t for t in lst if not t.get("video")]
     return real if len(real) >= keep else lst
 
