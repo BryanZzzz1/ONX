@@ -352,6 +352,22 @@ def c_status(a):
     return {"auth": _yt_auth, "cookies": has, "err": "" if _yt_auth else _yt_auth_err}
 
 
+def _album_songs(y, albums, ok):
+    """Canciones de sencillos/álbumes que YouTube Music no lista en «Canciones» (suele pasar con los sencillos: sale
+    como álbum «Iris (con X)»). `ok(álbum)` decide qué álbumes valen la pena; se abren como máximo 2."""
+    out = []
+    for al in albums:
+        if len(out) >= 2 or not ok(al):
+            continue
+        try:
+            d = y.get_album(al.get("browseId"))
+        except Exception:  # noqa: BLE001
+            continue
+        out.extend(tracks(d.get("tracks"), album={"title": d.get("title"), "browseId": al.get("browseId"), "artists": d.get("artists") or al.get("artists")},
+                          album_thumb=thumb(d) or thumb(al)))
+    return out
+
+
 def c_search(a):
     q = (a.get("q") or "").strip()
     if not q:
@@ -368,6 +384,15 @@ def c_search(a):
         return out
     mixed = y.search(q, limit=20)
     songs = prefer_songs(tracks(y.search(q, filter="songs", limit=20)))
+    # Sencillos/álbumes cuyo título y artista están en la búsqueda: sus canciones van primero
+    qw = set(_na(q).split())
+
+    def _alb_ok(al):
+        tw = set(_na(re.sub(r"[\(\[].*?[\)\]]", " ", al.get("title") or "")).split())
+        aw = set(_na(artists_of(al)[0]).split())
+        return bool(tw) and tw <= qw and bool(aw) and aw <= qw
+    extra = [x for x in _album_songs(y, [r for r in mixed if r.get("resultType") == "album"][:3], _alb_ok) if x["id"] not in {s["id"] for s in songs}]
+    songs = extra + songs
     out = {"top": None, "songs": songs, "albums": [], "artists": [], "playlists": []}
     for r in mixed:
         rt = r.get("resultType")
@@ -2740,6 +2765,23 @@ def c_spmatch(a):
                 best, score = t, sc
         if best and score >= 5.5:
             break
+    if not (best and score >= _need(artist)):
+        # Respaldo: sencillos que YouTube Music no pone en «Canciones» (salen como álbum, a veces con otro título entre paréntesis)
+        try:
+            y = yt()
+            als = y.search(f"{title} {first}".strip(), filter="albums", limit=5)
+            tw = set(_norm_t(title).split())
+            ok = lambda al: _artist_rank(artist, artists_of(al)[0]) != 0 and bool(tw) and len(tw & set(_norm_t(al.get("title")).split())) / len(tw | set(_norm_t(al.get("title")).split())) >= 0.6
+            for t in _album_songs(y, als, ok):
+                if t["id"] in seen:
+                    continue
+                seen.add(t["id"])
+                sc = _match(title, artist, dur, album, t)
+                if sc is not None and sc > score:
+                    best, score = t, sc
+        except Exception as e:  # noqa: BLE001
+            if any(k in str(e) for k in ("HTTPSConnectionPool", "Max retries", "NameResolution", "timed out")):
+                raise
     return {"track": best if best and score >= _need(artist) else None, "score": round(score, 2)}
 
 
