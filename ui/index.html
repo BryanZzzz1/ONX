@@ -1098,14 +1098,8 @@ html.mobile .yt-bar .pill{font-size:13px;padding:0 8px;gap:6px}
 .vdl-opts button small{margin-left:auto;font-weight:500;color:var(--muted);font-size:12.5px}
 .vdl-opts button svg{color:var(--acc2)}
 /* ajustes por secciones */
-html.mobile .settings{display:flex!important;flex-direction:column;gap:10px;margin-top:14px}
-html.mobile .settings .panel{padding:0!important;border-radius:20px;overflow:hidden}
-html.mobile .settings .panel>h4{display:flex;align-items:center;gap:12px;margin:0!important;padding:18px 16px;font-size:16px;cursor:pointer}
-html.mobile .settings .panel>h4 .pchev{margin-left:auto;color:var(--muted);transition:transform .25s}
-html.mobile .settings .panel.acc-open>h4 .pchev{transform:rotate(90deg)}
-html.mobile .settings .panel .pbody{display:none;padding:0 16px 18px}
-html.mobile .settings .panel.acc-open .pbody{display:block}
-html.mobile .settings .panel.acc-open>h4{padding-bottom:10px}
+html.mobile .settings{flex-direction:column;gap:10px;margin-top:10px}
+html.mobile #v-settings[data-cat]:not([data-cat=""]) #setPanels{display:flex}
 html.mobile #v-settings>.sub{display:none}
 /* ===== Móvil v7 ===== */
 html.mobile #mHome{display:none!important}
@@ -1609,9 +1603,9 @@ html.mobile[data-mp="canvas"] .mp2-join .icon-btn{width:60px;height:50px;min-hei
 html.mobile[data-mp="canvas"] .mp2-only{display:flex}
 html.mobile[data-mp="canvas"] .mp2-vol{display:none}
 html.mobile[data-mp="canvas"] .mp-bg{inset:-25%;opacity:.95;filter:blur(70px) saturate(1.9)}
-html.mobile[data-mp="canvas"] .mp-top{position:absolute;left:10px;right:10px;top:calc(var(--sat,0px) + 8px);z-index:5;display:flex;justify-content:space-between;align-items:center;height:56px;}
+html.mobile[data-mp="canvas"] .mp-top{touch-action:manipulation;position:absolute;left:10px;right:10px;top:calc(var(--sat,0px) + 8px);z-index:5;display:flex;justify-content:space-between;align-items:center;height:56px;}
 html.mobile[data-mp="canvas"] .mp-top>span{visibility:hidden}
-html.mobile[data-mp="canvas"] .mp-top .icon-btn{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:50%}
+html.mobile[data-mp="canvas"] .mp-top .icon-btn{width:52px;height:52px;z-index:20;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:50%}
 html.mobile[data-mp="canvas"] .mp{padding-top:0}
 html.mobile[data-mp="canvas"] .mp-art{display:block;padding:0;margin:0 calc(-22px - var(--sar,0px)) 0 calc(-22px - var(--sal,0px));flex:1;min-height:280px}
 html.mobile[data-mp="canvas"] .mp-art .art{width:100%!important;height:100%!important;aspect-ratio:auto;border-radius:0 0 40px 40px;border:0;box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
@@ -1695,6 +1689,48 @@ html:not(.mobile) .sheetx .tsheet-grab{display:none}
 html:not(.mobile) .sheetx .tsheet-box{position:relative;left:auto;right:auto;bottom:auto;width:min(580px,92vw);max-height:84vh;padding:18px 20px 16px;border-radius:22px;border:1px solid var(--stroke2);box-shadow:0 30px 80px -20px rgba(0,0,0,.8);transform:translateY(14px) scale(.98);opacity:0;transition:transform .22s var(--ease),opacity .2s;display:flex;flex-direction:column}
 html:not(.mobile) .sheetx.open .tsheet-box{transform:none;opacity:1}
 html:not(.mobile) .sheetx .dl-sheet-list{min-height:80px}
+/* ===== Ajustes rediseñados: perfil + lista de opciones + una vista por opción ===== */
+#v-settings .set-bar{display:none;align-items:center;gap:6px;margin:2px 0 4px}
+#v-settings .set-bar h2{font-size:22px;font-weight:800;line-height:1.15}
+#v-settings .set-bar .sub{margin:2px 0 0}
+#v-settings[data-cat]:not([data-cat=""]) #setHome{display:none}
+#v-settings[data-cat]:not([data-cat=""]) .set-bar{display:flex}
+#v-settings #setPanels{display:none}
+#v-settings[data-cat]:not([data-cat=""]) #setPanels{display:grid}
+#v-settings #setPanels>.panel:not(.set-on){display:none!important}
+#v-settings #setPanels>.panel.set-on{display:block;animation:setIn .28s var(--ease,ease) both}
+@keyframes setIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+#v-settings #setHome{max-width:760px}
+.set-prof{display:flex;align-items:center;gap:16px;width:100%;margin-top:18px;padding:18px;border-radius:26px;text-align:left;color:inherit;font:inherit;cursor:pointer;background:linear-gradient(135deg,rgba(var(--accRGB),.28),rgba(255,255,255,.05));border:1px solid var(--stroke2,rgba(255,255,255,.14));box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.set-av{position:relative;flex:none;width:68px;height:68px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:28px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--acc1),var(--acc2));box-shadow:0 8px 22px -8px rgba(var(--accRGB),.7)}
+.set-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.set-pt{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.set-pt b{font-size:18px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-pt small{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px}
+.set-pills i{font-style:normal;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--muted)}
+.set-pills i.ok{background:rgba(60,200,140,.16);color:#6ee7b0}
+.set-ch{flex:none;color:var(--muted);display:grid;place-items:center}
+.set-ch svg{transform:rotate(-90deg)}
+.set-list{display:flex;flex-direction:column;gap:2px;margin-top:16px;border-radius:24px;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid var(--stroke,rgba(255,255,255,.1))}
+.set-row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;text-align:left;color:inherit;font:inherit;cursor:pointer;background:none;border:0;border-bottom:1px solid var(--stroke,rgba(255,255,255,.08));transition:background .15s}
+.set-row:last-child{border-bottom:0}
+.set-row:active,.set-row:hover{background:rgba(255,255,255,.07)}
+.set-ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--acc1),var(--acc2))}
+.set-ic.ic-account{background:linear-gradient(135deg,#ff5f6d,#ff9a5a)}
+.set-ic.ic-look{background:linear-gradient(135deg,#a855f7,#6366f1)}
+.set-ic.ic-music{background:linear-gradient(135deg,#f43f8e,#fb7185)}
+.set-ic.ic-taste{background:linear-gradient(135deg,#ef4444,#f97316)}
+.set-ic.ic-dl{background:linear-gradient(135deg,#10b981,#06b6d4)}
+.set-ic.ic-app{background:linear-gradient(135deg,#64748b,#94a3b8)}
+.set-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.set-tx b{font-size:15.5px;font-weight:700}
+.set-tx small{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-ver{margin:18px 0 6px;text-align:center;color:var(--muted);font-size:12px}
+.tp-wrap{flex-wrap:wrap;gap:8px}
+.taste-now{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.onb-taste{max-height:42vh;overflow:auto;text-align:left;margin-top:10px;padding-right:4px}
+html.mobile #v-settings .set-bar{position:sticky;top:0;z-index:5;padding:6px 0}
 </style>
 </head>
 <body>
@@ -1891,24 +1927,30 @@ html:not(.mobile) .sheetx .dl-sheet-list{min-height:80px}
         </div>
       </section>
       <section class="view" id="v-settings">
-        <h1>Ajustes</h1><div class="sub">Se guardan automáticamente</div>
-        <div class="settings">
-          <div class="panel glass wide" id="mgPanel">
+        <div id="setHome">
+          <h1>Ajustes</h1><div class="sub">Se guardan automáticamente</div>
+          <button class="set-prof" id="setProf" type="button"></button>
+          <div class="set-list" id="setList"></div>
+          <div class="set-ver" id="setVer"></div>
+        </div>
+        <div class="set-bar" id="setBar"><button class="icon-btn" id="setBack" aria-label="Volver"><svg width="22" height="22" style="transform:rotate(90deg)"><use href="#i-chev"/></svg></button><div><h2 id="setTitle"></h2><div class="sub" id="setSub"></div></div></div>
+        <div class="settings" id="setPanels">
+          <div class="panel glass wide" id="mgPanel" data-cat="dl">
             <h4><svg width="19" height="19"><use href="#i-dl"/></svg>Música descargada</h4>
             <p id="mgSub">Revisa cuánto espacio usa tu música y elimina lo que ya no quieras.</p>
             <div class="row"><button class="btn btn-acc" id="mgOpen"><svg width="17" height="17"><use href="#i-trash"/></svg>Administrar música</button></div>
           </div>
-          <div class="panel glass wide" id="accPanel">
+          <div class="panel glass wide" id="accPanel" data-cat="account">
             <h4><svg width="19" height="19"><use href="#i-key"/></svg>Cuenta ONX</h4>
             <p id="accSub">Crea una cuenta para guardar tu música, playlists y ajustes, y verlos en todos tus equipos.</p>
             <div id="accBody"></div>
           </div>
-          <div class="panel glass wide">
+          <div class="panel glass wide" data-cat="look">
             <h4><svg width="19" height="19"><use href="#i-contrast"/></svg>Apariencia</h4>
             <p>Elige una paleta, crea la tuya y ajusta cuánto se mueven los colores del fondo.</p>
             <div id="appearance"></div>
           </div>
-          <div class="panel glass" id="ytSessPanel">
+          <div class="panel glass" id="ytSessPanel" data-cat="account">
             <h4><svg width="19" height="19"><use href="#i-key"/></svg>Sesión de YouTube</h4>
             <p>Si YouTube pide confirmar que no eres un bot, inicia sesión: se abre tu navegador con un perfil aparte y las cookies se capturan solas.</p>
             <div class="login-state" id="loginState"></div>
@@ -1916,7 +1958,7 @@ html:not(.mobile) .sheetx .dl-sheet-list{min-height:80px}
             <div class="row"><button class="btn btn-acc btn-sm" id="loginBtn"><svg width="16" height="16"><use href="#i-key"/></svg><span>Iniciar sesión</span></button><button class="btn btn-g btn-sm" id="logoutBtn">Borrar sesión</button></div>
             <div class="row"><span class="sub" style="margin:0">Cookies:</span><button class="dd" id="ddCookies" style="height:36px;flex:0 1 260px"><span id="ddCookiesTxt"></span><svg width="16" height="16"><use href="#i-caret"/></svg></button></div>
           </div>
-          <div class="panel glass">
+          <div class="panel glass" data-cat="dl">
             <h4 id="folderH4"><svg width="19" height="19"><use href="#i-folder"/></svg>Carpeta de descargas</h4>
             <div class="path" id="folderPath"></div>
             <div class="row" id="folderRow"><button class="btn btn-g btn-sm" id="pickFolder">Cambiar…</button><button class="btn btn-g btn-sm" id="openFolder">Abrir</button></div>
@@ -1924,7 +1966,12 @@ html:not(.mobile) .sheetx .dl-sheet-list{min-height:80px}
             <div class="chips" id="defFmt"></div>
             <p>MP4 es el más compatible y se reproduce en la app. En 4K usa AV1 cuando YouTube lo ofrece; si no, se guarda en MKV.</p>
           </div>
-          <div class="panel glass">
+          <div class="panel glass wide" id="tastePanel" data-cat="taste">
+            <h4><svg width="19" height="19"><use href="#i-heart"/></svg>Tus gustos</h4>
+            <p>Elige artistas y géneros y ONX arma tus recomendaciones con ellos. Puedes cambiarlos o borrarlos cuando quieras.</p>
+            <div id="tasteBody"></div>
+          </div>
+          <div class="panel glass" data-cat="music">
             <h4><svg width="19" height="19"><use href="#i-music"/></svg>Música y segundo plano</h4>
             <p>Al cerrar la ventana, ONX puede seguir sonando en la bandeja (junto al reloj). Las teclas multimedia del teclado y el panel de volumen de Windows también controlan la música.</p>
             <div class="label">Al cerrar la ventana</div>
@@ -1938,7 +1985,7 @@ html:not(.mobile) .sheetx .dl-sheet-list{min-height:80px}
             <div class="row" style="margin-top:0"><span class="sub" style="margin:0" id="cacheSize">…</span><button class="btn btn-g btn-sm" id="cacheClear">Vaciar caché</button></div>
             <p style="margin-top:8px;font-size:12px">Lo que escuchas se guarda temporalmente para que vuelva a sonar al instante (sin límite: se guarda todo lo que escuchas para oírlo también sin internet).</p>
           </div>
-          <div class="panel glass mob-only" id="designPanel">
+          <div class="panel glass mob-only" id="designPanel" data-cat="look">
             <h4><svg width="19" height="19"><use href="#i-sliders"/></svg>Diseño de la app</h4>
             <p>Cambia cómo se ven el menú y el reproductor. Se aplica al instante.</p>
             <div class="label">Menú inferior y mini reproductor</div>
@@ -1948,7 +1995,7 @@ html:not(.mobile) .sheetx .dl-sheet-list{min-height:80px}
             <div class="label">Fondo del reproductor</div>
             <div class="chips" id="bgChips"></div>
           </div>
-          <div class="panel glass">
+          <div class="panel glass" data-cat="app">
             <h4><svg width="19" height="19"><use href="#i-set"/></svg><span id="toolsTitle">Herramientas</span></h4>
             <p id="toolsNote">Vienen incluidas con la app; no necesitas instalar nada.</p>
             <div class="tools" id="tools"></div>
@@ -4516,16 +4563,20 @@ async function loadReco() {
   // Semillas: lo último que escuchas, un artista distinto por cada una
   const seeds = [], seen = new Set();
   for (const t of [P.cur, ...history_]) { if (!t || !t.id) continue; const a = t.artist || t.id; if (seen.has(a)) continue; seen.add(a); seeds.push(t); if (seeds.length >= 3) break; }
-  if (!seeds.length) return;
+  // Gustos elegidos: se mezclan 3 al azar (un artista o género por lista) con lo que escuchas
+  const tt = tasteGet(), tpool = [...tt.artists.map(a => [a, "songs"]), ...tt.genres.map(g => [g + " mix", "songs"])];
+  const tseeds = tpool.sort(() => Math.random() - .5).slice(0, 3);
+  if (!seeds.length && !tseeds.length) return;
   try {
-    const lists = await Promise.all(seeds.map(async sd => {
+    const tl = await Promise.all(tseeds.map(async ([q, f]) => { const k = "taste:" + q; try { return (M.cache[k] || (M.cache[k] = await mapi("search", { q, filter: f }))).songs || []; } catch { return []; } }));
+    const lists = [...tl, ...await Promise.all(seeds.map(async sd => {
       const k = "reco:" + sd.id;
       try { return (M.cache[k] || (M.cache[k] = await mapi("radio", { id: sd.id, limit: 20 }))).tracks || []; } catch { return []; }
-    }));
+    }))];
     const heard = new Set(history_.map(t => t.id)); const out = [], ids = new Set();
     for (let r = 0; r < 6 && out.length < 12; r++) lists.forEach(l => { const t = l[r]; if (t && t.id && !ids.has(t.id) && !heard.has(t.id)) { ids.add(t.id); out.push(t); } });
     if (!out.length || !$("#recoBox")) return;
-    $("#recoBox").innerHTML = `<div class="m-sec"><h4>Hecho para ti<span class="more" id="recoPlay">Reproducir todo</span></h4><div class="sub" style="margin:-6px 0 10px;font-size:13px">Según lo que escuchas últimamente</div>${trackRows(out, { album: true })}</div>`;
+    $("#recoBox").innerHTML = `<div class="m-sec"><h4>Hecho para ti<span class="more" id="recoPlay">Reproducir todo</span></h4><div class="sub" style="margin:-6px 0 10px;font-size:13px">${tseeds.length ? (seeds.length ? "Según tus gustos y lo que escuchas" : "Según tus gustos") : "Según lo que escuchas últimamente"}</div>${trackRows(out, { album: true })}</div>`;
     $("#recoPlay").onclick = () => playList(out, 0, { keepOrder: true });
     resolveAhead(out, 4);
     markNow(); refreshLikeUI();
@@ -4806,7 +4857,7 @@ function setTheme(p, live) {
    BIENVENIDA (primer inicio)
    ====================================================================== */
 let ONB = { step: 0, dir: 1 };
-const ONB_KINDS = () => html.classList.contains("mobile") ? ["welcome", "yt", "style", "done"] : ["welcome", "yt", "style", "folder", "done"];
+const ONB_KINDS = () => html.classList.contains("mobile") ? ["welcome", "yt", "taste", "style", "done"] : ["welcome", "yt", "taste", "style", "folder", "done"];
 const onbSteps = () => ONB_KINDS().length;
 function onbHTML() {
   const k = ONB_KINDS()[ONB.step], mob = html.classList.contains("mobile");
@@ -4836,6 +4887,7 @@ function onbHTML() {
     <div style="animation-delay:.26s">${icon("i-check", 17)}Tu contraseña nunca pasa por ONX: inicias sesión en Chrome/Edge y solo se guardan las cookies en tu PC.</div></div>
     <div class="acct ${state.session ? "ok" : ""}">${state.session ? `<span class="dot ok"></span><b style="flex:1">Cuenta conectada</b><button class="btn btn-g btn-sm" id="onbLogin">Renovar</button>`
       : `<span class="dot"></span><b style="flex:1">Sin conectar</b><button class="btn btn-acc btn-sm" id="onbLogin">${icon("i-key", 15)}Conectar mi cuenta</button>`}</div>`;
+  if (k === "taste") return `<div class="big-ic">${icon("i-heart", 30)}</div><h2>¿Qué te gusta escuchar?</h2><p class="lead">Elige artistas y géneros y te armamos recomendaciones desde ya. Lo puedes cambiar o restablecer en Ajustes.</p><div id="onbTaste" class="onb-taste">${tastePickerHTML()}</div>`;
   if (k === "style") return `<div class="big-ic">${icon("i-contrast", 30)}</div><h2>Elige tu estilo</h2><p class="lead">Puedes cambiarlo cuando quieras en Ajustes, o crear tu propia paleta.</p>
     <div class="swatches" id="swGrid" style="grid-template-columns:repeat(auto-fill,minmax(104px,1fr))">${swatchesHTML(themeCfg().theme)}</div>
     <div class="label">Animación del fondo</div><div class="chips">${ANIM_OPTS.map(([kk, l]) => `<button class="chip ${themeCfg().anim === kk ? "on" : ""}" data-anim="${kk}">${l}</button>`).join("")}</div>`;
@@ -4867,6 +4919,7 @@ function renderOnb() {
   if (b("onbGoogle")) b("onbGoogle").onclick = () => window.onxGoogle && window.onxGoogle();
   if (b("onbMail")) b("onbMail").onclick = () => { finishOnb(); showView("settings"); };
   if (b("onbFolder")) b("onbFolder").onclick = async () => { const r = await api("/api/pick_folder", {}); if (r.folder) { state.config.folder = r.folder; renderOnb(); } };
+  { const tb = b("onbTaste"); if (tb) tasteWire(tb); }
   o.querySelectorAll("[data-theme]").forEach(x => x.onclick = () => setTheme({ theme: x.dataset.theme }));
   o.querySelectorAll("[data-anim]").forEach(x => x.onclick = () => setTheme({ anim: x.dataset.anim }));
   o.querySelectorAll("[data-fmt]").forEach(x => x.onclick = async () => { state.config = await api("/api/config", { container: x.dataset.fmt }); renderOnb(); });
@@ -5466,7 +5519,9 @@ if (html.classList.contains("mobile")) {
   setInterval(() => { if (!document.hidden && mp.classList.contains("open")) mpSync(false); }, 300);
   // Tocar la barra compacta abre el reproductor (menos el corazón y los botones).
   $(".p-np").addEventListener("click", e => { if (!e.target.closest("button") && !e.target.closest("[data-artist]")) mpOpen(true); });   // el artista de la barra abre su página, no el reproductor
-  $("#mpClose").onclick = () => { if (history.state?.mp === 1) history.back(); else mpOpen(false); };
+  const mpShut = () => { if (history.state?.mp === 1) { history.back(); setTimeout(() => { if (mp.classList.contains("open")) mpOpen(false); }, 350); } else mpOpen(false); };   // si el historial no cierra el reproductor, se cierra igual
+  $("#mpClose").onclick = mpShut;
+  { const c = $("#mpClose"); let tc = 0; c.addEventListener("touchend", e => { e.preventDefault(); if (Date.now() - tc > 400) { tc = Date.now(); mpShut(); } }, { passive: false }); }   // en el teléfono responde al toque aunque el clic se pierda
   // Tocar el nombre del artista en el reproductor: se baja el reproductor y se abre el artista
   $("#mpA").addEventListener("click", () => {
     const id = $("#mpA").dataset.aid; if (!id) return;
@@ -5605,18 +5660,9 @@ if (html.classList.contains("mobile")) {
   };
 })();
 
-/* Móvil: Ajustes en secciones plegables */
-(() => {
-  if (!document.documentElement.classList.contains("mobile")) return;
-  document.querySelectorAll("#v-settings .settings .panel").forEach((pn, i) => {
-    const h = pn.querySelector(":scope>h4"); if (!h) return;
-    const body = document.createElement("div"); body.className = "pbody";
-    [...pn.children].forEach(c => { if (c !== h) body.appendChild(c); });
-    pn.appendChild(body);
-    h.insertAdjacentHTML("beforeend", `<span class="pchev">${icon("i-chev", 18)}</span>`);
-    h.onclick = () => { const o = pn.classList.toggle("acc-open"); if (o && pn.querySelector("#appearance")) renderAppearance(); };
-  });
-  const tc = $("#trayChips"); if (tc) { tc.previousElementSibling?.classList.add("hide"); tc.classList.add("hide"); tc.closest(".pbody")?.querySelector(":scope>p")?.classList.add("hide"); }
+/* Móvil: la opción de bandeja no aplica */
+(() => { if (!document.documentElement.classList.contains("mobile")) return;
+  const tc = $("#trayChips"); if (tc) { tc.previousElementSibling?.classList.add("hide"); tc.classList.add("hide"); tc.parentElement?.querySelector(":scope>p")?.classList.add("hide"); }
 })();
 
 /* Segundo plano: notificación con controles y servicio en primer plano (Android) */
@@ -5751,6 +5797,100 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   document.addEventListener("touchstart", pre, { passive: true, capture: true });
   document.addEventListener("pointerdown", pre, { passive: true, capture: true });
 })();
+/* ======================================================================
+   AJUSTES: inicio con tu perfil y una vista propia por cada opción
+   ====================================================================== */
+const SET_CATS = [
+  ["account", "i-user", "Cuenta y sesión", "ONX, YouTube y cookies"],
+  ["look", "i-contrast", "Apariencia y diseño", "Paleta, animación del fondo, menú y reproductor"],
+  ["music", "i-music", "Música y reproducción", "Calidad, radio, modo sin conexión y caché"],
+  ["taste", "i-heart", "Tus gustos", "Artistas y géneros para tus recomendaciones"],
+  ["dl", "i-dl", "Descargas y almacenamiento", "Carpeta, formato y música guardada"],
+  ["app", "i-set", "Herramientas y actualizaciones", "yt-dlp, ffmpeg y la versión de ONX"],
+];
+let setCat = "";
+function setOpen(c, fromPop) {
+  setCat = c || "";
+  const v = $("#v-settings"); v.dataset.cat = setCat;
+  const cat = SET_CATS.find(x => x[0] === setCat);
+  $("#setTitle").textContent = cat ? cat[2] : ""; $("#setSub").textContent = cat ? cat[3] : "";
+  v.querySelectorAll("#setPanels>.panel").forEach(pn => pn.classList.toggle("set-on", pn.dataset.cat === setCat));
+  if (setCat && !fromPop && html.classList.contains("mobile")) history.pushState({ set: 1 }, "");
+  if (setCat === "look") try { renderAppearance(); } catch {}
+  if (setCat === "taste") try { renderTasteSettings(); } catch {}
+  if (setCat === "account") try { accountsRefresh(true); } catch {}
+  $("#amain")?.scrollTo?.({ top: 0 });
+  window.scrollTo?.(0, 0);
+}
+window.addEventListener("popstate", () => { if (setCat) setOpen("", true); });
+function setHomeRender() {
+  const list = $("#setList"); if (!list) return;
+  const dyn = {
+    account: state.session ? "YouTube conectado" + (YTP.name ? " · " + YTP.name : "") : (window.onxEmail && window.onxEmail() ? "ONX: " + window.onxEmail() : SET_CATS[0][3]),
+    taste: (() => { const t = tasteGet(); const n = t.artists.length + t.genres.length; return n ? n + " elegido" + (n === 1 ? "" : "s") + " · " + [...t.artists, ...t.genres].slice(0, 3).join(", ") : SET_CATS[3][3]; })(),
+  };
+  const cats = SET_CATS.filter(c => !(c[0] === "look" && false));
+  list.innerHTML = cats.map(([k, ic, t, d]) => `<button class="set-row" data-cat="${k}" type="button"><span class="set-ic ic-${k}">${icon(ic, 20)}</span><span class="set-tx"><b>${t}</b><small>${esc(dyn[k] || d)}</small></span><span class="set-ch">${icon("i-chev", 18)}</span></button>`).join("");
+  const prof = $("#setProf"), onx = window.onxEmail && window.onxEmail();
+  const ini = (state.session ? (YTP.name || "Y") : (onx || "I")).trim().charAt(0).toUpperCase();
+  const av = YTP.thumb && state.session ? `<img src="${esc(YTP.thumb)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : "";
+  prof.innerHTML = `<span class="set-av"><span>${esc(ini)}</span>${av}</span><span class="set-pt"><b>${esc(state.session ? (YTP.name || "Cuenta de YouTube") : (onx || "Invitado"))}</b>
+    <small>${state.session ? esc(YTP.byline || "Sesión de YouTube activa") : "Sin sesión de YouTube"}${onx && state.session ? " · ONX: " + esc(onx) : ""}</small>
+    <span class="set-pills"><i class="${state.session ? "ok" : ""}">YouTube ${state.session ? "conectado" : "sin conectar"}</i><i class="${onx ? "ok" : ""}">ONX ${onx ? "con cuenta" : "sin cuenta"}</i></span></span><span class="set-ch">${icon("i-chev", 18)}</span>`;
+  const ver = $("#setVer"); if (ver) ver.textContent = "ONX " + (window.OnxAndroid?.version ? OnxAndroid.version() : (window._onxVer || ""));
+}
+$("#setList").onclick = e => { const b = e.target.closest("[data-cat]"); if (b) setOpen(b.dataset.cat); };
+$("#setProf").onclick = () => setOpen("account");
+$("#setBack").onclick = () => { if (history.state?.set === 1) history.back(); else setOpen("", true); };
+document.querySelectorAll(".nav[data-view=settings]").forEach(n => n.addEventListener("click", () => { if (aView === "settings" && setCat) setOpen("", true); }, true));
+/* Foto y nombre de la cuenta de YouTube (se piden una vez por hora y se guardan en el teléfono) */
+const YTP = LS.get("ytProf", {}) || {};
+async function accountsRefresh(force) {
+  if (!state.session) { if (YTP.name) { Object.keys(YTP).forEach(k => delete YTP[k]); LS.set("ytProf", {}); setHomeRender(); } return; }
+  if (!force && YTP.t && Date.now() - YTP.t < 3600e3) return;
+  try {
+    const r = await mapi("accounts"), a = (r.accounts || []).find(x => x.current) || (r.accounts || [])[0];
+    if (a) { Object.assign(YTP, { name: a.name, byline: a.byline, thumb: a.thumb, t: Date.now() }); LS.set("ytProf", YTP); setHomeRender(); }
+  } catch {}
+}
+{ const rs = renderSettings; renderSettings = function () { const r = rs.apply(this, arguments); try { setHomeRender(); accountsRefresh(); } catch {} return r; }; }
+setHomeRender();
+
+/* ======================================================================
+   TUS GUSTOS: artistas y géneros elegidos (preset de recomendaciones)
+   ====================================================================== */
+const TASTE_GENRES = ["Pop", "Rock", "Hip hop", "Reggaetón", "Latino", "Electrónica", "Indie", "R&B", "Salsa", "Cumbia", "Metal", "Jazz", "Clásica", "K-pop", "Baladas", "Regional mexicano", "Lo-fi", "Country"];
+const TASTE_ARTISTS = ["Bad Bunny", "Karol G", "Peso Pluma", "Shakira", "Feid", "J Balvin", "Rosalía", "Taylor Swift", "The Weeknd", "Dua Lipa", "Billie Eilish", "Ed Sheeran", "Drake", "Bruno Mars", "Coldplay", "Imagine Dragons", "Queen", "Soda Stereo", "Maná", "Juanes", "Daddy Yankee", "Rauw Alejandro", "Ozuna", "Morat", "Camilo", "Luis Miguel", "Marc Anthony", "Romeo Santos", "BTS", "BLACKPINK", "Linkin Park", "Metallica", "Arctic Monkeys", "RÜFÜS DU SOL", "Daft Punk", "Calvin Harris"];
+function tasteGet() { const t = LS.get("taste", null) || {}; return { artists: Array.isArray(t.artists) ? t.artists : [], genres: Array.isArray(t.genres) ? t.genres : [] }; }
+function tasteSave(t) { LS.set("taste", t); M.cache = M.cache || {}; Object.keys(M.cache).filter(k => k.startsWith("taste:")).forEach(k => delete M.cache[k]); try { setHomeRender(); } catch {} }
+function tasteToggle(kind, v) { const t = tasteGet(), l = t[kind], i = l.indexOf(v); i >= 0 ? l.splice(i, 1) : l.push(v); tasteSave(t); return i < 0; }
+function tastePickerHTML() {
+  const t = tasteGet(), extra = t.artists.filter(a => !TASTE_ARTISTS.includes(a));
+  const chip = (k, v) => `<button type="button" class="chip tp ${t[k === "g" ? "genres" : "artists"].includes(v) ? "on" : ""}" data-tk="${k}" data-tv="${esc(v)}">${esc(v)}</button>`;
+  return `<div class="label">Géneros</div><div class="chips tp-wrap">${TASTE_GENRES.map(g => chip("g", g)).join("")}</div>
+    <div class="label">Artistas</div><div class="chips tp-wrap">${[...extra, ...TASTE_ARTISTS].map(a => chip("a", a)).join("")}</div>
+    <form class="z-input tp-add" style="width:100%;margin-top:12px"><input placeholder="Añadir otro artista…" spellcheck="false" maxlength="60"><button class="btn btn-acc btn-sm">Añadir</button></form>`;
+}
+function tasteWire(root, after) {
+  root.onclick = e => { const b = e.target.closest("[data-tk]"); if (!b) return; tasteToggle(b.dataset.tk === "g" ? "genres" : "artists", b.dataset.tv); b.classList.toggle("on"); after && after(); };
+  const f = root.querySelector(".tp-add"); if (f) f.onsubmit = e => { e.preventDefault(); const i = f.querySelector("input"), v = i.value.trim(); if (!v) return; const t = tasteGet(); if (!t.artists.some(a => a.toLowerCase() === v.toLowerCase())) { t.artists.push(v); tasteSave(t); } root.innerHTML = tastePickerHTML(); tasteWire(root, after); after && after(); };
+}
+function renderTasteSettings() {
+  const box = $("#tasteBody"); if (!box) return;
+  const t = tasteGet(), all = [...t.genres, ...t.artists];
+  box.innerHTML = `<div class="taste-now">${all.length ? all.map(x => `<span class="chip on">${esc(x)}</span>`).join("") : `<div class="sub" style="margin:0">Aún no elegiste nada. Con tus gustos, el inicio te sugiere música desde el primer día.</div>`}</div>
+    <div class="row"><button class="btn btn-acc btn-sm" id="tasteEdit">${all.length ? "Editar mis gustos" : "Elegir mis gustos"}</button>${all.length ? `<button class="btn btn-g btn-sm" id="tasteReset">Restablecer</button>` : ""}</div>`;
+  $("#tasteEdit").onclick = tasteSheet;
+  const r = $("#tasteReset"); if (r) r.onclick = () => { LS.set("taste", null); tasteSave({ artists: [], genres: [] }); toast("Gustos restablecidos"); renderTasteSettings(); refreshHomeReco(); };
+}
+function tasteSheet() {
+  const { el, close } = sheetOpen("tasteSheet", `<div class="dl-sheet-hd"><h3>Tus gustos</h3><button class="btn btn-acc btn-sm" id="tsOk">Listo</button></div>
+    <p class="pm-note">Toca para elegir o quitar. Lo usamos para armar tus recomendaciones.</p><div class="dl-sheet-list" id="tsBody">${tastePickerHTML()}</div>`);
+  const body = el.querySelector("#tsBody"); tasteWire(body);
+  el.querySelector("#tsOk").onclick = () => { close(); try { renderTasteSettings(); } catch {} refreshHomeReco(); };
+}
+function refreshHomeReco() { try { if (M.page === "home" && aView === "music") { M.data = M.data; renderMusic(); loadReco(); } } catch {} }
+
 /* Actualizaciones de la app: se revisan las versiones publicadas en GitHub y se instala la nueva sin salir de ONX.
    Android: el APK nuevo. Windows: solo ONX.exe (unos 8 MB, verificado con su huella SHA-256); no hace falta volver a instalar todo. */
 (async () => {
