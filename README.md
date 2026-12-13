@@ -8,7 +8,7 @@
 
 <br>
 
-[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.70-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
+[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.71-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
 [![Licencia](https://img.shields.io/badge/Licencia-MIT-f472b6?style=for-the-badge)](LICENSE)
 
 ![Rust](https://img.shields.io/badge/Rust-edici%C3%B3n%202024-dea584?style=flat-square&logo=rust&logoColor=black)
@@ -132,7 +132,7 @@ Requiere Android 11 o superior en un teléfono de 64 bits (`arm64-v8a`). El APK 
 - **Segundo plano:** la música y los videos siguen sonando con la pantalla apagada, con notificación y controles (anterior / pausa / siguiente).
 - **Canciones y videos rápidos:** el audio y el video se resuelven con el **motor propio** de ONX (consulta directa a la API interna de YouTube, ~0,1–0,7 s en lugar de 10–30 s) y se guardan en caché. Si una canción devuelve la versión de video (duración distinta), se busca la versión de audio. El mini reproductor muestra la calidad real que suena. yt-dlp con **QuickJS** queda como respaldo, para descargas y para el inicio de Videos con cuenta.
 - **Actualizaciones dentro de la app**: Android baja el APK nuevo; Windows baja solo `ONX.exe` (unos 8 MB), comprueba su huella SHA-256 y se reinicia solo, sin volver a instalar todo. La primera vez que llegues a esta versión en Windows hay que usar el instalador; desde ahí se actualiza desde *Ajustes → Actualizaciones*.
-- **Diseños a elegir** (*Ajustes → Diseño de la app*): menú **Clásico**, **Unificado** (menú y mini reproductor en una sola pieza de cristal), **Plano** o **Cápsulas** (botones en píldoras bajo la cabecera); reproductor a pantalla completa **Clásico**, **Cristal**, **Carrusel**, **Estudio** o **Aura**; y fondo del reproductor *Colores de la portada* u *Oscuro original*, combinables entre sí.
+- **Diseños a elegir** (*Ajustes → Diseño de la app*): menú **Clásico**, **Unificado** (menú y mini reproductor en una sola pieza de cristal), **Plano** o **Cápsulas** (botones en píldoras bajo la cabecera); reproductor a pantalla completa **Clásico**, **Cristal**, **Carrusel**, **Estudio** o **Aura** o **Escena** (portada enorme con el color de la canción y controles de cristal); y fondo del reproductor *Colores de la portada* u *Oscuro original*, combinables entre sí.
 - **Modo sin conexión automático:** la app detecta que no hay internet, se activa sola, muestra un icono de desconexión en el logo y reproduce solo lo descargado. No vuelve a pedir iniciar sesión por estar sin red.
 
 **Tu música**
@@ -185,7 +185,7 @@ Más detalle en [`PRIVACIDAD.md`](PRIVACIDAD.md).
 
 ## 🧭 Roadmap
 
-Estado actual: **v3.1.70**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
+Estado actual: **v3.1.71**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
 
 **✅ Hecho**
 - [x] Descargador con cola, playlists y máxima calidad
@@ -195,9 +195,9 @@ Estado actual: **v3.1.70**. El detalle y las prioridades están en [`ROADMAP.md`
 - [x] Compilación automática en GitHub Actions
 - [x] Migración a **Tauri 2**
 - [x] **Android**: APK con música y video en segundo plano y actualizador integrado
-- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.70)
+- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.71)
 - [x] Modo sin conexión, calidad WiFi/datos y canciones descargadas reconocidas en el móvil
-- [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.70), descargas verificadas, modo sin conexión automático y sección «Administrar música»
+- [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.71), descargas verificadas, modo sin conexión automático y sección «Administrar música»
 
 **🔧 v3.2 · Estabilizar**
 - [ ] Firma de código del instalador (evitar el aviso de SmartScreen)
@@ -277,7 +277,7 @@ y [wry](https://github.com/tauri-apps/wry).
 
 ## 🧪 Estado y contacto
 
-Versión **3.1.70**. Si encuentras un problema, abre un [*issue*](https://github.com/BryanZzzz1/ONX/issues) e indica:
+Versión **3.1.71**. Si encuentras un problema, abre un [*issue*](https://github.com/BryanZzzz1/ONX/issues) e indica:
 
 - **Windows:** tu versión de Windows y, si puedes, el contenido de `%USERPROFILE%\.onx\engine.log`.
 - **Android:** modelo del teléfono, versión de Android y qué canción, video o playlist falló.

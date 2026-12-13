@@ -1219,7 +1219,7 @@ html.mobile .vmini .vm-bar .icon-btn{width:28px;height:28px}
 html.mobile .vmini .vm-bar .icon-btn svg{width:15px;height:15px}
 /* Con un video activo se quita el desenfoque de vidrio (re-desenfocar cada cuadro del video es lo que hacía lenta la app) */
 html.mobile body.vid-on *,html.mobile body.vid-on *::before,html.mobile body.vid-on *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html.mobile body.vid-on .side,html.mobile body.vid-on .sel-bar{background-color:rgba(16,11,26,.94)!important}
+html.mobile body.vid-on .side,html.mobile body.vid-on .vmini,html.mobile body.vid-on .sel-bar{background-color:rgba(16,11,26,.94)!important}
 html.mobile body.vid-on .glass,html.mobile body.vid-on .panel{background-color:rgba(28,20,44,.9)}
 html.mobile body.vid-on .tile,html.mobile body.vid-on .mcard{animation:none!important}
 html.mobile body.vid-on .pbar{display:none!important}
@@ -1488,7 +1488,7 @@ html.mobile[data-mp="glass"] .mp2-join .icon-btn{width:60px;height:50px;min-heig
 
 /* ===== Disposiciones del reproductor completo ===== */
 /* comparten con «Glass moderno» el hueco del chip de calidad bajo la barra de tiempo */
-html.mobile[data-mp="studio"] .mp2-q,html.mobile[data-mp="carousel"] .mp2-q{display:flex}
+html.mobile[data-mp="studio"] .mp2-q,html.mobile[data-mp="carousel"] .mp2-q,html.mobile[data-mp="canvas"] .mp2-q{display:flex}
 html.mobile[data-mp="studio"] .mp-times{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 html.mobile[data-mp="studio"] #mpD{justify-self:end}
 
@@ -1575,6 +1575,92 @@ html.mobile[data-nav="flat"] .pbar{left:0!important;right:0!important;bottom:cal
 html.mobile[data-nav="flat"] .amain{padding-bottom:calc(92px + var(--sab,0px))}
 html.mobile[data-nav="flat"][data-pb="1"] .amain{padding-bottom:calc(158px + var(--sab,0px))}
 /* Fondo del reproductor: «vivo» usa los colores de la portada (lo propio de cada disposición); «original» es el fondo oscuro de siempre */
+html.mobile[data-mp="canvas"] .mp2-card{display:block;margin:0 0 4px;padding:8px 16px 4px;border-radius:30px;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 24px 50px -26px rgba(0,0,0,.85)}
+html.mobile[data-mp="canvas"] .mp2-card .mp-seek{margin-top:4px}
+html.mobile[data-mp="canvas"] .mp-extra{display:none!important}
+html.mobile[data-mp="canvas"] .mp-bg{opacity:.8;filter:blur(64px) saturate(1.8)}
+html.mobile[data-mp="canvas"] .mp-top{display:grid;grid-template-columns:96px 1fr 96px;align-items:center;justify-items:center;height:56px}
+html.mobile[data-mp="canvas"] .mp-top>span{font-size:17px;font-weight:800;letter-spacing:0}
+html.mobile[data-mp="canvas"] .mp-top>#mpClose{justify-self:start}
+html.mobile[data-mp="canvas"] .mp2-hr{justify-self:end;align-items:center;gap:4px}
+html.mobile[data-mp="canvas"] .mp-top .icon-btn,html.mobile[data-mp="canvas"] .mp2-hr .mp-chip{width:44px;height:44px;padding:0;border-radius:50%;background:none;border:0;display:grid;place-items:center;font-size:0;gap:0;min-height:0;color:rgba(255,255,255,.9)}
+html.mobile[data-mp="canvas"] .mp2-hr .icon-btn,html.mobile[data-mp="canvas"] .mp2-hr .mp-chip,html.mobile[data-mp="canvas"] .mp2-hr button:active{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.mobile[data-mp="canvas"] .mp2-hr .mp-chip.on{color:var(--acc2)}
+html.mobile[data-mp="canvas"] .mp2-hr .mp-chip::after{display:none}
+html.mobile[data-mp="canvas"] .mp-info{margin-top:4px}
+html.mobile[data-mp="canvas"] .mp-t{font-size:26px}
+html.mobile[data-mp="canvas"] .mp-a{font-size:16px}
+html.mobile[data-mp="canvas"] .mp-info .icon-btn{width:48px;height:48px;border-radius:50%;background:none;border:0}
+html.mobile[data-mp="canvas"] .mp-seek{margin-top:10px}
+html.mobile[data-mp="canvas"] .mp-seek .rng .tr{height:6px}
+html.mobile[data-mp="canvas"] .mp-seek .rng .fl{background:linear-gradient(90deg,var(--acc1),var(--acc2))}
+html.mobile[data-mp="canvas"] .mp-times{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:13px}
+html.mobile[data-mp="canvas"] #mpD{justify-self:end}
+html.mobile[data-mp="canvas"] .mp-ctl{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;margin-top:10px}
+html.mobile[data-mp="canvas"] .mp-ctl .icon-btn.big{width:100%;height:64px;border-radius:24px;background:none;border:0;display:grid;place-items:center}
+html.mobile[data-mp="canvas"] .mp-ctl .icon-btn.big svg{width:34px;height:34px}
+html.mobile[data-mp="canvas"] .mp-play{width:100%!important;height:64px!important;border-radius:26px!important;background:linear-gradient(135deg,var(--acc1),var(--acc2))!important;color:#fff!important;box-shadow:0 14px 30px -12px rgba(var(--accRGB),.8),inset 0 1px 0 rgba(255,255,255,.35)}
+html.mobile[data-mp="canvas"] .mp2-bot .mp-chip{width:60px;height:50px;padding:0;border-radius:18px;background:none;border:0;display:grid;place-items:center;font-size:0;gap:0;min-height:0;color:rgba(255,255,255,.9)}
+html.mobile[data-mp="canvas"] .mp2-bot .mp-chip.on,html.mobile[data-mp="canvas"] .mp2-join .icon-btn.on{background:none;color:var(--acc2)}
+html.mobile[data-mp="canvas"] .mp2-bot .mp-chip::after{display:none}
+html.mobile[data-mp="canvas"] .mp2-join .icon-btn{width:60px;height:50px;min-height:0;display:grid;place-items:center;background:none}
+
+/* --- Escena: portada a pantalla casi completa con el color de la canción, título sobre la foto, tarjeta de cristal y píldora vertical a la derecha --- */
+html.mobile[data-mp="canvas"] .mp2-only{display:flex}
+html.mobile[data-mp="canvas"] .mp2-vol{display:none}
+html.mobile[data-mp="canvas"] .mp-bg{inset:-25%;opacity:.95;filter:blur(70px) saturate(1.9)}
+html.mobile[data-mp="canvas"] .mp-top{position:absolute;left:10px;right:10px;top:calc(var(--sat,0px) + 8px);z-index:5;display:flex;justify-content:space-between;align-items:center;height:56px;}
+html.mobile[data-mp="canvas"] .mp-top>span{visibility:hidden}
+html.mobile[data-mp="canvas"] .mp-top .icon-btn{background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:50%}
+html.mobile[data-mp="canvas"] .mp{padding-top:0}
+html.mobile[data-mp="canvas"] .mp-art{display:block;padding:0;margin:0 calc(-22px - var(--sar,0px)) 0 calc(-22px - var(--sal,0px));flex:1;min-height:280px}
+html.mobile[data-mp="canvas"] .mp-art .art{width:100%!important;height:100%!important;aspect-ratio:auto;border-radius:0 0 40px 40px;border:0;box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
+html.mobile[data-mp="canvas"] .mp-art .art::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.75));pointer-events:none;z-index:1}
+html.mobile[data-mp="canvas"] .mp-info{position:relative;top:-26px;z-index:3;margin:-78px 0 0;padding:0 8px}
+html.mobile[data-mp="canvas"] .mp-t{font-size:23px;line-height:1.15;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+html.mobile[data-mp="canvas"] .mp-a{font-size:15px;margin-top:3px;color:rgba(255,255,255,.88);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+html.mobile[data-mp="canvas"] .mp2-hr{position:absolute;right:16px;top:30%;z-index:4;flex-direction:column;align-items:center;gap:6px;padding:0;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;filter:drop-shadow(0 2px 6px rgba(0,0,0,.7))}
+html.mobile[data-mp="canvas"] .mp2-hr .icon-btn,html.mobile[data-mp="canvas"] .mp2-hr .mp-chip,html.mobile[data-mp="canvas"] .mp-top .mp-chip{width:46px;height:46px;padding:0;border-radius:50%;background:none;border:0;display:grid;place-items:center;font-size:0;gap:0;min-height:0;color:#fff}
+html.mobile[data-mp="canvas"] .mp2-hr .mp-chip.on{color:var(--acc2)}
+html.mobile[data-mp="canvas"] .mp2-hr .mp-chip::after{display:none}
+html.mobile[data-mp="canvas"] .mp-info .icon-btn{width:48px;height:48px;border-radius:50%;background:none;border:0}
+/* tarjeta más compacta */
+html.mobile[data-mp="canvas"] .mp2-card{padding:4px 14px 2px;border-radius:26px}
+html.mobile[data-mp="canvas"] .mp2-card .mp-seek{margin-top:0}
+html.mobile[data-mp="canvas"] .mp-seek{margin-top:2px}
+html.mobile[data-mp="canvas"] .mp-times{font-size:12px;margin-top:-2px}
+html.mobile[data-mp="canvas"] .mp-ctl{margin-top:2px;gap:6px}
+html.mobile[data-mp="canvas"] .mp-ctl .icon-btn.big{height:48px;border-radius:18px}
+html.mobile[data-mp="canvas"] .mp-ctl .icon-btn.big svg{width:28px;height:28px}
+html.mobile[data-mp="canvas"] .mp-play{height:52px!important;border-radius:22px!important}
+html.mobile[data-mp="canvas"] .mp2-bot{margin-top:0}
+html.mobile[data-mp="canvas"] .mp2-bot .mp-chip,html.mobile[data-mp="canvas"] .mp2-join .icon-btn{height:40px;width:52px}
+html.mobile[data-mp="canvas"] .mp-info{margin-bottom:6px}
+html.mobile[data-mp="canvas"] .mp2-hr{display:none}
+html.mobile[data-mp="canvas"] .mp2-bot .mp-chip,html.mobile[data-mp="canvas"] .mp2-bot .icon-btn,html.mobile[data-mp="canvas"] .mp2-join .icon-btn{width:46px}
+html.mobile[data-mp="canvas"] .mp2-bot #mpQueue{display:grid;place-items:center;height:40px;background:none;border:0;color:rgba(255,255,255,.9)}
+/* sin tarjeta: controles directamente sobre el color de la canción, aprovechando todo el ancho */
+html.mobile[data-mp="canvas"] .mp2-card{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;margin:0 0 4px!important}
+html.mobile[data-mp="canvas"] .mp-ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);align-items:center;justify-items:center;gap:0;margin-top:6px}
+html.mobile[data-mp="canvas"] .mp-ctl .icon-btn:not(.mp-play){width:52px;height:56px;flex:none}
+html.mobile[data-mp="canvas"] .mp-play{width:88px!important;flex:none;height:56px!important}
+html.mobile[data-mp="canvas"] .mp2-bot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;justify-items:center;margin-top:6px;padding:0}
+html.mobile[data-mp="canvas"] .mp2-bot #mp2Join{display:none}
+html.mobile[data-mp="canvas"] .mp2-bot #mpLyr{grid-column:1}
+html.mobile[data-mp="canvas"] .mp2-bot #mpRadio{grid-column:2}
+html.mobile[data-mp="canvas"] .mp2-bot #mpQueue{grid-column:3}
+html.mobile[data-mp="canvas"] .mp2-bot #mpDl{grid-column:4}
+html.mobile[data-mp="canvas"] .mp2-bot .mp-chip,html.mobile[data-mp="canvas"] .mp2-bot #mpQueue{width:52px;flex:none;padding:0;margin:0}
+html.mobile[data-mp="canvas"] .mp2-bot>button{height:44px!important;min-height:0;display:grid!important;place-items:center;align-self:center;position:relative;top:0}
+html.mobile[data-mp="canvas"] .mp2-bot>button::after{display:none!important}
+html.mobile[data-mp="canvas"] .mp2-bot>button{line-height:0;padding:0!important;gap:0}
+html.mobile[data-mp="canvas"] .mp2-bot>button svg{display:block;width:22px;height:22px;margin:0}
+html.mobile[data-mp="canvas"] .mp2-bot>button>*:not(svg){display:none}
+html.mobile[data-mp="canvas"] .mp2-bot #mpQueue svg{transform:translateY(-5px)}
+html.mobile[data-mp="canvas"] .mp2-bot #mpDl svg{transform:translateY(-2px)}
+html.mobile[data-mpbg="original"][data-mp="canvas"] .mp{background:#0b0a10}
+html.mobile[data-mpbg="original"][data-mp="canvas"] .mp-bg{inset:-20%;opacity:.55;filter:blur(70px) saturate(1.5)}
+
 html.mobile[data-mpbg="original"]:is([data-mp="glass"],[data-mp="carousel"],[data-mp="aura"]) .mp{background:#0b0a10}
 html.mobile[data-mpbg="original"]:is([data-mp="glass"],[data-mp="carousel"],[data-mp="aura"]) .mp-bg{inset:-20%;opacity:.55;filter:blur(70px) saturate(1.5)}
 /* ===== Menú "Cápsulas": botones en píldoras bajo la cabecera (logo + descargas + opciones arriba) ===== */
@@ -1594,33 +1680,6 @@ html.mobile[data-nav="caps"] .titlebar{background:linear-gradient(180deg,rgba(va
 html.mobile[data-nav="dock"] .amain{-webkit-mask-image:linear-gradient(0deg,transparent calc(92px + var(--sab,0px)),#000 calc(112px + var(--sab,0px)));mask-image:linear-gradient(0deg,transparent calc(92px + var(--sab,0px)),#000 calc(112px + var(--sab,0px)))}
 html.mobile[data-nav="dock"][data-pb="1"] .amain{-webkit-mask-image:linear-gradient(0deg,transparent calc(160px + var(--sab,0px)),#000 calc(180px + var(--sab,0px)));mask-image:linear-gradient(0deg,transparent calc(160px + var(--sab,0px)),#000 calc(180px + var(--sab,0px)))}
 html.theming *,html.theming *::before,html.theming *::after{transition:none!important}
-/* Mini reproductor de video (móvil): solo el video con título y botones encima, sin marco, y se puede mover por la app */
-html.mobile .vmini{background:none!important;border:0!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:16px!important;box-shadow:0 14px 32px -10px rgba(0,0,0,.8)!important;width:224px!important;touch-action:none;user-select:none;-webkit-user-select:none}
-html.mobile .vmini .vm-slot{border-radius:16px!important}
-html.mobile .vmini .vm-bar{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.78))!important;padding:20px 4px 4px 11px;gap:0;border-radius:0 0 16px 16px;pointer-events:none}
-html.mobile .vmini .vm-bar .icon-btn{pointer-events:auto;background:none!important;border:0!important;box-shadow:none!important;color:#fff;width:34px;height:34px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
-html.mobile .vmini .vm-bar .icon-btn svg{width:18px;height:18px}
-html.mobile .vmini #vmPlay{display:inline-flex!important}
-html.mobile .vmini .vm-t{flex:1;min-width:0}
-html.mobile .vmini .vm-t b{font-size:12px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html.mobile .vmini .vm-t span{display:none}
-html.mobile body .vmini.vm-moved,html.mobile body.vid-on .vmini.vm-moved,html.mobile body:not(.has-track) .vmini.vm-moved{left:var(--vx)!important;top:var(--vy)!important;right:auto!important;bottom:auto!important;height:auto!important}
-html.mobile .vmini.vm-drag{transition:none;opacity:.94;transform:scale(1.03)}
-html.mobile .vmini:not(.vm-drag){transition:left .22s var(--ease),top .22s var(--ease),transform .2s}
-/* Mini video como el de YouTube: solo el video, con play/pausa al centro y una X arriba a la derecha; tocar el video lo abre */
-html.mobile .vmini .vm-bar{position:absolute;inset:0;padding:0;background:none!important;border-radius:16px;pointer-events:none}
-html.mobile .vmini .vm-t{display:none!important}
-html.mobile .vmini #vmPlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.55)!important;filter:none}
-html.mobile .vmini #vmPlay svg{width:22px;height:22px}
-html.mobile .vmini #vmX{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.55)!important;filter:none}
-html.mobile .vmini #vmX svg{width:16px;height:16px}
-/* Tocar el mini video muestra los controles (como YouTube); abrir el video es el botón de la esquina */
-html.mobile .vmini #vmBack{position:absolute;left:6px;top:6px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.55)!important;filter:none;display:inline-flex}
-html.mobile .vmini #vmBack svg{width:15px;height:15px}
-html.mobile .vmini .vm-bar::before{content:"";position:absolute;inset:0;border-radius:16px;background:rgba(0,0,0,.38);opacity:0;transition:opacity .2s}
-html.mobile .vmini.vm-ctl .vm-bar::before{opacity:1}
-html.mobile .vmini .vm-bar .icon-btn{transition:opacity .2s}
-html.mobile .vmini:not(.vm-ctl) .vm-bar .icon-btn{opacity:0;pointer-events:none!important}
 /* Escritorio: las hojas (Playlists, Spotify, preguntas frecuentes) se abren como un diálogo en el centro */
 html:not(.mobile) .tsheet.sheetx{display:flex;position:fixed;inset:0;z-index:95;align-items:center;justify-content:center}
 html:not(.mobile) .sheetx .tsheet-grab{display:none}
@@ -4906,7 +4965,7 @@ function vMini(on) {
   };
   if (on && box.parentElement.id !== "vmSlot") {
     keep({ parent: $("#vmSlot"), el: box, before: null, run() { this.parent.appendChild(this.el); } }); mini.classList.remove("hide");
-    $("#vmT").textContent = VP.cur.title || ""; $("#vmC").textContent = VP.cur.channel || ""; vmCtl(true);
+    $("#vmT").textContent = VP.cur.title || ""; $("#vmC").textContent = VP.cur.channel || "";
   } else if (!on && box.parentElement.id === "vmSlot") {
     keep({ parent: $("#ytBoxWrap"), el: box, before: null, run() { this.parent.appendChild(this.el); } }); mini.classList.add("hide");
   }
@@ -4914,47 +4973,10 @@ function vMini(on) {
 }
 $("#vmSlot").onclick = () => showView("yt");
 // Ventanita flotante: tocarla SOLO abre el video (el área del reproductor tenía su propio "tocar = pausar" y lo pausaba)
-var vmCtlT;
-function vmCtl(on) { const m = $("#vMini"); m.classList.toggle("vm-ctl", on); clearTimeout(vmCtlT); if (on) vmCtlT = setTimeout(() => { if (VP.want) m.classList.remove("vm-ctl"); }, 3500); }
-// En el móvil, tocar el mini video solo muestra/oculta sus controles; en escritorio sigue abriendo el video
-$("#vmSlot").addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); if (html.classList.contains("mobile")) vmCtl(!$("#vMini").classList.contains("vm-ctl")); else showView("yt"); }, true);
+$("#vmSlot").addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); showView("yt"); }, true);
 $("#vmBack").onclick = () => showView("yt");
-$("#vmPlay").onclick = () => { vtoggle(); $("#vmPlayIc").setAttribute("href", VP.want ? "#i-pause" : "#i-play"); vmCtl(true); };
+$("#vmPlay").onclick = () => { vtoggle(); $("#vmPlayIc").setAttribute("href", VP.want ? "#i-pause" : "#i-play"); };
 $("#vmX").onclick = () => { vpause(); vMini(false); };
-// Arrastrar el mini video por la app: al soltarlo se pega al borde izquierdo o derecho (la altura se queda donde lo dejes)
-(() => {
-  const mini = $("#vMini"); let st = null, moved = false;
-  const place = (x, y) => { mini.style.setProperty("--vx", x + "px"); mini.style.setProperty("--vy", y + "px"); if (!mini.classList.contains("vm-moved")) mini.classList.add("vm-moved"); };
-  const bounds = () => { const w = mini.offsetWidth, h = mini.offsetHeight, m = 10; return { w, h, m, minY: 64, maxY: Math.max(64, innerHeight - h - 96), maxX: innerWidth - w - m }; };
-  const restore = () => { if (!html.classList.contains("mobile")) return; const s = LS.get("vmPos", null); if (!s) return; const b = bounds(); place(s.side === "l" ? b.m : b.maxX, Math.min(b.maxY, Math.max(b.minY, s.y * innerHeight))); };
-  new MutationObserver(() => { if (!mini.classList.contains("hide")) restore(); }).observe(mini, { attributes: true, attributeFilter: ["class"] });
-  mini.addEventListener("pointerdown", e => {
-    if (!html.classList.contains("mobile") || e.target.closest("button")) return;
-    const r = mini.getBoundingClientRect(); st = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY }; moved = false;
-  });
-  mini.addEventListener("pointermove", e => {
-    if (!st || e.pointerId !== st.id) return;
-    if (!moved && Math.hypot(e.clientX - st.x0, e.clientY - st.y0) < 8) return;
-    if (!moved) { moved = true; mini.classList.add("vm-drag"); try { mini.setPointerCapture(e.pointerId); } catch {} }
-    const b = bounds();
-    place(Math.min(b.maxX, Math.max(b.m, e.clientX - st.dx)), Math.min(b.maxY, Math.max(b.minY, e.clientY - st.dy)));
-  });
-  const end = e => {
-    if (!st || e.pointerId !== st.id) return; st = null;
-    if (!moved) return;
-    mini.classList.remove("vm-drag");
-    const b = bounds(), r = mini.getBoundingClientRect(), side = r.left + r.width / 2 < innerWidth / 2 ? "l" : "r";
-    place(side === "l" ? b.m : b.maxX, Math.min(b.maxY, Math.max(b.minY, r.top)));
-    LS.set("vmPos", { side, y: r.top / innerHeight });
-    setTimeout(() => { moved = false; }, 60);
-  };
-  mini.addEventListener("pointerup", end); mini.addEventListener("pointercancel", end);
-  // si se arrastró, no cuenta como toque (no abre el video)
-  mini.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
-  addEventListener("resize", () => { if (mini.classList.contains("vm-moved")) restore(); });
-})();
-
-
 /* ---- Carga del video: MP4 directo → HLS (hls.js) → descarga a la caché (siempre funciona) ---- */
 let hlsLibP = null; const hlsInst = new Map();
 function loadHlsLib() {
@@ -5469,9 +5491,9 @@ if (html.classList.contains("mobile")) {
 if (html.classList.contains("mobile")) {
   try { const tb = document.getElementById("titlebar"); if (tb && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--tbh", tb.offsetHeight + "px")).observe(tb); } catch (e) {}
   try { const pb = document.getElementById("pbar"), se = () => { const v = getComputedStyle(pb).display !== "none" ? "1" : "0"; if (document.documentElement.dataset.pb !== v) document.documentElement.dataset.pb = v; }; new MutationObserver(se).observe(document.body, { attributes: true, attributeFilter: ["class"] }); se(); } catch (e) {}
-  const NAVS = [["classic", "Clásico"], ["dock", "Unificado"], ["flat", "Plano"], ["caps", "Cápsulas"]], MPS = [["classic", "Clásico"], ["glass", "Cristal"], ["carousel", "Carrusel"], ["studio", "Estudio"], ["aura", "Aura"]];
+  const NAVS = [["classic", "Clásico"], ["dock", "Unificado"], ["flat", "Plano"], ["caps", "Cápsulas"]], MPS = [["classic", "Clásico"], ["glass", "Cristal"], ["carousel", "Carrusel"], ["studio", "Estudio"], ["aura", "Aura"], ["canvas", "Escena"]];
   const BGS = [["vivid", "Colores de la portada"], ["original", "Oscuro original"]];
-  const MOVED = new Set(["glass", "carousel"]);
+  const MOVED = new Set(["glass", "carousel", "canvas"]);
   const OLD = { apple: "carousel", tidal: "studio", deezer: "aura" };   // nombres de la versión anterior   // los que reacomodan botones (aleatorio/repetir abajo, volumen); el resto usa la disposición clásica
   const mpLayout = g => {   // los mismos botones se cambian de lugar (conservan sus acciones); no se duplica nada
     const ctl = document.querySelector(".mp-ctl"), ex = document.querySelector(".mp-extra"), top = document.querySelector(".mp-top");
@@ -5486,6 +5508,7 @@ if (html.classList.contains("mobile")) {
     const mvOk = MPS.some(x => x[0] === mv) ? mv : "classic", was = MOVED.has(html.dataset.mp || ""), g = MOVED.has(mvOk);
     html.dataset.mp = mvOk;
     if (g !== was) mpLayout(g);
+    if (g) { const bot = $("#mp2Bot"), dl = $("#mpDl"), hr = $("#mp2Hr"); const ctl = document.querySelector(".mp-ctl"), join = $("#mp2Join"); if (mvOk === "canvas") { bot.insertBefore($("#mpRadio"), dl); bot.insertBefore($("#mpQueue"), dl); ctl.insertBefore($("#mpShuf"), $("#mpPrev")); ctl.append($("#mpRep")); } else { hr.append($("#mpRadio"), $("#mpQueue")); join.append($("#mpShuf"), $("#mpRep")); } }   // en Lienzo todos los botones van juntos en la tarjeta
     const ti = document.querySelector(".mp-top > span"); if (ti) ti.textContent = mvOk === "glass" ? "Reproduciendo ahora" : "Reproduciendo";
     if (html.dataset.nav === "dock" || html.dataset.nav === "flat") progressUI();
     if ($("#mp").classList.contains("open") && window.__mpSync) window.__mpSync(true);
