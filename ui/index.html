@@ -1604,7 +1604,7 @@ html.mobile .vmini #vmPlay{display:inline-flex!important}
 html.mobile .vmini .vm-t{flex:1;min-width:0}
 html.mobile .vmini .vm-t b{font-size:12px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.mobile .vmini .vm-t span{display:none}
-html.mobile .vmini.vm-moved{left:var(--vx)!important;top:var(--vy)!important;right:auto!important;bottom:auto!important}
+html.mobile body .vmini.vm-moved,html.mobile body.vid-on .vmini.vm-moved,html.mobile body:not(.has-track) .vmini.vm-moved{left:var(--vx)!important;top:var(--vy)!important;right:auto!important;bottom:auto!important;height:auto!important}
 html.mobile .vmini.vm-drag{transition:none;opacity:.94;transform:scale(1.03)}
 html.mobile .vmini:not(.vm-drag){transition:left .22s var(--ease),top .22s var(--ease),transform .2s}
 </style>
