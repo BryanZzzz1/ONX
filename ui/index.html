@@ -1609,11 +1609,24 @@ html.mobile .vmini.vm-drag{transition:none;opacity:.94;transform:scale(1.03)}
 html.mobile .vmini:not(.vm-drag){transition:left .22s var(--ease),top .22s var(--ease),transform .2s}
 /* Mini video como el de YouTube: solo el video, con play/pausa al centro y una X arriba a la derecha; tocar el video lo abre */
 html.mobile .vmini .vm-bar{position:absolute;inset:0;padding:0;background:none!important;border-radius:16px;pointer-events:none}
-html.mobile .vmini .vm-t,html.mobile .vmini #vmBack{display:none!important}
+html.mobile .vmini .vm-t{display:none!important}
 html.mobile .vmini #vmPlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.55)!important;filter:none}
 html.mobile .vmini #vmPlay svg{width:22px;height:22px}
 html.mobile .vmini #vmX{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.55)!important;filter:none}
 html.mobile .vmini #vmX svg{width:16px;height:16px}
+/* Tocar el mini video muestra los controles (como YouTube); abrir el video es el botón de la esquina */
+html.mobile .vmini #vmBack{position:absolute;left:6px;top:6px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.55)!important;filter:none;display:inline-flex}
+html.mobile .vmini #vmBack svg{width:15px;height:15px}
+html.mobile .vmini .vm-bar::before{content:"";position:absolute;inset:0;border-radius:16px;background:rgba(0,0,0,.38);opacity:0;transition:opacity .2s}
+html.mobile .vmini.vm-ctl .vm-bar::before{opacity:1}
+html.mobile .vmini .vm-bar .icon-btn{transition:opacity .2s}
+html.mobile .vmini:not(.vm-ctl) .vm-bar .icon-btn{opacity:0;pointer-events:none!important}
+/* Escritorio: las hojas (Playlists, Spotify, preguntas frecuentes) se abren como un diálogo en el centro */
+html:not(.mobile) .tsheet.sheetx{display:flex;position:fixed;inset:0;z-index:95;align-items:center;justify-content:center}
+html:not(.mobile) .sheetx .tsheet-grab{display:none}
+html:not(.mobile) .sheetx .tsheet-box{position:relative;left:auto;right:auto;bottom:auto;width:min(580px,92vw);max-height:84vh;padding:18px 20px 16px;border-radius:22px;border:1px solid var(--stroke2);box-shadow:0 30px 80px -20px rgba(0,0,0,.8);transform:translateY(14px) scale(.98);opacity:0;transition:transform .22s var(--ease),opacity .2s;display:flex;flex-direction:column}
+html:not(.mobile) .sheetx.open .tsheet-box{transform:none;opacity:1}
+html:not(.mobile) .sheetx .dl-sheet-list{min-height:80px}
 </style>
 </head>
 <body>
@@ -4149,10 +4162,12 @@ function findSheet(pl, mi, done) {
 const hiddenPl = () => LS.get("hidepl", {});
 function sheetOpen(id, inner) {
   document.getElementById(id)?.remove();
-  const el = document.createElement("div"); el.id = id; el.className = "tsheet";
+  const el = document.createElement("div"); el.id = id; el.className = "tsheet sheetx";
   el.innerHTML = `<div class="tsheet-bg"></div><div class="tsheet-box big"><div class="tsheet-grab"></div>${inner}</div>`;
   document.body.appendChild(el);
-  const close = () => { el.classList.remove("open"); setTimeout(() => el.remove(), 220); };
+  const close = () => { el.classList.remove("open"); document.removeEventListener("keydown", esc, true); setTimeout(() => el.remove(), 220); };
+  const esc = e => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  document.addEventListener("keydown", esc, true);
   el.querySelector(".tsheet-bg").onclick = close;
   requestAnimationFrame(() => el.classList.add("open"));
   return { el, close };
@@ -4891,7 +4906,7 @@ function vMini(on) {
   };
   if (on && box.parentElement.id !== "vmSlot") {
     keep({ parent: $("#vmSlot"), el: box, before: null, run() { this.parent.appendChild(this.el); } }); mini.classList.remove("hide");
-    $("#vmT").textContent = VP.cur.title || ""; $("#vmC").textContent = VP.cur.channel || "";
+    $("#vmT").textContent = VP.cur.title || ""; $("#vmC").textContent = VP.cur.channel || ""; vmCtl(true);
   } else if (!on && box.parentElement.id === "vmSlot") {
     keep({ parent: $("#ytBoxWrap"), el: box, before: null, run() { this.parent.appendChild(this.el); } }); mini.classList.add("hide");
   }
@@ -4899,9 +4914,12 @@ function vMini(on) {
 }
 $("#vmSlot").onclick = () => showView("yt");
 // Ventanita flotante: tocarla SOLO abre el video (el área del reproductor tenía su propio "tocar = pausar" y lo pausaba)
-$("#vmSlot").addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); showView("yt"); }, true);
+var vmCtlT;
+function vmCtl(on) { const m = $("#vMini"); m.classList.toggle("vm-ctl", on); clearTimeout(vmCtlT); if (on) vmCtlT = setTimeout(() => { if (VP.want) m.classList.remove("vm-ctl"); }, 3500); }
+// En el móvil, tocar el mini video solo muestra/oculta sus controles; en escritorio sigue abriendo el video
+$("#vmSlot").addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); if (html.classList.contains("mobile")) vmCtl(!$("#vMini").classList.contains("vm-ctl")); else showView("yt"); }, true);
 $("#vmBack").onclick = () => showView("yt");
-$("#vmPlay").onclick = () => { vtoggle(); $("#vmPlayIc").setAttribute("href", VP.want ? "#i-pause" : "#i-play"); };
+$("#vmPlay").onclick = () => { vtoggle(); $("#vmPlayIc").setAttribute("href", VP.want ? "#i-pause" : "#i-play"); vmCtl(true); };
 $("#vmX").onclick = () => { vpause(); vMini(false); };
 // Arrastrar el mini video por la app: al soltarlo se pega al borde izquierdo o derecho (la altura se queda donde lo dejes)
 (() => {

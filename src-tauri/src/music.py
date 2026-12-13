@@ -2582,7 +2582,10 @@ def _square_cover(url):
     """Descarga la carátula y la recorta al cuadrado del centro (JPG). Reintenta y, si la miniatura falla, prueba la de i.ytimg.com."""
     import io
     import requests
-    from PIL import Image
+    try:
+        from PIL import Image
+    except ImportError:   # el Python de Windows no trae Pillow: se usa la imagen tal cual (JPG), sin recortar
+        Image = None
     urls = [url] if url else []
     m = re.search(r"/vi(?:_webp)?/([\w-]{11})/", url or "")
     if m:
@@ -2592,6 +2595,10 @@ def _square_cover(url):
             try:
                 r = requests.get(u, timeout=15)
                 if r.status_code != 200 or len(r.content) < 2000:
+                    break
+                if Image is None:
+                    if r.content[:2] == b"\xff\xd8":
+                        return r.content
                     break
                 im = Image.open(io.BytesIO(r.content)).convert("RGB")
                 w, h = im.size
