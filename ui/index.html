@@ -1659,6 +1659,14 @@ html.mobile[data-mp="canvas"] .mp2-bot>button>*:not(svg){display:none}
 html.mobile[data-mp="canvas"] .mp2-bot #mpQueue svg{transform:translateY(-5px)}
 html.mobile[data-mp="canvas"] .mp2-bot #mpDl svg{transform:translateY(-2px)}
 html.mobile[data-mp="canvas"] .mp2-card .mp-seek{margin-top:18px}
+/* colores de la portada en los botones + botón de play de cristal */
+html.mobile[data-mp="canvas"] .mp-ctl .icon-btn:not(.mp-play),html.mobile[data-mp="canvas"] .mp2-bot>button,html.mobile[data-mp="canvas"] .mp-info .icon-btn{color:var(--cc,#fff)}
+html.mobile[data-mp="canvas"] .mp-ctl .icon-btn.on,html.mobile[data-mp="canvas"] .mp2-bot>button.on,html.mobile[data-mp="canvas"] .mp-info .icon-btn.on{color:var(--cc2,var(--acc2))!important}
+html.mobile[data-mp="canvas"] .mp-play{background:linear-gradient(135deg,rgba(255,255,255,.3),rgba(255,255,255,.1))!important;-webkit-backdrop-filter:blur(18px) saturate(1.7);backdrop-filter:blur(18px) saturate(1.7);border:1px solid rgba(255,255,255,.42)!important;color:var(--cc,#fff)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 14px 30px -12px var(--ccg,rgba(0,0,0,.5))!important}
+html.mobile[data-mp="canvas"] .mp-play svg{filter:drop-shadow(0 1px 3px rgba(0,0,0,.25))}
+html.mobile[data-mp="canvas"] .mp-seek .rng .fl{background:var(--cc,#fff)!important}
+html.mobile[data-mp="canvas"] .mp-seek .rng .kn{background:var(--cc,#fff)}
+html.mobile[data-mp="canvas"] .mp-times{color:var(--cc,rgba(255,255,255,.8));opacity:.9}
 html.mobile[data-mpbg="original"][data-mp="canvas"] .mp{background:#0b0a10}
 html.mobile[data-mpbg="original"][data-mp="canvas"] .mp-bg{inset:-20%;opacity:.55;filter:blur(70px) saturate(1.5)}
 
@@ -5416,6 +5424,17 @@ if (html.classList.contains("mobile")) {
       $("#mpArt").innerHTML = artHTML(t, 0, false, 64);
       $("#mpT").textContent = t.title || ""; $("#mpA").textContent = t.artist || (t.path ? "Archivo local" : ""); $("#mpA").dataset.aid = t.artistId || ""; $("#mpA").classList.toggle("link", !!t.artistId);
       const src = coverSrc(t); $("#mpBg").style.backgroundImage = src ? `url("${src}")` : "none";
+      if (html.dataset.mp === "canvas") {   // Escena: botones con el color de la portada
+        const k = mp.dataset.k;
+        artColor(src).then(rgb => {
+          if (mp.dataset.k !== k) return;
+          if (!rgb) { ["--cc", "--cc2", "--ccg"].forEach(v => mp.style.removeProperty(v)); return; }
+          const [r, g, b] = rgb.map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+          let h = d === 0 ? 0 : mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = Math.round(h * 60 + 360) % 360;
+          const sat = Math.max(35, Math.min(90, Math.round(d * 160 + 25)));
+          mp.style.setProperty("--cc", `hsl(${h} ${sat}% 86%)`); mp.style.setProperty("--cc2", `hsl(${h} ${Math.min(100, sat + 10)}% 70%)`); mp.style.setProperty("--ccg", `hsl(${h} ${sat}% 55% / .7)`);
+        });
+      }
       if (html.dataset.mp === "carousel") {   // portadas de la canción anterior y la siguiente, asomando a los lados
         const nb = (o, c2) => o ? `<div class="mp2-gh ${c2}">${artHTML(o, 0, false, 40)}</div>` : "";
         $("#mpArt").insertAdjacentHTML("beforeend", nb(P.queue[P.idx - 1], "l") + nb(P.queue[P.idx + 1], "r"));
