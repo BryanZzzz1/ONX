@@ -77,6 +77,28 @@ def _acc_file():
     return os.path.join(os.path.dirname(COOKIES), "ytaccount.json") if COOKIES else ""
 
 
+def _ok_file():
+    return os.path.join(os.path.dirname(COOKIES), "auth_ok.json") if COOKIES else ""
+
+
+def _ok_load():
+    """Última vez que YouTube Music reconoció de verdad ESTE archivo de cookies: {'au': '0', 't': epoch}."""
+    try:
+        with open(_ok_file(), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _ok_save(au):
+    try:
+        with open(_ok_file(), "w", encoding="utf-8") as f:
+            json.dump({"au": str(au), "t": time.time()}, f)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _acc_page():
     """pageId de la cuenta de canal elegida ('' = tu cuenta personal)."""
     try:
@@ -113,12 +135,23 @@ def yt():
             ck = dict(kv.split("=", 1) for kv in cookie.split("; ") if "=" in kv)
             try:
                 y = None
-                for au in ("0", "1", "2"):  # la cuenta puede no ser la primera del navegador
+                ok = _ok_load()
+                order = [str(ok.get("au"))] if str(ok.get("au")) in ("0", "1", "2") else []
+                order += [a for a in ("0", "1", "2") if a not in order]   # primero la cuenta que ya funcionó
+                for au in order:  # la cuenta puede no ser la primera del navegador
                     headers["x-goog-authuser"] = au
                     y = _make_ytm(dict(headers), ck, _acc_page())
                     if _signed_in(y):
                         _yt, _yt_auth, _yt_auth_err = y, True, ""
+                        _ok_save(au)
                         return _yt
+                # Si este mismo archivo de cookies ya fue reconocido antes, un fallo suelto de la comprobación no tira la sesión:
+                # se sigue con ella y, si de verdad caducó, las llamadas reales avisan (y entonces sí se pide iniciar sesión)
+                if ok.get("t") and ok["t"] >= (os.path.getmtime(COOKIES) if os.path.isfile(COOKIES) else 1e18) - 1:
+                    headers["x-goog-authuser"] = str(ok.get("au") or "0")
+                    _yt, _yt_auth, _yt_auth_err = _make_ytm(dict(headers), ck, _acc_page()), True, ""
+                    log("sesión: la comprobación falló pero estas cookies ya funcionaron; se mantiene la sesión")
+                    return _yt
                 _yt_auth_err = ("YouTube Music no reconoce tu sesión. Vuelve a iniciar sesión con el botón de la llave "
                                 "(arriba a la derecha); si sigue igual, entra una vez a music.youtube.com con esa cuenta.")
             except Exception as e:  # noqa: BLE001
@@ -588,7 +621,18 @@ def c_liked(a):
 
 def c_library(a):
     need_auth()
-    pls = yt().get_library_playlists(limit=100)
+    try:
+        pls = yt().get_library_playlists(limit=100)
+    except Exception as e:  # noqa: BLE001
+        if "twoColumnBrowseResultsRenderer" in str(e) or "Sign in" in str(e):
+            global _yt_auth
+            _yt_auth = False
+            try:
+                os.remove(_ok_file())   # de verdad caducó: ya no se confía en ella
+            except OSError:
+                pass
+            raise UserError("YouTube Music no reconoce tu sesión. Vuelve a iniciar sesión con el botón de la llave.") from e
+        raise
     return {"playlists": [c for c in (card(p, "playlist") for p in pls) if c and c["id"] and c["id"] not in ("LM", "VLLM")]}
 
 

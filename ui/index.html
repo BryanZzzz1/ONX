@@ -1608,8 +1608,9 @@ html.mobile[data-mp="canvas"] .mp-top>span{visibility:hidden}
 html.mobile[data-mp="canvas"] .mp-top .icon-btn{width:52px;height:52px;z-index:20;background:rgba(0,0,0,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:50%}
 html.mobile[data-mp="canvas"] .mp{padding-top:0}
 html.mobile[data-mp="canvas"] .mp-art{display:block;padding:0;margin:0 calc(-22px - var(--sar,0px)) 0 calc(-22px - var(--sal,0px));flex:1;min-height:280px}
-html.mobile[data-mp="canvas"] .mp-art .art{width:100%!important;height:100%!important;aspect-ratio:auto;border-radius:0 0 40px 40px;border:0;box-shadow:0 30px 70px -24px rgba(0,0,0,.9)}
-html.mobile[data-mp="canvas"] .mp-art .art::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.75));pointer-events:none;z-index:1}
+html.mobile[data-mp="canvas"] .mp-art .art{width:100%!important;height:100%!important;aspect-ratio:auto;border-radius:0 0 40px 40px;border:0;box-shadow:none;background:var(--cv) center/cover no-repeat,var(--c1,#2a2233)!important;overflow:hidden}
+html.mobile[data-mp="canvas"] .mp-art .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0;-webkit-mask-image:none;mask-image:none}
+html.mobile[data-mp="canvas"] .mp-art .art::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.72));pointer-events:none;z-index:1}
 html.mobile[data-mp="canvas"] .mp-info{position:relative;top:-26px;z-index:3;margin:-66px 0 0;padding:0 8px}
 html.mobile[data-mp="canvas"] .mp-t{font-size:23px;line-height:1.15;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-shadow:0 2px 12px rgba(0,0,0,.5)}
 html.mobile[data-mp="canvas"] .mp-a{font-size:15px;margin-top:3px;color:rgba(255,255,255,.88);text-shadow:0 1px 8px rgba(0,0,0,.6)}
@@ -1652,7 +1653,7 @@ html.mobile[data-mp="canvas"] .mp2-bot>button svg{display:block;width:22px;heigh
 html.mobile[data-mp="canvas"] .mp2-bot>button>*:not(svg){display:none}
 html.mobile[data-mp="canvas"] .mp2-bot #mpQueue svg{transform:translateY(-5px)}
 html.mobile[data-mp="canvas"] .mp2-bot #mpDl svg{transform:translateY(-2px)}
-html.mobile[data-mp="canvas"] .mp2-card .mp-seek{margin-top:18px}
+html.mobile[data-mp="canvas"] .mp2-card .mp-seek{margin-top:10px}
 /* colores de la portada en los botones + botón de play de cristal */
 html.mobile[data-mp="canvas"] .mp-ctl .icon-btn:not(.mp-play),html.mobile[data-mp="canvas"] .mp2-bot>button,html.mobile[data-mp="canvas"] .mp-info .icon-btn{color:var(--cc,#fff)}
 html.mobile[data-mp="canvas"] .mp-ctl .icon-btn.on,html.mobile[data-mp="canvas"] .mp2-bot>button.on,html.mobile[data-mp="canvas"] .mp-info .icon-btn.on{color:var(--cc2,var(--acc2))!important}
@@ -1661,6 +1662,15 @@ html.mobile[data-mp="canvas"] .mp-play svg{filter:drop-shadow(0 1px 3px rgba(0,0
 html.mobile[data-mp="canvas"] .mp-seek .rng .fl{background:var(--cc,#fff)!important}
 html.mobile[data-mp="canvas"] .mp-seek .rng .kn{background:var(--cc,#fff)}
 html.mobile[data-mp="canvas"] .mp-times{color:var(--cc,rgba(255,255,255,.8));opacity:.9}
+/* altura fija: al cambiar de canción nada se reacomoda (la portada siempre mide lo mismo) y llega hasta la barra de estado */
+html.mobile[data-mp="canvas"] .mp-info{height:86px;align-items:flex-end;margin-top:-70px;margin-bottom:0}
+html.mobile[data-mp="canvas"] .mp-txt{display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0}
+html.mobile[data-mp="canvas"] .mp-art .art::before{content:"";position:absolute;inset:0 0 auto 0;height:calc(var(--sat,0px) + 90px);background:linear-gradient(180deg,rgba(0,0,0,.4),transparent);pointer-events:none;z-index:1}
+html.mobile[data-mp="canvas"] .mp-art,html.mobile[data-mp="canvas"] .mp-art .art{transition:none!important;animation:none!important}
+html.mobile[data-mp="canvas"] .mp-art .art img{transition:none!important;animation:none!important}
+html.mobile[data-mp="canvas"] .mp{padding-bottom:calc(var(--sab,0px) + 6px)}
+html.mobile[data-mp="canvas"] .mp2-card{margin-bottom:0!important}
+html.mobile[data-mp="canvas"] .mp2-bot{margin-top:2px}
 html.mobile[data-mpbg="original"][data-mp="canvas"] .mp{background:#0b0a10}
 html.mobile[data-mpbg="original"][data-mp="canvas"] .mp-bg{inset:-20%;opacity:.55;filter:blur(70px) saturate(1.5)}
 
@@ -1731,6 +1741,26 @@ html:not(.mobile) .sheetx .dl-sheet-list{min-height:80px}
 .taste-now{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .onb-taste{max-height:42vh;overflow:auto;text-align:left;margin-top:10px;padding-right:4px}
 html.mobile #v-settings .set-bar{position:sticky;top:0;z-index:5;padding:6px 0}
+/* ===== Paleta en un solo modal + efectos de los modales ===== */
+.pal-btn{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:10px 12px;border-radius:18px;text-align:left;color:inherit;font:inherit;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid var(--stroke2,rgba(255,255,255,.14));transition:transform .2s,background .2s}
+.pal-btn:active{transform:scale(.985);background:rgba(255,255,255,.09)}
+.pal-prev{flex:none;width:76px;height:50px;border-radius:12px}
+.pal-grid .sw-card{animation:mdUp .42s var(--ease,ease) both;animation-delay:calc(var(--i,0)*28ms)}
+@keyframes mdUp{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes mdPop{0%{opacity:0;transform:translateY(14px) scale(.9)}60%{opacity:1;transform:translateY(-2px) scale(1.015)}100%{opacity:1;transform:none}}
+.modal{animation:mdPop .42s cubic-bezier(.2,.9,.25,1.1) both}
+.modal-bg.show{animation:mdFade .25s ease both}
+@keyframes mdFade{from{opacity:0}to{opacity:1}}
+.tsheet-bg{transition:opacity .3s,backdrop-filter .3s,-webkit-backdrop-filter .3s;backdrop-filter:blur(0)}
+.tsheet.open .tsheet-bg{backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+html.mobile .tsheet-box{transition:transform .5s cubic-bezier(.2,.9,.25,1.06)}
+.tsheet.open .tsheet-box>*:not(.tsheet-grab){animation:mdUp .45s var(--ease,ease) both}
+.tsheet.open .tsheet-box>*:nth-child(2){animation-delay:.05s}.tsheet.open .tsheet-box>*:nth-child(3){animation-delay:.1s}.tsheet.open .tsheet-box>*:nth-child(4){animation-delay:.15s}.tsheet.open .tsheet-box>*:nth-child(n+5){animation-delay:.2s}
+.tsheet.open .tsheet-grab{animation:grabIn .6s ease .15s both}
+@keyframes grabIn{0%{transform:scaleX(.4);opacity:0}60%{transform:scaleX(1.25);opacity:1}100%{transform:none}}
+.us-card{animation:mdPop .45s cubic-bezier(.2,.9,.25,1.1) both}
+@media (prefers-reduced-motion:reduce){.modal,.us-card,.tsheet.open .tsheet-box>*,.pal-grid .sw-card{animation:none!important}}
+html.mobile #v-settings .set-bar{margin:0 -14px;padding:8px 14px 18px;background:linear-gradient(180deg,color-mix(in srgb,var(--pop,#1a1424) 92%,transparent) 55%,transparent);-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent);mask-image:linear-gradient(180deg,#000 70%,transparent)}
 </style>
 </head>
 <body>
@@ -3975,7 +4005,8 @@ async function loadMusic() {
         const home = () => JSON.stringify([M.page, M.q, M.filter, M.id]) === my;
         try {
           // Sin red (o error pasajero) no se toca el estado de la cuenta; solo se da por perdida tras 3 respuestas seguidas de «no reconocida»
-          const st = await mapi("status").catch(() => null);
+          let st = await mapi("status").catch(() => null);
+          if (st && !st.auth && st.cookies) { await new Promise(r => setTimeout(r, 3500)); st = await mapi("status").catch(() => st); }   // hay cookies pero la comprobación falló: se reintenta antes de dar la sesión por perdida
           if (!st) { if (home()) homeSet({ auth: P.auth || !!hc?.auth, playlists: d.playlists }); return; }
           if (st.auth) { LS.set("ytbad", 0); P.auth = true; }
           else if (st.cookies && (hc?.auth || P.auth)) { const n = (LS.get("ytbad", 0) || 0) + 1; LS.set("ytbad", n); P.auth = n < 3; }
@@ -4815,8 +4846,9 @@ const ANIM_OPTS = [["intense", "Intensa"], ["normal", "Normal"], ["soft", "Suave
 function renderAppearance() {
   const box = $("#appearance"); if (!box) return;
   const cfg = themeCfg(), c = cfg.custom || {};
+  const curT = THEMES[cfg.theme] || themeColors({ theme: "custom", custom: c.acc1 ? c : { acc1: "#ff2a55", acc2: "#7b2ff7", bA: "#ff2a55", bB: "#5a22b8", bC: "#00d4ff" } }), curName = THEMES[cfg.theme] ? THEMES[cfg.theme].name : "Personalizado";
   box.innerHTML = `
-    <div class="swatches" id="swGrid">${swatchesHTML(cfg.theme)}</div>
+    <button class="pal-btn" id="palOpen" type="button"><span class="sw-prev pal-prev" style="background:linear-gradient(160deg,${curT.bg1},${curT.bg2})"><i style="background:${curT.bA};left:-6px;top:-8px"></i><i style="background:${curT.bB};right:-4px;top:4px"></i><b style="background:linear-gradient(90deg,${curT.acc1},${curT.acc2})"></b></span><span class="set-tx"><b>Paleta de colores</b><small>${esc(curName)} · toca para cambiarla</small></span><span class="set-ch">${icon("i-chev", 18)}</span></button>
     <div id="custBox" class="${cfg.theme === "custom" ? "" : "hide"}">
       <div class="label">Tu paleta personalizada</div>
       <div class="cust">${CUST_FIELDS.map(([k, l]) => `<label><input type="color" data-ck="${k}" value="${esc(c[k] || "#ff2a55")}">${l}</label>`).join("")}</div>
@@ -4826,7 +4858,16 @@ function renderAppearance() {
     <div class="chips" id="animChips">${ANIM_OPTS.map(([k, l]) => `<button class="chip ${cfg.anim === k ? "on" : ""}" data-anim="${k}">${l}</button>`).join("")}</div>`;
   wireAppearance(box);
 }
+function paletteSheet() {
+  const { el, close } = sheetOpen("palSheet", `<div class="dl-sheet-hd"><h3>Paleta de colores</h3><button class="btn btn-acc btn-sm" id="plOk">Listo</button></div>
+    <p class="pm-note">Toca una para probarla: se aplica al instante.</p><div class="dl-sheet-list"><div class="swatches pal-grid" id="plGrid">${swatchesHTML(themeCfg().theme)}</div></div>`);
+  const g = el.querySelector("#plGrid");
+  g.querySelectorAll(".sw-card").forEach((c, i) => c.style.setProperty("--i", i));
+  g.onclick = e => { const b = e.target.closest("[data-theme]"); if (!b) return; g.querySelectorAll(".sw-card").forEach(x => x.classList.toggle("on", x === b)); setTheme({ theme: b.dataset.theme }); };
+  el.querySelector("#plOk").onclick = close;
+}
 function wireAppearance(box) {
+  const po = box.querySelector("#palOpen"); if (po) po.onclick = paletteSheet;
   box.querySelectorAll("[data-theme]").forEach(b => b.onclick = () => setTheme({ theme: b.dataset.theme }));
   box.querySelectorAll("[data-anim]").forEach(b => b.onclick = () => setTheme({ anim: b.dataset.anim }));
   box.querySelectorAll("[data-ck]").forEach(inp => inp.oninput = () => {
@@ -5480,6 +5521,7 @@ if (html.classList.contains("mobile")) {
       $("#mpArt").innerHTML = artHTML(t, 0, false, 64);
       $("#mpT").textContent = t.title || ""; $("#mpA").textContent = t.artist || (t.path ? "Archivo local" : ""); $("#mpA").dataset.aid = t.artistId || ""; $("#mpA").classList.toggle("link", !!t.artistId);
       const src = coverSrc(t); $("#mpBg").style.backgroundImage = src ? `url("${src}")` : "none";
+      mp.style.setProperty("--cv", src ? `url("${src}")` : "none");   // respaldo para que la portada siempre llene el cuadro
       if (html.dataset.mp === "canvas") {   // Escena: botones con el color de la portada
         const k = mp.dataset.k;
         artColor(src).then(rgb => {
@@ -5801,7 +5843,7 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
    AJUSTES: inicio con tu perfil y una vista propia por cada opción
    ====================================================================== */
 const SET_CATS = [
-  ["account", "i-user", "Cuenta y sesión", "ONX, YouTube y cookies"],
+  ["account", "i-user", "Cuenta y sesión", "Tu sesión de YouTube y las cookies"],
   ["look", "i-contrast", "Apariencia y diseño", "Paleta, animación del fondo, menú y reproductor"],
   ["music", "i-music", "Música y reproducción", "Calidad, radio, modo sin conexión y caché"],
   ["taste", "i-heart", "Tus gustos", "Artistas y géneros para tus recomendaciones"],
@@ -5826,17 +5868,17 @@ window.addEventListener("popstate", () => { if (setCat) setOpen("", true); });
 function setHomeRender() {
   const list = $("#setList"); if (!list) return;
   const dyn = {
-    account: state.session ? "YouTube conectado" + (YTP.name ? " · " + YTP.name : "") : (window.onxEmail && window.onxEmail() ? "ONX: " + window.onxEmail() : SET_CATS[0][3]),
+    account: state.session ? "YouTube conectado" + (YTP.name ? " · " + YTP.name : "") : SET_CATS[0][3],
     taste: (() => { const t = tasteGet(); const n = t.artists.length + t.genres.length; return n ? n + " elegido" + (n === 1 ? "" : "s") + " · " + [...t.artists, ...t.genres].slice(0, 3).join(", ") : SET_CATS[3][3]; })(),
   };
   const cats = SET_CATS.filter(c => !(c[0] === "look" && false));
   list.innerHTML = cats.map(([k, ic, t, d]) => `<button class="set-row" data-cat="${k}" type="button"><span class="set-ic ic-${k}">${icon(ic, 20)}</span><span class="set-tx"><b>${t}</b><small>${esc(dyn[k] || d)}</small></span><span class="set-ch">${icon("i-chev", 18)}</span></button>`).join("");
-  const prof = $("#setProf"), onx = window.onxEmail && window.onxEmail();
-  const ini = (state.session ? (YTP.name || "Y") : (onx || "I")).trim().charAt(0).toUpperCase();
+  const prof = $("#setProf");
+  const ini = (state.session ? (YTP.name || "Y") : "I").trim().charAt(0).toUpperCase();
   const av = YTP.thumb && state.session ? `<img src="${esc(YTP.thumb)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : "";
-  prof.innerHTML = `<span class="set-av"><span>${esc(ini)}</span>${av}</span><span class="set-pt"><b>${esc(state.session ? (YTP.name || "Cuenta de YouTube") : (onx || "Invitado"))}</b>
-    <small>${state.session ? esc(YTP.byline || "Sesión de YouTube activa") : "Sin sesión de YouTube"}${onx && state.session ? " · ONX: " + esc(onx) : ""}</small>
-    <span class="set-pills"><i class="${state.session ? "ok" : ""}">YouTube ${state.session ? "conectado" : "sin conectar"}</i><i class="${onx ? "ok" : ""}">ONX ${onx ? "con cuenta" : "sin cuenta"}</i></span></span><span class="set-ch">${icon("i-chev", 18)}</span>`;
+  prof.innerHTML = `<span class="set-av"><span>${esc(ini)}</span>${av}</span><span class="set-pt"><b>${esc(state.session ? (YTP.name || "Cuenta de YouTube") : "Invitado")}</b>
+    <small>${state.session ? esc(YTP.byline || "Sesión de YouTube activa") : "Inicia sesión de YouTube para ver tu foto y tu música"}</small>
+    <span class="set-pills"><i class="${state.session ? "ok" : ""}">YouTube ${state.session ? "conectado" : "sin conectar"}</i></span></span><span class="set-ch">${icon("i-chev", 18)}</span>`;
   const ver = $("#setVer"); if (ver) ver.textContent = "ONX " + (window.OnxAndroid?.version ? OnxAndroid.version() : (window._onxVer || ""));
 }
 $("#setList").onclick = e => { const b = e.target.closest("[data-cat]"); if (b) setOpen(b.dataset.cat); };
@@ -6132,7 +6174,7 @@ function refreshHomeReco() { try { if (M.page === "home" && aView === "music") {
   async function offerYT() {
     try {
       if (LS.get("ytOffered", false)) return;
-      const st = await mapi("status").catch(() => null); if (!st || st.auth) return;
+      const st = await mapi("status").catch(() => null); if (!st || st.auth || st.cookies) return;
       LS.set("ytOffered", true);
       document.getElementById("updSheet")?.remove();
       const d = document.createElement("div"); d.id = "updSheet";
