@@ -47,6 +47,12 @@ class MainActivity : TauriActivity() {
       try { if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i) } catch (_: Throwable) {}
     }
 
+    /** Posición y duración (en segundos) de lo que suena, para la barra de tiempo de la pantalla de bloqueo y la notificación. */
+    @JavascriptInterface
+    fun mediaPos(pos: Double, dur: Double) {
+      PlaybackService.setPos((pos * 1000).toLong(), (dur * 1000).toLong())
+    }
+
     /** Notificación de descargas: active=true muestra el avance (pct 0-100, o -1 sin barra); active=false la cierra y deja el aviso final (si text no está vacío). */
     @JavascriptInterface
     fun dlNotify(active: Boolean, title: String, text: String, pct: Int) {

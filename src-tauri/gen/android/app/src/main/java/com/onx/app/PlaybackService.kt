@@ -15,7 +15,9 @@ import android.media.MediaMetadata
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.webkit.WebView
 import java.net.URL
@@ -47,6 +49,7 @@ class PlaybackService : Service() {
 
   override fun onCreate() {
     super.onCreate()
+    inst = this
     val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CH, "Reproducción", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
     session = MediaSession(this, "ONX").apply {
@@ -92,10 +95,7 @@ class PlaybackService : Service() {
 
   private fun refresh() {
     val s = session ?: return
-    s.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, artist).apply { art?.let { putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) } }.build())
-    s.setPlaybackState(PlaybackState.Builder()
-      .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS)
-      .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build())
+    pushSession()
 
     val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
     val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CH) else Notification.Builder(this)
@@ -115,6 +115,17 @@ class PlaybackService : Service() {
     wake?.let { if (playing) { if (!it.isHeld) it.acquire(6 * 60 * 60 * 1000L) } else if (it.isHeld) it.release() }
   }
 
+  /** Metadatos y estado de la sesión, con duración y posición: la pantalla de bloqueo y la notificación dibujan la barra de tiempo
+   *  y la hacen avanzar solas mientras suena (la página solo avisa cuando cambia algo: pausa, salto, otra canción). */
+  private fun pushSession() {
+    val s = session ?: return
+    s.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+      .apply { if (durMs > 0) putLong(MediaMetadata.METADATA_KEY_DURATION, durMs); art?.let { putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it) } }.build())
+    s.setPlaybackState(PlaybackState.Builder()
+      .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO)
+      .setState(if (playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, if (durMs > 0) posMs else PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f).build())
+  }
+
   private fun stopSelfClean() {
     wake?.let { if (it.isHeld) it.release() }
     stopForeground(STOP_FOREGROUND_REMOVE); started = false
@@ -124,10 +135,21 @@ class PlaybackService : Service() {
   override fun onTaskRemoved(rootIntent: Intent?) { /* sigue sonando aunque quites la app de recientes */ }
 
   override fun onDestroy() {
+    if (inst === this) inst = null
     wake?.let { if (it.isHeld) it.release() }
     session?.release(); session = null
     super.onDestroy()
   }
 
-  companion object { const val CH = "onx_playback"; const val ID = 4107 }
+  companion object {
+    const val CH = "onx_playback"; const val ID = 4107
+    @Volatile var inst: PlaybackService? = null
+    @Volatile var posMs = 0L
+    @Volatile var durMs = 0L
+    /** La página avisa la posición y la duración (en milisegundos). Se guarda aunque el servicio aún no haya arrancado. */
+    fun setPos(pos: Long, dur: Long) {
+      posMs = pos.coerceAtLeast(0); durMs = dur.coerceAtLeast(0)
+      inst?.let { Handler(Looper.getMainLooper()).post { it.pushSession() } }
+    }
+  }
 }

@@ -624,21 +624,16 @@ def c_songfix(a):
     title, artist, dur = a.get("title") or "", a.get("artist") or "", float(a.get("duration") or 0)
     bad = a.get("bad")
     try:
-        res = yt().search(f"{artist} {title}", filter="songs", limit=10)
+        res = tracks(yt().search(f"{artist} {title}".strip(), filter="songs", limit=10))
     except Exception:  # noqa: BLE001
         return {"id": ""}
-    norm = lambda x: re.sub(r"\W", "", clean_title(x or "").lower())
     best = None
     for r in res or []:
-        vid = r.get("videoId")
-        if not vid or vid == bad:
+        if not r.get("id") or r["id"] == bad:
             continue
-        if norm(title) not in norm(r.get("title")) and norm(r.get("title")) not in norm(title):
-            continue
-        d = r.get("duration_seconds") or 0
-        diff = abs(d - dur) if (d and dur) else 999
-        if diff <= 6 and (best is None or diff < best[0]):
-            best = (diff, vid)
+        s = _match(title, artist, dur, "", r, maxdd=6)
+        if s is not None and s >= _need(artist) and (best is None or s > best[0]):
+            best = (s, r["id"])
     return {"id": best[1] if best else ""}
 
 
@@ -1276,8 +1271,6 @@ def c_check(a):
     # otra versión: búsqueda de canciones parecidas (mismo título, duración cercana)
     if not title:
         return {"ok": False, "why": why}
-    tt = set(_norm_t(title).split())
-    first = _norm_t(artist.split(",")[0])
     cands = []
     for qq in (f"{artist.split(',')[0].strip()} {title}".strip(), title):
         try:
@@ -1289,12 +1282,9 @@ def c_check(a):
         for t in res:
             if t["id"] == vid or any(c["id"] == t["id"] for c in cands):
                 continue
-            ct = set(_norm_t(t["title"]).split())
-            sim = len(tt & ct) / max(1, len(tt | ct))
-            dd = abs(t["duration"] - dur) if (dur and t.get("duration")) else 0
-            art_ok = not first or first[:6] in _norm_t(t["artist"])   # mismo artista: así no entran covers de otra persona
-            if sim >= 0.5 and dd <= 10 and art_ok:
-                cands.append(dict(t, _s=sim * 2 - dd / 10))
+            s = _match(title, artist, dur, "", t, maxdd=10)   # mismo artista y misma versión: así no entran covers
+            if s is not None and s >= _need(artist):
+                cands.append(dict(t, _s=s))
         if len(cands) >= 3:
             break
     cands.sort(key=lambda t: -t["_s"])
@@ -2633,31 +2623,107 @@ def _norm_t(x):
     return " ".join(re.findall(r"\w+", x, flags=re.U))
 
 
+def _na(x):
+    """Texto en minúsculas, sin tildes ni signos, para comparar nombres."""
+    import unicodedata
+    x = unicodedata.normalize("NFKD", x or "").encode("ascii", "ignore").decode().lower()
+    return " ".join(re.findall(r"[a-z0-9]+", x))
+
+
+# palabras que delatan otra versión de la canción (cover, remix, en vivo…)
+_VER_BAD = ("cover", "karaoke", "tribute", "tributo", "instrumental", "sped up", "speed up", "slowed", "nightcore", "reverb",
+            "8d", "mashup", "bass boosted", "lofi", "lo fi", "remix", "live", "en vivo", "acoustic", "acustica", "acustico",
+            "unplugged", "version", "demo", "radio edit", "extended", "piano", "orchestral", "reinterpretacion", "reimagined")
+
+
+def _ver_flags(title):
+    s = " " + _na(title) + " "
+    return {w for w in _VER_BAD if f" {w} " in s}
+
+
+def _artist_split(a):
+    parts = re.split(r"\s*(?:,|;|&|\bx\b|\bfeat\.?|\bft\.?|\bcon\b|\bwith\b)\s*", a or "", flags=re.I)
+    return [p for p in (_na(x) for x in parts) if p]
+
+
+def _artist_rank(q_artist, c_artist):
+    """None = no se pidió artista; 2 = coincide el principal; 1 = coincide otro; 0 = es otra persona."""
+    qs = _artist_split(q_artist)
+    if not qs:
+        return None
+    cj = " " + _na(c_artist) + " "
+    toks = set(cj.split())
+    hit = lambda q: f" {q} " in cj or all(w in toks for w in q.split())
+    if hit(qs[0]):
+        return 2
+    return 1 if any(hit(q) for q in qs[1:]) else 0
+
+
+def _match(title, artist, dur, album, t, maxdd=15):
+    """Puntaje de un resultado de YouTube Music frente a lo que se pidió, o None si no es la misma canción:
+    otro artista (cover), otra versión (remix, en vivo, karaoke…) o duración distinta."""
+    tt, ct = set(_norm_t(title).split()), set(_norm_t(t.get("title")).split())
+    if not tt or not ct:
+        return None
+    sim = len(tt & ct) / len(tt | ct)
+    if sim < 0.6:
+        return None
+    ar = _artist_rank(artist, t.get("artist"))
+    if ar == 0:
+        return None
+    sc = sim * 3 + (ar or 0)
+    d = t.get("duration") or 0
+    if dur and d:
+        dd = abs(d - dur)
+        if dd > maxdd:
+            return None
+        sc += 1.5 if dd <= 3 else 0.7 if dd <= 8 else -0.5
+    qf, cf = _ver_flags(title), _ver_flags(t.get("title"))
+    if cf - qf:
+        return None
+    if qf - cf:
+        sc -= 1.5
+    if album and t.get("album"):
+        ta, tb = set(_norm_t(album).split()), set(_norm_t(t["album"]).split())
+        if ta and tb and len(ta & tb) / len(ta | tb) >= 0.6:
+            sc += 0.6
+    if t.get("video"):
+        sc -= 1.0
+    return sc
+
+
+def _need(artist):
+    return 4.0 if _artist_split(artist) else 3.0
+
+
 def c_spmatch(a):
-    """Busca en YouTube Music la canción que corresponde a un tema de Spotify (por título, artista y duración)."""
+    """Busca en YouTube Music la canción que corresponde a un tema de Spotify o de un CSV. Es estricta: exige el mismo artista
+    y una duración parecida, y descarta covers, remixes, versiones en vivo y karaokes (mejor que falte a que suene otra)."""
     title, artist, dur = a.get("title") or "", a.get("artist") or "", int(a.get("duration") or 0)
-    first = (artist.split(",")[0] if artist else "").strip()
-    best, score = None, 0.0
-    tt = set(_norm_t(title).split())
-    for q in (f"{first} {title}".strip(), title):
+    album = a.get("album") or ""
+    first = re.split(r"[,;&]", artist)[0].strip() if artist else ""
+    best, score, seen = None, -9.0, set()
+    queries = []
+    for q in (f"{first} {title}".strip(), f"{title} {first} {album}".strip(), title):
+        if q and q not in queries:
+            queries.append(q)
+    for q in queries:
         try:
-            res = tracks(yt().search(q, filter="songs", limit=6))
+            res = tracks(yt().search(q, filter="songs", limit=8))
         except Exception as e:  # noqa: BLE001
             if any(k in str(e) for k in ("HTTPSConnectionPool", "Max retries", "NameResolution", "timed out")):
                 raise
             res = []
         for t in res:
-            ct = set(_norm_t(t["title"]).split())
-            sim = len(tt & ct) / max(1, len(tt | ct))
-            sc = sim * 2 + (1.0 if first and _norm_t(first)[:6] in _norm_t(t["artist"]) else 0)
-            if dur and t.get("duration"):
-                dd = abs(t["duration"] - dur)
-                sc += 1.0 if dd <= 4 else 0.5 if dd <= 12 else -0.5
-            if sc > score:
+            if t["id"] in seen:
+                continue
+            seen.add(t["id"])
+            sc = _match(title, artist, dur, album, t)
+            if sc is not None and sc > score:
                 best, score = t, sc
-        if best and score >= 2.0:
+        if best and score >= 5.5:
             break
-    return {"track": best if best and score >= 1.2 else None, "score": round(score, 2)}
+    return {"track": best if best and score >= _need(artist) else None, "score": round(score, 2)}
 
 
 _dls = {}

@@ -8,7 +8,7 @@
 
 <br>
 
-[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.58-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
+[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.61-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
 [![Licencia](https://img.shields.io/badge/Licencia-MIT-f472b6?style=for-the-badge)](LICENSE)
 
 ![Rust](https://img.shields.io/badge/Rust-edici%C3%B3n%202024-dea584?style=flat-square&logo=rust&logoColor=black)
@@ -20,7 +20,7 @@
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-conversi%C3%B3n-007808?style=flat-square&logo=ffmpeg&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)
 
-**[Qué hace](#-qué-hace) · [La aplicación](#-la-aplicación) · [Instalación](#-instalación) · [Android](#-android) · [Tecnología](#-tecnología) · [Roadmap](#-roadmap) · [Compilar](#-compilar-desde-el-código-fuente) · [Licencia](#️-licencia-y-créditos)**
+**[Descargar](#-descargar) · [Qué hace](#-qué-hace) · [La aplicación](#-la-aplicación) · [Windows](#-windows) · [Android](#-android) · [Privacidad](#-privacidad) · [Tecnología](#-tecnología) · [Compilar](#-compilar-desde-el-código-fuente) · [Roadmap](#-roadmap) · [Licencia](#️-licencia-y-créditos)**
 
 <br>
 
@@ -28,15 +28,22 @@
 
 ---
 
-> 📱 **Ahora también en Android:** ve a la sección [Android](#-android) para descargar el APK.
-
-ONX es una aplicación para Windows y **Android** escrita en **Rust** con **Tauri 2**. Reúne en una interfaz tipo *glassmorph*
+ONX es una aplicación para **Windows** y **Android** escrita en **Rust** con **Tauri 2**. Reúne en una interfaz tipo *glassmorph*
 un **descargador** en máxima calidad, un **reproductor de música** al estilo Spotify apoyado en YouTube Music
 (con letras sincronizadas) y un **reproductor de videos** con recomendaciones, SponsorBlock y sin anuncios.
-Las cookies y la configuración se guardan solo en tu dispositivo. La cuenta ONX (nube con Supabase) existe en el código pero está **apagada**; el inicio de sesión es con YouTube.
+Las cookies y la configuración se guardan solo en tu dispositivo.
 
 > ⚠️ Proyecto personal. Usa [yt-dlp](https://github.com/yt-dlp/yt-dlp); descargar contenido de YouTube puede ir
 > contra sus términos de servicio. Cada usuario es responsable de lo que descarga.
+
+## ⬇️ Descargar
+
+Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/latest) de GitHub (ONX no está en Google Play ni en la Microsoft Store).
+
+| Plataforma | Archivo | Requisitos | Guía |
+|---|---|---|---|
+| 🖥️ **Windows** | `ONX-Setup.exe` | Windows 10 u 11 de 64 bits | [Instalar en Windows](#-windows) |
+| 📱 **Android** | `ONX-<versión>-android-arm64.apk` | Android 11 o superior, 64 bits (`arm64-v8a`) | [Instalar en Android](#-android) |
 
 ## ✨ Qué hace
 
@@ -47,9 +54,10 @@ Las cookies y la configuración se guardan solo en tu dispositivo. La cuenta ONX
 | 🎤 **Letras** | Sincronizadas (YouTube Music / LRCLIB) con seguimiento palabra por palabra y a pantalla completa, también en canciones descargadas. |
 | 🎬 **Videos** | Inicio con recomendaciones, búsqueda, modo cine y modo ambiente, calidad instantánea (Auto / 1080p / 720p / …) con respaldo automático de sonido, mini reproductor flotante, pantalla completa real y **SponsorBlock**. |
 | 📚 **Biblioteca** | Agrupada por fecha, artista, playlist o A–Z. Playlists propias y categorías de «Me gusta». Una sola barra de búsqueda por pestaña. |
+| 📱 **Android** | Interfaz móvil, música y video en segundo plano con notificación, modo sin conexión automático, importar playlists de YouTube Music, Spotify (datos públicos) o CSV, y actualizaciones dentro de la app. [Ver detalle](#-android). |
 | 🖥️ **Integración con Windows** | Bandeja del sistema, teclas multimedia, botones en la vista previa de la barra de tareas y mini reproductor. |
 | 🎨 **Tu estilo** | Modo simple y avanzado, temas animados y paleta personalizada. |
-| 🔒 **Privado** | Sin nube ni telemetría propia. El servidor interno solo escucha en `127.0.0.1` con un token. El inicio de sesión de YouTube captura cookies que **solo se guardan en tu PC**. |
+| 🔒 **Privado** | Sin nube ni telemetría propia. El servidor interno solo escucha en `127.0.0.1` con un token. El inicio de sesión de YouTube captura cookies que **solo se guardan en tu dispositivo**. |
 
 ## 💻 La aplicación
 
@@ -84,7 +92,9 @@ Las cookies y la configuración se guardan solo en tu dispositivo. La cuenta ONX
 
 </div>
 
-## 🚀 Instalación
+## 🖥️ Windows
+
+### Instalar
 
 1. Descarga **`ONX-Setup.exe`** desde la [última *release*](https://github.com/BryanZzzz1/ONX/releases/latest).
 2. Ejecútalo y sigue los pasos. Trae todo incluido: **yt-dlp, FFmpeg, Deno y Python con ytmusicapi**. No hay
@@ -105,33 +115,61 @@ Los datos de la app están en `%USERPROFILE%\.onx\` (configuración, cookies, ca
 
 ## 📱 Android
 
-ONX también funciona en **Android** con la misma base de código (**Tauri 2**).
-El APK se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases) de GitHub (no está en Google Play).
+ONX funciona en **Android** con la misma base de código (**Tauri 2**) y el mismo motor de música, que corre dentro de la app con [Chaquopy](https://chaquo.com/chaquopy/) (Python 3.12).
 
-- **Mismo motor:** el `music.py` corre dentro de la app con [Chaquopy](https://chaquo.com/chaquopy/) (Python 3.12). El audio y los videos se resuelven con el **motor propio** de ONX (consulta directa a la API interna de YouTube, ~0,1–0,7 s); yt-dlp con **QuickJS** queda como respaldo, para descargas y para el inicio de Videos con cuenta.
+### Instalar
+
+1. Descarga `ONX-<versión>-android-arm64.apk` desde [*Releases*](https://github.com/BryanZzzz1/ONX/releases/latest).
+2. Ábrelo en el celular y permite instalar desde esa fuente cuando Android lo pida.
+3. Las versiones siguientes se instalan desde la propia app: *Ajustes → Buscar actualización de ONX* revisa las *Releases* (con respaldo por la página pública si la API de GitHub está limitada), descarga el APK nuevo y abre el instalador.
+
+Requiere Android 11 o superior en un teléfono de 64 bits (`arm64-v8a`). El APK está firmado con una clave propia de ONX, así que las actualizaciones se instalan encima sin perder datos.
+
+### Qué incluye
+
+**Escuchar y mirar**
 - **Interfaz móvil:** diseño *glassmorph* hecho para el celular, con barra inferior, mini reproductor, cámara/notch respetados y gesto «atrás» que no cierra la app.
 - **Segundo plano:** la música y los videos siguen sonando con la pantalla apagada, con notificación y controles (anterior / pausa / siguiente).
-- **Canciones y videos rápidos:** se resuelven con el motor propio (antes 10–30 s) y se guardan en caché; si una canción devuelve la versión de video (duración distinta), se busca la versión de audio. El mini reproductor muestra la calidad real que suena.
-- **Tu música de YouTube Music:** importa tus playlists, «Me gusta», artistas y álbumes; también playlists por link y cambio de cuenta o canal.
-- **Descargas verificadas:** van de una en una; cada archivo se comprueba (tamaño, MP4 completo, duración) antes de marcarlo como descargado. La música descargada aparece en **Música** (no en Biblioteca) y las playlists completas llevan la insignia verde «Descargada».
-- **Spotify (solo datos públicos):** pega el enlace de una playlist o álbum para ver la lista original (portada, orden, artistas, duración) y escuchar cualquier tema; «Importar a ONX» busca cada uno en YouTube Music, comprueba que suene y guarda la playlist con la marca «De Spotify» (se puede sincronizar). No usa cuenta ni audio de Spotify; el método entrega hasta ~100 canciones por lista.
-- **Importar CSV:** listas de cualquier tamano (sin el limite de 100 de Spotify) desde un archivo exportado con Exportify o Soundiiz; ONX busca cada tema en YouTube Music. No usa ninguna API de Spotify.
+- **Canciones y videos rápidos:** el audio y el video se resuelven con el **motor propio** de ONX (consulta directa a la API interna de YouTube, ~0,1–0,7 s en lugar de 10–30 s) y se guardan en caché. Si una canción devuelve la versión de video (duración distinta), se busca la versión de audio. El mini reproductor muestra la calidad real que suena. yt-dlp con **QuickJS** queda como respaldo, para descargas y para el inicio de Videos con cuenta.
+- **Diseños a elegir** (*Ajustes → Diseño de la app*): menú inferior **Clásico**, **Unificado** (menú y mini reproductor en una sola pieza de cristal) o **Plano**; y reproductor a pantalla completa **Clásico**, **Glass moderno** o reinterpretaciones propias inspiradas en **Apple Music**, **Tidal** y **Deezer** (no son copias de esas apps).
+- **Modo sin conexión automático:** la app detecta que no hay internet, se activa sola, muestra un icono de desconexión en el logo y reproduce solo lo descargado. No vuelve a pedir iniciar sesión por estar sin red.
+
+**Tu música**
+- **YouTube Music:** importa tus playlists, «Me gusta», artistas y álbumes; también playlists por link y cambio de cuenta o canal.
+- **Spotify (solo datos públicos):** pega el enlace de una playlist o álbum para ver la lista original (portada, orden, artistas, duración) y escuchar cualquier tema. «Importar a ONX» busca cada uno en YouTube Music, comprueba que suene y guarda la playlist con la marca «De Spotify» (se puede sincronizar). No usa cuenta ni audio de Spotify, y este método entrega hasta ~100 canciones por lista.
+- **Importar CSV:** para listas de cualquier tamaño (sin el límite de 100). Exporta tu playlist con [Exportify](https://exportify.app/) o Soundiiz, abre **Playlists → Importar CSV** y elige el archivo; ONX busca cada tema en YouTube Music. No usa ninguna API de Spotify. El botón **? Ayuda** dentro de la app explica los pasos.
 - **Comprobar playlists:** prueba cada canción en el teléfono, cambia por otra versión las que no suenan y aparta las que no se encuentran en una lista para rebuscarlas.
-- **Administrar música:** sección para ver el espacio usado, eliminar canciones una a una, por selección o todas, y vaciar la caché.
-- **Modo sin conexión automático:** la app detecta que no hay internet, se activa sola, muestra un icono de desconexión en el logo y reproduce solo lo descargado; no vuelve a pedir iniciar sesión por estar sin red.
-- **Actualizaciones dentro de la app:** *Ajustes → Buscar actualización de ONX* revisa las *Releases* (con respaldo por la página pública si la API de GitHub está limitada), descarga el APK nuevo y abre el instalador.
 
-**Instalar:** descarga `ONX-<versión>-android-arm64.apk` desde *Releases*, ábrelo en el celular y permite instalar desde esa fuente.
-Requiere Android 11 o superior (64 bits, `arm64-v8a`).
+**Descargas y espacio**
+- **Descargas verificadas:** van de una en una; cada archivo se comprueba (tamaño, MP4 completo, duración) antes de marcarlo como descargado. La música descargada aparece en **Música** (no en Biblioteca) y las playlists completas llevan la insignia verde «Descargada».
+- **Administrar música:** muestra el espacio usado, elimina canciones una a una, por selección o todas, y vacía la caché.
 
-**Compilar el APK** (Android SDK, NDK 27, JDK 17 y `cargo install tauri-cli`):
+### Limitaciones conocidas
+
+- Solo `arm64-v8a`; no hay versión para teléfonos de 32 bits ni para Android 10 o anterior.
+- El APK no está en Google Play: Android pedirá permiso para instalar desde fuera de la tienda.
+- Algunas canciones pueden fallar al reproducirse en el teléfono por cambios de YouTube; «Comprobar playlists» ayuda a encontrarlas y sustituirlas.
+- Con la pantalla apagada, algunos fabricantes cierran apps en segundo plano: si pasa, desactiva el ahorro de batería para ONX.
+
+### Compilar el APK
+
+Necesitas Android SDK, NDK 27, JDK 17 y `cargo install tauri-cli`.
 
 ```
 cd src-tauri
 cargo tauri android build --apk --target aarch64
 ```
 
-Los detalles del port están en [`ONX-ANDROID.md`](ONX-ANDROID.md).
+En este repo el APK se compila y firma en local con `build-android.ps1` y `firmar-apk.ps1` (la clave de firma no se publica). Los detalles del port están en [`ONX-ANDROID.md`](ONX-ANDROID.md).
+
+## 🔒 Privacidad
+
+- No hay telemetría propia ni cuentas obligatorias: la configuración, la caché, las descargas y las cookies de YouTube quedan **en tu dispositivo**.
+- En Windows el servidor interno solo escucha en `127.0.0.1` y exige un token.
+- De Spotify solo se leen los datos públicos de la lista (título, artistas, duración); el audio siempre sale de YouTube Music.
+- La cuenta ONX (nube con Supabase) existe en el código pero está **apagada**; el inicio de sesión es con YouTube.
+
+Más detalle en [`PRIVACIDAD.md`](PRIVACIDAD.md).
 
 ## 🧰 Tecnología
 
@@ -146,7 +184,7 @@ Los detalles del port están en [`ONX-ANDROID.md`](ONX-ANDROID.md).
 
 ## 🧭 Roadmap
 
-Estado actual: **v3.1.58**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
+Estado actual: **v3.1.61**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
 
 **✅ Hecho**
 - [x] Descargador con cola, playlists y máxima calidad
@@ -156,9 +194,9 @@ Estado actual: **v3.1.58**. El detalle y las prioridades están en [`ROADMAP.md`
 - [x] Compilación automática en GitHub Actions
 - [x] Migración a **Tauri 2**
 - [x] **Android**: APK con música y video en segundo plano y actualizador integrado
-- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.58)
+- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.61)
 - [x] Modo sin conexión, calidad WiFi/datos y canciones descargadas reconocidas en el móvil
-- [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.58), descargas verificadas, modo sin conexión automático y sección «Administrar música»
+- [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.61), descargas verificadas, modo sin conexión automático y sección «Administrar música»
 
 **🔧 v3.2 · Estabilizar**
 - [ ] Firma de código del instalador (evitar el aviso de SmartScreen)
@@ -199,18 +237,21 @@ GitHub Actions también lo compila en cada *push*: pestaña **Actions** → arte
 ### Estructura
 
 ```
-src-tauri/src/lib.rs Tauri 2: ventana sin marco (WebView2), comando `ipc`, modos, mini reproductor
-src-tauri/src/server.rs      servidor local 127.0.0.1 con token: API, biblioteca, streaming con Range
-src-tauri/src/ytdlp.rs       análisis, cola de descargas y progreso (yt-dlp)
-src-tauri/src/music.rs       lanza y habla con el motor de música
-src-tauri/src/music.py       motor: ytmusicapi, yt-dlp, letras, proxy de video, SponsorBlock
-src-tauri/src/login.rs       inicio de sesión en un navegador aparte y captura de cookies
-src-tauri/src/tray.rs        bandeja del sistema (Win32)
-src-tauri/src/taskbar.rs     botones en la vista previa de la barra de tareas (Win32)
-src-tauri/src/util.rs        configuración, herramientas incluidas, actualizador de yt-dlp
-ui/                interfaz completa (index.html, mini.html, hls.min.js); se incrusta en el .exe
-installer/onx.nsi  instalador NSIS
-assets/            iconos
+src-tauri/src/lib.rs       Tauri 2: ventana sin marco (WebView2), comando `ipc`, modos, mini reproductor
+src-tauri/src/server.rs    servidor local 127.0.0.1 con token: API, biblioteca, streaming con Range
+src-tauri/src/ytdlp.rs     análisis, cola de descargas y progreso (yt-dlp)
+src-tauri/src/music.rs     lanza y habla con el motor de música
+src-tauri/src/music.py     motor: ytmusicapi, motor propio de YouTube, yt-dlp, letras, proxy de video, SponsorBlock
+src-tauri/src/login.rs     inicio de sesión en un navegador aparte y captura de cookies
+src-tauri/src/tray.rs      bandeja del sistema (Win32)
+src-tauri/src/taskbar.rs   botones en la vista previa de la barra de tareas (Win32)
+src-tauri/src/util.rs      configuración, herramientas incluidas, actualizador de yt-dlp
+src-tauri/gen/android/     proyecto Android: MainActivity, servicio de reproducción, notificación
+ui/                        interfaz (index.html, mini.html, hls.min.js); se incrusta en la app
+installer/onx.nsi          instalador NSIS (Windows)
+build-android.ps1          compila el APK en local
+firmar-apk.ps1             firma el APK (la clave no está en el repo)
+docs/img/                  capturas del README
 ```
 
 ## ⚖️ Licencia y créditos
@@ -235,5 +276,7 @@ y [wry](https://github.com/tauri-apps/wry).
 
 ## 🧪 Estado y contacto
 
-Versión **3.1.58**. Si encuentras un problema, abre un *issue* con tu versión de Windows y, si puedes, el
-contenido de `%USERPROFILE%\.onx\engine.log`.
+Versión **3.1.61**. Si encuentras un problema, abre un [*issue*](https://github.com/BryanZzzz1/ONX/issues) e indica:
+
+- **Windows:** tu versión de Windows y, si puedes, el contenido de `%USERPROFILE%\.onx\engine.log`.
+- **Android:** modelo del teléfono, versión de Android y qué canción, video o playlist falló.
