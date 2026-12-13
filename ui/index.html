@@ -1740,7 +1740,7 @@ html:not(.mobile) .sheetx .dl-sheet-list{min-height:80px}
 .tp-wrap{flex-wrap:wrap;gap:8px}
 .taste-now{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
 .onb-taste{max-height:42vh;overflow:auto;text-align:left;margin-top:10px;padding-right:4px}
-html.mobile #v-settings .set-bar{position:sticky;top:0;z-index:5;padding:6px 0}
+
 /* ===== Paleta en un solo modal + efectos de los modales ===== */
 .pal-btn{display:flex;align-items:center;gap:14px;width:100%;margin-top:12px;padding:10px 12px;border-radius:18px;text-align:left;color:inherit;font:inherit;cursor:pointer;background:rgba(255,255,255,.05);border:1px solid var(--stroke2,rgba(255,255,255,.14));transition:transform .2s,background .2s}
 .pal-btn:active{transform:scale(.985);background:rgba(255,255,255,.09)}
@@ -1760,7 +1760,7 @@ html.mobile .tsheet-box{transition:transform .5s cubic-bezier(.2,.9,.25,1.06)}
 @keyframes grabIn{0%{transform:scaleX(.4);opacity:0}60%{transform:scaleX(1.25);opacity:1}100%{transform:none}}
 .us-card{animation:mdPop .45s cubic-bezier(.2,.9,.25,1.1) both}
 @media (prefers-reduced-motion:reduce){.modal,.us-card,.tsheet.open .tsheet-box>*,.pal-grid .sw-card{animation:none!important}}
-html.mobile #v-settings .set-bar{margin:0 -14px;padding:8px 14px 18px;background:linear-gradient(180deg,color-mix(in srgb,var(--pop,#1a1424) 92%,transparent) 55%,transparent);-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent);mask-image:linear-gradient(180deg,#000 70%,transparent)}
+html.mobile #v-settings .set-bar{margin:0 0 6px;padding:4px 0 8px;background:none}
 </style>
 </head>
 <body>
@@ -2827,7 +2827,7 @@ function showView(v) {
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "v-" + v));
   if (v !== "watch") { const vid = $("#aPlayerBox video"); if (vid) vid.pause(); }
   if (v === "library" && (!lib.length || Date.now() - (window._libT || 0) > 20000)) { window._libT = Date.now(); loadLibrary(); }
-  if (v === "settings") { cacheSize(); renderAppearance(); mgSummary(); }
+  if (v === "settings") { cacheSize(); renderAppearance(); mgSummary(); try { if (state && state.config) renderSettings(); } catch {} }   // se repinta siempre al entrar: antes podía quedar vacío hasta que algo cambiara
   if (v === "videos" && !$("#vRoot").children.length) openVideosPage({ page: "home" });
   if (typeof yv !== "undefined") vMini(v !== "yt" && !!VP.cur && VP.want);
   if (v === "music" && !$("#mRoot").children.length) { M.page = "home"; renderMusic(); loadMusic(); }
@@ -5858,6 +5858,7 @@ function setOpen(c, fromPop) {
   $("#setTitle").textContent = cat ? cat[2] : ""; $("#setSub").textContent = cat ? cat[3] : "";
   v.querySelectorAll("#setPanels>.panel").forEach(pn => pn.classList.toggle("set-on", pn.dataset.cat === setCat));
   if (setCat && !fromPop && html.classList.contains("mobile")) history.pushState({ set: 1 }, "");
+  try { if (state && state.config) renderSettings(); } catch {}
   if (setCat === "look") try { renderAppearance(); } catch {}
   if (setCat === "taste") try { renderTasteSettings(); } catch {}
   if (setCat === "account") try { accountsRefresh(true); } catch {}
