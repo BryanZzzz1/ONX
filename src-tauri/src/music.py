@@ -356,14 +356,16 @@ def c_appupd(a):
     pat = r"windows-app\.exe$" if win else r"android.*\.apk$"
     h = {"User-Agent": "ONX-updater", "Accept": "application/vnd.github+json"}
     try:
-        r = requests.get(f"https://api.github.com/repos/{repo}/releases/latest", headers=h, timeout=10)
+        r = requests.get(f"https://api.github.com/repos/{repo}/releases?per_page=10", headers=h, timeout=10)
         if r.status_code == 200:
-            j = r.json()
-            ap = next((x for x in j.get("assets", []) if re.search(pat, x.get("name", ""), re.I)), None)
-            if ap:
-                sh = next((x for x in j.get("assets", []) if x.get("name") == ap["name"] + ".sha256"), None)
-                return {"tag": j.get("tag_name") or "", "url": ap["browser_download_url"], "sha": sh["browser_download_url"] if sh else "",
-                        "notes": j.get("body") or "", "via": "api"}
+            for j in r.json():   # la más nueva que SÍ trae el archivo de este sistema
+                if j.get("draft") or j.get("prerelease"):
+                    continue
+                ap = next((x for x in j.get("assets", []) if re.search(pat, x.get("name", ""), re.I)), None)
+                if ap:
+                    sh = next((x for x in j.get("assets", []) if x.get("name") == ap["name"] + ".sha256"), None)
+                    return {"tag": j.get("tag_name") or "", "url": ap["browser_download_url"], "sha": sh["browser_download_url"] if sh else "",
+                            "notes": j.get("body") or "", "via": "api"}
     except Exception as e:  # noqa: BLE001
         log(f"appupd api: {str(e)[:120]}")
     r = requests.get(f"https://github.com/{repo}/releases/latest", headers={"User-Agent": "ONX-updater"}, timeout=10, allow_redirects=True)
