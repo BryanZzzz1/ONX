@@ -319,14 +319,18 @@ def c_appupd(a):
     falla, la página pública de «releases» (sin límite de peticiones)."""
     import requests
     repo = a.get("repo") or "BryanZzzz1/ONX"
+    win = a.get("os") == "windows"
+    pat = r"windows-app\.exe$" if win else r"android.*\.apk$"
     h = {"User-Agent": "ONX-updater", "Accept": "application/vnd.github+json"}
     try:
         r = requests.get(f"https://api.github.com/repos/{repo}/releases/latest", headers=h, timeout=10)
         if r.status_code == 200:
             j = r.json()
-            ap = next((x for x in j.get("assets", []) if re.search(r"android.*\.apk$", x.get("name", ""), re.I)), None)
+            ap = next((x for x in j.get("assets", []) if re.search(pat, x.get("name", ""), re.I)), None)
             if ap:
-                return {"tag": j.get("tag_name") or "", "url": ap["browser_download_url"], "notes": j.get("body") or "", "via": "api"}
+                sh = next((x for x in j.get("assets", []) if x.get("name") == ap["name"] + ".sha256"), None)
+                return {"tag": j.get("tag_name") or "", "url": ap["browser_download_url"], "sha": sh["browser_download_url"] if sh else "",
+                        "notes": j.get("body") or "", "via": "api"}
     except Exception as e:  # noqa: BLE001
         log(f"appupd api: {str(e)[:120]}")
     r = requests.get(f"https://github.com/{repo}/releases/latest", headers={"User-Agent": "ONX-updater"}, timeout=10, allow_redirects=True)
@@ -335,10 +339,65 @@ def c_appupd(a):
         raise UserError("No se pudo consultar las versiones publicadas.")
     tag = m.group(1)
     page = requests.get(f"https://github.com/{repo}/releases/expanded_assets/{tag}", headers={"User-Agent": "ONX-updater"}, timeout=10).text
-    ap = re.search(r'href="(/' + re.escape(repo) + r'/releases/download/[^"]*android[^"]*\.apk)"', page, re.I)
+    ap = re.search(r'href="(/' + re.escape(repo) + r'/releases/download/[^"]*' + (r"windows-app\.exe" if win else r"android[^\"]*\.apk") + r')"', page, re.I)
     if not ap:
-        raise UserError("La versión publicada no trae APK de Android.")
-    return {"tag": tag, "url": "https://github.com" + ap.group(1), "notes": "", "via": "web"}
+        raise UserError("La versión publicada no trae " + ("la actualización de Windows." if win else "APK de Android."))
+    sh = re.search(r'href="(' + re.escape(ap.group(1)) + r'\.sha256)"', page)
+    return {"tag": tag, "url": "https://github.com" + ap.group(1), "sha": ("https://github.com" + sh.group(1)) if sh else "", "notes": "", "via": "web"}
+
+
+_WINUPD = {"state": "idle", "pct": 0, "err": ""}
+_UPD_BASE = "https://github.com/BryanZzzz1/ONX/releases/download/"
+
+
+def c_winupd_state(a):
+    return dict(_WINUPD)
+
+
+def c_winupd(a):
+    """Descarga la actualización de Windows (solo ONX.exe, unos 8 MB) de las versiones publicadas de ONX, comprueba su huella
+    SHA-256 y la deja junto al programa como ONX.exe.new. Nada se instala aquí: lo hace el programa al reiniciar."""
+    import hashlib
+    import requests
+    url, shau, dest = a.get("url") or "", a.get("sha_url") or "", a.get("dest") or ""
+    if not (url.startswith(_UPD_BASE) and shau.startswith(_UPD_BASE) and url.endswith("windows-app.exe") and shau == url + ".sha256"):
+        raise UserError("Dirección de actualización no válida.")
+    if os.path.basename(dest) != "ONX.exe.new":
+        raise UserError("Destino de actualización no válido.")
+    _WINUPD.update(state="download", pct=0, err="")
+    part = dest + ".part"
+    try:
+        hdr = {"User-Agent": "ONX-updater"}
+        want = requests.get(shau, headers=hdr, timeout=20).text.strip().split()[0].lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", want):
+            raise UserError("La actualización no trae huella de verificación.")
+        h = hashlib.sha256()
+        with requests.get(url, headers=hdr, stream=True, timeout=30) as r:
+            r.raise_for_status()
+            total, got = int(r.headers.get("content-length") or 0), 0
+            with open(part, "wb") as f:
+                for chunk in r.iter_content(262144):
+                    f.write(chunk)
+                    h.update(chunk)
+                    got += len(chunk)
+                    if total:
+                        _WINUPD["pct"] = min(99, got * 100 // total)
+        if h.hexdigest() != want:
+            raise UserError("La descarga no coincide con su huella de verificación; no se instalará.")
+        with open(part, "rb") as f:
+            head = f.read(2)
+        if head != b"MZ" or os.path.getsize(part) < 2_000_000:
+            raise UserError("El archivo descargado no es válido.")
+        os.replace(part, dest)
+        _WINUPD.update(state="ready", pct=100)
+        return {"ok": True}
+    except Exception as e:  # noqa: BLE001
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+        _WINUPD.update(state="error", err=str(e)[:160])
+        raise
 
 
 def c_status(a):
@@ -3046,7 +3105,7 @@ def c_dl_cancel(a):
 COMMANDS = {
     "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
-    "appupd": c_appupd, "check": c_check, "covers": c_covers, "spimport": c_spimport, "spmatch": c_spmatch, "liked": c_liked, "library": c_library, "libextra": c_libextra, "accounts": c_accounts, "setaccount": c_setaccount, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
+    "appupd": c_appupd, "winupd": c_winupd, "winupd_state": c_winupd_state, "check": c_check, "covers": c_covers, "spimport": c_spimport, "spmatch": c_spmatch, "liked": c_liked, "library": c_library, "libextra": c_libextra, "accounts": c_accounts, "setaccount": c_setaccount, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }
 
 

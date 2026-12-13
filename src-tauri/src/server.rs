@@ -63,10 +63,66 @@ pub fn random_token() -> String {
     s
 }
 
+/// Dónde se deja la actualización descargada: junto al programa (solo en Windows y si esa carpeta admite escritura).
+fn winupd_dest() -> Option<PathBuf> {
+    #[cfg(windows)]
+    {
+        let exe = std::env::current_exe().ok()?;
+        let dir = exe.parent()?;
+        let probe = dir.join(".onx-write-test");
+        std::fs::write(&probe, b"x").ok()?;
+        let _ = std::fs::remove_file(&probe);
+        return Some(dir.join("ONX.exe.new"));
+    }
+    #[allow(unreachable_code)]
+    None
+}
+
+/// Cambia ONX.exe por el descargado (Windows permite renombrar un programa en marcha) y lo vuelve a abrir cuando este se cierre.
+#[cfg(windows)]
+fn winupd_apply(app: &Arc<App>) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let new = exe.with_file_name("ONX.exe.new");
+    let ok = std::fs::metadata(&new).map(|m| m.len() > 2_000_000).unwrap_or(false);
+    if !ok {
+        return Err("No hay una actualización descargada.".into());
+    }
+    let path = exe.to_string_lossy().into_owned();
+    if path.chars().any(|c| matches!(c, '"' | '&' | '%' | '^' | '|' | '<' | '>')) {
+        return Err("La ruta de instalación tiene caracteres que impiden actualizar sola; instala la versión nueva manualmente.".into());
+    }
+    let old = exe.with_file_name("ONX.exe.old");
+    let _ = std::fs::remove_file(&old);
+    std::fs::rename(&exe, &old).map_err(|e| format!("No se pudo preparar la actualización: {e}"))?;
+    if let Err(e) = std::fs::rename(&new, &exe) {
+        let _ = std::fs::rename(&old, &exe);
+        return Err(format!("No se pudo aplicar la actualización: {e}"));
+    }
+    // Se cierra todo lo de esta sesión y, pasados unos segundos (para que el puerto quede libre), se abre la versión nueva
+    crate::tray::remove();
+    app.music.shutdown();
+    let pids: Vec<u32> = app.jobs.lock().unwrap().list.iter().filter_map(|j| j.pid).collect();
+    for pid in pids {
+        util::kill_tree(pid);
+    }
+    let mut c = std::process::Command::new("cmd");
+    c.creation_flags(0x0800_0000)
+        .raw_arg(format!("/C ping -n 4 127.0.0.1 >nul & start \"\" \"{}\"", path));
+    c.spawn().map_err(|e| format!("No se pudo reiniciar ONX: {e}"))?;
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn winupd_apply(_app: &Arc<App>) -> Result<(), String> {
+    Err("Solo disponible en Windows.".into())
+}
+
 pub fn start() -> (Arc<App>, String) {
     // Puerto fijo: el origen (http://127.0.0.1:puerto) no cambia entre sesiones, así se conservan el historial, las
     // búsquedas y los ajustes guardados en la página (localStorage) y «Entrar con Google» sabe adónde volver.
     // Si el puerto está ocupado (otra instancia), se usa uno libre.
+    if let Some(d) = util::exe_dir() { let _ = std::fs::remove_file(d.join("ONX.exe.old")); }
     let server = Server::http("127.0.0.1:47831").or_else(|_| Server::http("127.0.0.1:0")).expect("no se pudo abrir el servidor local");
     let port = server.server_addr().to_ip().map(|a| a.port()).unwrap_or(0);
     let app = Arc::new(App {
@@ -493,6 +549,29 @@ fn handle(app: &Arc<App>, mut req: Request) {
             }
             send_json(req, 200, json!({"ok": ok}));
         }
+        (Method::Get, "/api/winupd/info") => {
+            let ok = cfg!(windows) && !cfg!(target_os = "android") && winupd_dest().is_some();
+            send_json(req, 200, json!({"supported": ok, "version": env!("CARGO_PKG_VERSION")}));
+        }
+        (Method::Post, "/api/winupd/prepare") => {
+            // La descarga y la verificación las hace el motor; aquí solo se decide dónde queda (junto al programa)
+            let r = match winupd_dest() {
+                Some(d) => app.music.call_t("winupd", json!({"url": b["url"], "sha_url": b["sha_url"], "dest": d.to_string_lossy()}), 900),
+                None => Err("Esta instalación no se puede actualizar sola.".into()),
+            };
+            match r {
+                Ok(v) => send_json(req, 200, v),
+                Err(e) => send_json(req, 400, json!({"error": e})),
+            }
+        }
+        (Method::Post, "/api/winupd/apply") => match winupd_apply(app) {
+            Ok(()) => {
+                send_json(req, 200, json!({"ok": true}));
+                std::thread::sleep(std::time::Duration::from_millis(250));
+                std::process::exit(0);
+            }
+            Err(e) => send_json(req, 400, json!({"error": e})),
+        },
         (Method::Post, "/api/open_url") => {
             let u = b["url"].as_str().unwrap_or("");
             let ok = (u == "https://exportify.app/" || u.starts_with("https://www.youtube.com/watch?v=")) && u.len() <= 64 && u.chars().all(|c| c.is_ascii_alphanumeric() || ":/.?=_-".contains(c));

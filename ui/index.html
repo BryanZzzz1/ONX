@@ -1219,7 +1219,7 @@ html.mobile .vmini .vm-bar .icon-btn{width:28px;height:28px}
 html.mobile .vmini .vm-bar .icon-btn svg{width:15px;height:15px}
 /* Con un video activo se quita el desenfoque de vidrio (re-desenfocar cada cuadro del video es lo que hacía lenta la app) */
 html.mobile body.vid-on *,html.mobile body.vid-on *::before,html.mobile body.vid-on *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-html.mobile body.vid-on .side,html.mobile body.vid-on .vmini,html.mobile body.vid-on .sel-bar{background-color:rgba(16,11,26,.94)!important}
+html.mobile body.vid-on .side,html.mobile body.vid-on .sel-bar{background-color:rgba(16,11,26,.94)!important}
 html.mobile body.vid-on .glass,html.mobile body.vid-on .panel{background-color:rgba(28,20,44,.9)}
 html.mobile body.vid-on .tile,html.mobile body.vid-on .mcard{animation:none!important}
 html.mobile body.vid-on .pbar{display:none!important}
@@ -1594,6 +1594,19 @@ html.mobile[data-nav="caps"] .titlebar{background:linear-gradient(180deg,rgba(va
 html.mobile[data-nav="dock"] .amain{-webkit-mask-image:linear-gradient(0deg,transparent calc(92px + var(--sab,0px)),#000 calc(112px + var(--sab,0px)));mask-image:linear-gradient(0deg,transparent calc(92px + var(--sab,0px)),#000 calc(112px + var(--sab,0px)))}
 html.mobile[data-nav="dock"][data-pb="1"] .amain{-webkit-mask-image:linear-gradient(0deg,transparent calc(160px + var(--sab,0px)),#000 calc(180px + var(--sab,0px)));mask-image:linear-gradient(0deg,transparent calc(160px + var(--sab,0px)),#000 calc(180px + var(--sab,0px)))}
 html.theming *,html.theming *::before,html.theming *::after{transition:none!important}
+/* Mini reproductor de video (móvil): solo el video con título y botones encima, sin marco, y se puede mover por la app */
+html.mobile .vmini{background:none!important;border:0!important;padding:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:16px!important;box-shadow:0 14px 32px -10px rgba(0,0,0,.8)!important;width:224px!important;touch-action:none;user-select:none;-webkit-user-select:none}
+html.mobile .vmini .vm-slot{border-radius:16px!important}
+html.mobile .vmini .vm-bar{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.78))!important;padding:20px 4px 4px 11px;gap:0;border-radius:0 0 16px 16px;pointer-events:none}
+html.mobile .vmini .vm-bar .icon-btn{pointer-events:auto;background:none!important;border:0!important;box-shadow:none!important;color:#fff;width:34px;height:34px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.8))}
+html.mobile .vmini .vm-bar .icon-btn svg{width:18px;height:18px}
+html.mobile .vmini #vmPlay{display:inline-flex!important}
+html.mobile .vmini .vm-t{flex:1;min-width:0}
+html.mobile .vmini .vm-t b{font-size:12px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mobile .vmini .vm-t span{display:none}
+html.mobile .vmini.vm-moved{left:var(--vx)!important;top:var(--vy)!important;right:auto!important;bottom:auto!important}
+html.mobile .vmini.vm-drag{transition:none;opacity:.94;transform:scale(1.03)}
+html.mobile .vmini:not(.vm-drag){transition:left .22s var(--ease),top .22s var(--ease),transform .2s}
 </style>
 </head>
 <body>
@@ -4883,6 +4896,39 @@ $("#vmSlot").addEventListener("click", e => { e.stopPropagation(); e.preventDefa
 $("#vmBack").onclick = () => showView("yt");
 $("#vmPlay").onclick = () => { vtoggle(); $("#vmPlayIc").setAttribute("href", VP.want ? "#i-pause" : "#i-play"); };
 $("#vmX").onclick = () => { vpause(); vMini(false); };
+// Arrastrar el mini video por la app: al soltarlo se pega al borde izquierdo o derecho (la altura se queda donde lo dejes)
+(() => {
+  const mini = $("#vMini"); let st = null, moved = false;
+  const place = (x, y) => { mini.style.setProperty("--vx", x + "px"); mini.style.setProperty("--vy", y + "px"); if (!mini.classList.contains("vm-moved")) mini.classList.add("vm-moved"); };
+  const bounds = () => { const w = mini.offsetWidth, h = mini.offsetHeight, m = 10; return { w, h, m, minY: 64, maxY: Math.max(64, innerHeight - h - 96), maxX: innerWidth - w - m }; };
+  const restore = () => { if (!html.classList.contains("mobile")) return; const s = LS.get("vmPos", null); if (!s) return; const b = bounds(); place(s.side === "l" ? b.m : b.maxX, Math.min(b.maxY, Math.max(b.minY, s.y * innerHeight))); };
+  new MutationObserver(() => { if (!mini.classList.contains("hide")) restore(); }).observe(mini, { attributes: true, attributeFilter: ["class"] });
+  mini.addEventListener("pointerdown", e => {
+    if (!html.classList.contains("mobile") || e.target.closest("button")) return;
+    const r = mini.getBoundingClientRect(); st = { id: e.pointerId, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY }; moved = false;
+  });
+  mini.addEventListener("pointermove", e => {
+    if (!st || e.pointerId !== st.id) return;
+    if (!moved && Math.hypot(e.clientX - st.x0, e.clientY - st.y0) < 8) return;
+    if (!moved) { moved = true; mini.classList.add("vm-drag"); try { mini.setPointerCapture(e.pointerId); } catch {} }
+    const b = bounds();
+    place(Math.min(b.maxX, Math.max(b.m, e.clientX - st.dx)), Math.min(b.maxY, Math.max(b.minY, e.clientY - st.dy)));
+  });
+  const end = e => {
+    if (!st || e.pointerId !== st.id) return; st = null;
+    if (!moved) return;
+    mini.classList.remove("vm-drag");
+    const b = bounds(), r = mini.getBoundingClientRect(), side = r.left + r.width / 2 < innerWidth / 2 ? "l" : "r";
+    place(side === "l" ? b.m : b.maxX, Math.min(b.maxY, Math.max(b.minY, r.top)));
+    LS.set("vmPos", { side, y: r.top / innerHeight });
+    setTimeout(() => { moved = false; }, 60);
+  };
+  mini.addEventListener("pointerup", end); mini.addEventListener("pointercancel", end);
+  // si se arrastró, no cuenta como toque (no abre el video)
+  mini.addEventListener("click", e => { if (moved) { e.stopPropagation(); e.preventDefault(); } }, true);
+  addEventListener("resize", () => { if (mini.classList.contains("vm-moved")) restore(); });
+})();
+
 
 /* ---- Carga del video: MP4 directo → HLS (hls.js) → descarga a la caché (siempre funciona) ---- */
 let hlsLibP = null; const hlsInst = new Map();
@@ -5634,10 +5680,13 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   document.addEventListener("touchstart", pre, { passive: true, capture: true });
   document.addEventListener("pointerdown", pre, { passive: true, capture: true });
 })();
-/* Actualizaciones de la app (Android): se revisan las versiones publicadas en GitHub y se instala la nueva sin salir de ONX */
-(() => {
-  if (!window.OnxAndroid?.version) return;
-  const REPO = "BryanZzzz1/ONX", cur = OnxAndroid.version();
+/* Actualizaciones de la app: se revisan las versiones publicadas en GitHub y se instala la nueva sin salir de ONX.
+   Android: el APK nuevo. Windows: solo ONX.exe (unos 8 MB, verificado con su huella SHA-256); no hace falta volver a instalar todo. */
+(async () => {
+  const AND = !!window.OnxAndroid?.version;
+  let cur = AND ? OnxAndroid.version() : "";
+  if (!AND) { try { const i = await api("/api/winupd/info"); if (!i || !i.supported) return; cur = i.version; } catch { return; } }
+  const REPO = "BryanZzzz1/ONX";
   const num = v => String(v).replace(/^v/i, "").split(/[.\-]/).map(x => parseInt(x) || 0);
   const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
   const row = $("#appUpdRow"), btn = $("#appUpdBtn"), msg = $("#appUpdMsg"); row.classList.remove("hide");
@@ -5645,19 +5694,20 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   let found = null, busy = false;
   const check = async (manual) => {
     try {
-      let tag, url, body = "";
+      let tag, url, body = "", sha = "";
       try {
         const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } });
         if (!r.ok) throw new Error(r.status);
-        const j = await r.json(), as = (j.assets || []).find(a => /android.*\.apk$/i.test(a.name));
-        if (!as) throw new Error("sin APK");
+        const j = await r.json(), as = (j.assets || []).find(a => (AND ? /android.*\.apk$/i : /windows-app\.exe$/i).test(a.name));
+        if (!as) throw new Error("sin archivo");
         tag = j.tag_name || j.name || ""; url = as.browser_download_url; body = j.body;
+        sha = ((j.assets || []).find(a => a.name === as.name + ".sha256") || {}).browser_download_url || "";
       } catch (e1) {
         // GitHub limita la API (o la red del WebView falló): se consulta desde el motor de ONX por la página pública
-        const j = await mapi("appupd", { repo: REPO }); tag = j.tag; url = j.url; body = j.notes;
+        const j = await mapi("appupd", AND ? { repo: REPO } : { repo: REPO, os: "windows" }); tag = j.tag; url = j.url; body = j.notes; sha = j.sha || "";
       }
-      if (url && newer(tag, cur)) {
-        found = { tag, url };
+      if (url && newer(tag, cur) && (AND || sha)) {
+        found = { tag, url, sha };
         $("#appUpdTxt").textContent = "Instalar versión " + tag.replace(/^v/i, "");
         msg.textContent = "Hay una versión nueva";
         const ak = "updAsk." + tag, last = +localStorage.getItem(ak) || 0;
@@ -5680,9 +5730,24 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
   btn.onclick = () => {
     if (busy) return;
     if (!found) { msg.textContent = "Buscando…"; check(true); return; }
-    busy = true; msg.textContent = "Descargando 0%"; OnxAndroid.update(found.url);
+    busy = true; msg.textContent = "Descargando 0%";
+    if (AND) OnxAndroid.update(found.url); else winGo();
   };
-  window.onxUpdate = p => {
+  // Windows: se descarga solo ONX.exe, se verifica y ONX se reinicia con la versión nueva
+  const winGo = async () => {
+    const bar = () => document.querySelector("#usBar i"), poll = setInterval(async () => {
+      try { const s = await mapi("winupd_state"); if (s.state === "download") { msg.textContent = "Descargando " + s.pct + "%"; if (bar()) bar().style.width = s.pct + "%"; } } catch {}
+    }, 600);
+    try {
+      await api("/api/winupd/prepare", { url: found.url, sha_url: found.sha });
+      clearInterval(poll); if (bar()) bar().style.width = "100%"; msg.textContent = "Reiniciando ONX…";
+      await api("/api/winupd/apply", {}).catch(() => {});
+    } catch (e) {
+      clearInterval(poll); busy = false; msg.textContent = "No se pudo actualizar: " + String(e.message || e).slice(0, 80);
+      const g = $("#usGo"); if (g) { g.disabled = false; g.textContent = "Reintentar"; }
+    }
+  };
+  if (AND) window.onxUpdate = p => {
     const ub = document.querySelector("#usBar i"); if (ub && p >= 0 && p <= 100) ub.style.width = p + "%";
     if (p >= 0 && p <= 100) { const g = $("#usGo"); if (g) g.textContent = "Descargando…"; busy = true; }
     if (p >= 0 && p <= 100) msg.textContent = "Descargando " + p + "%";
