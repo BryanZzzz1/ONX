@@ -681,7 +681,10 @@ html.mobile #appAmb{filter:blur(50px) saturate(1.8)}
 .vbox .vload{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.35);transition:opacity .3s;pointer-events:none}
 .vbox .vload.hide{opacity:0;display:grid!important}
 .vbox .vload .spin{width:44px;height:44px;border-width:3px}
-.vl-in{display:flex;flex-direction:column;align-items:center;gap:12px}
+.vl-in{position:relative;display:grid;place-items:center}
+/* la rueda queda justo en el centro; el mensaje y la barra cuelgan debajo sin moverla */
+.vl-in .vl-msg{position:absolute;top:calc(50% + 34px);left:50%;transform:translateX(-50%);width:max-content}
+.vl-in .vl-bar{position:absolute;top:calc(50% + 64px);left:50%;transform:translateX(-50%);width:150px}
 .vl-msg{color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.6);min-height:16px;text-align:center;max-width:420px}
 .vl-bar{width:220px;height:5px;border-radius:5px;background:rgba(255,255,255,.18);overflow:hidden}
 .vl-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc1),var(--acc2));transition:width .3s}
@@ -1319,15 +1322,17 @@ html.mobile .vmini{background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(2
 html.mobile .vmini .vm-slot{border-radius:14px;overflow:hidden}
 html.mobile .vmini .vm-bar{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 /* Mini reproductor (móvil), mismo diseño que el de escritorio: video arriba a todo el ancho, abajo título + artista con pausa y ampliar; la X va dentro del video, en la esquina */
-html.mobile .vmini{width:min(252px,66vw)!important;padding:0!important;border-radius:18px!important;background:rgba(20,16,30,.94)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 18px 44px -12px rgba(0,0,0,.8)!important;overflow:hidden}
+html.mobile .vmini{width:min(220px,58vw)!important;padding:0!important;border-radius:18px!important;background:rgba(20,16,30,.94)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 18px 44px -12px rgba(0,0,0,.8)!important;overflow:hidden}
 html.mobile .vmini .vm-slot{border-radius:0!important}
-html.mobile .vmini .vm-bar{padding:9px 6px 9px 13px!important;gap:2px!important;background:transparent!important}
-html.mobile .vmini .vm-t b{font-size:13px!important}
-html.mobile .vmini .vm-t span{display:block!important;font-size:11.5px!important}
-html.mobile .vmini .vm-bar .icon-btn{width:34px!important;height:34px!important}
+html.mobile .vmini .vm-bar{padding:7px 4px 7px 11px!important;gap:1px!important;background:transparent!important}
+html.mobile .vmini .vm-t b{font-size:12px!important}
+html.mobile .vmini .vload .spin{width:28px!important;height:28px!important;border-width:2.5px!important}
+html.mobile .vmini .vl-msg,html.mobile .vmini .vl-bar{display:none!important}
+html.mobile .vmini .vm-t span{display:block!important;font-size:10.5px!important}
+html.mobile .vmini .vm-bar .icon-btn{width:30px!important;height:30px!important}
 html.mobile .vmini .vm-bar .icon-btn svg{width:17px!important;height:17px!important}
 html.mobile #vmPlay{display:grid!important}
-html.mobile .vmini #vmX{position:absolute;top:8px;right:8px;width:30px!important;height:30px!important;border-radius:50%;background:rgba(0,0,0,.5)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:2;display:grid;place-items:center}
+html.mobile .vmini #vmX{position:absolute;top:7px;right:7px;width:26px!important;height:26px!important;border-radius:50%;background:rgba(0,0,0,.5)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:2;display:grid;place-items:center}
 html.mobile .vmini #vmX svg{width:15px!important;height:15px!important}
 #lyrScroll{touch-action:none}
 #lyrScroll.plain{touch-action:pan-y;overflow-y:auto;overscroll-behavior:contain}
@@ -1399,6 +1404,40 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .selmode .selected::after{content:"✓";position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:var(--acc1);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;z-index:3}
 .sel-top{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1;white-space:nowrap;height:34px;padding:0 14px;border-radius:12px;background:var(--glass2);border:1px solid var(--stroke);color:#fff;font-weight:700;font-size:13px}
 .sel-top svg{flex:none;display:block}
+/* ---- Selector de diseños con vista previa ---- */
+.dz-rows{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.dz-row{display:flex;align-items:center;gap:14px;width:100%;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--stroke);text-align:left;color:inherit}
+.dz-row .dz-ph{flex:none;width:44px;height:70px;border-radius:9px}
+.dz-row .dz-sc{transform:scale(.4583);transform-origin:0 0}
+.dz-row .tx{flex:1;min-width:0}.dz-row .tx small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;font-weight:700}
+.dz-row .tx b{display:block;font-size:15px;margin-top:2px}
+.dz-tabs{display:flex;gap:8px;margin:2px 0 12px;overflow-x:auto}
+.dz-stage{display:flex;gap:16px;align-items:center;padding:12px;border-radius:20px;background:rgba(255,255,255,.05);margin-bottom:14px}
+.dz-big{flex:none;width:120px;height:240px;position:relative}
+.dz-big .dz-ph{width:120px;height:240px;border-radius:18px}
+.dz-big .dz-sc{transform:scale(1.25);transform-origin:0 0}
+.dz-info{min-width:0}.dz-info h4{margin:0 0 6px;font-size:18px}.dz-info p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.dz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dz-opt{display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 6px 8px;border-radius:16px;background:rgba(255,255,255,.05);border:2px solid transparent;color:inherit;font-weight:700;font-size:12.5px;transition:transform .15s,border-color .15s,background .15s}
+.dz-opt:active{transform:scale(.96)}
+.dz-opt.on{border-color:var(--acc2);background:rgba(var(--accRGB),.14)}
+.dz-opt .dz-ph{width:72px;height:128px;border-radius:12px}
+.dz-opt .dz-sc{transform:scale(.75);transform-origin:0 0}
+/* Teléfono dibujado (96×192 en unidades base) */
+.dz-ph{position:relative;overflow:hidden;background:#07040c;border:1.5px solid rgba(255,255,255,.22);box-sizing:border-box}
+.dz-sc{position:absolute;left:0;top:0;width:96px;height:192px;background:radial-gradient(120% 60% at 20% 0%,rgba(var(--accRGB),.55),transparent 60%),linear-gradient(180deg,#160a22,#0a0510)}
+.dz-sc.orig{background:linear-gradient(180deg,#14101a,#0a0810)}
+.dz-sc i,.dz-sc b,.dz-sc div{box-sizing:border-box}
+.dz-cv{position:absolute;border-radius:7px;background:linear-gradient(135deg,var(--acc1),var(--acc2));box-shadow:0 6px 14px -4px rgba(0,0,0,.6)}
+.dz-ln{position:absolute;height:4px;border-radius:3px;background:rgba(255,255,255,.75)}
+.dz-ln.d{background:rgba(255,255,255,.3);height:3px}
+.dz-pl{position:absolute;border-radius:50%;background:#fff}
+.dz-pl.g{background:linear-gradient(135deg,var(--acc1),var(--acc2));box-shadow:0 0 10px rgba(var(--accRGB),.8)}
+.dz-dot{position:absolute;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.55)}
+.dz-bx{position:absolute;border-radius:9px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22)}
+.dz-bx.fl{border-radius:0;border-width:1px 0 0}
+.dz-row0{position:absolute;left:8px;right:8px;height:20px;border-radius:7px;background:rgba(255,255,255,.07)}
+.dz-bar{position:absolute;left:12px;right:12px;height:3px;border-radius:2px;background:rgba(255,255,255,.25)}.dz-bar i{display:block;height:100%;width:40%;border-radius:2px;background:#fff}
 .dlbadge{position:absolute;top:8px;left:8px;z-index:3;display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 7px;border-radius:99px;background:rgba(40,200,150,.78);color:#fff;font-size:11px;font-weight:800;letter-spacing:.2px;border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 16px -6px rgba(0,0,0,.6);pointer-events:none}
 .mcard,.tile{position:relative}
 .tile .dlbadge{top:auto;bottom:6px;left:auto;right:8px;padding:2px 7px 2px 5px;font-size:10px}
@@ -1824,6 +1863,8 @@ html.mobile .tsheet-box{transition:transform .5s cubic-bezier(.2,.9,.25,1.06)}
 .us-card{animation:mdPop .45s cubic-bezier(.2,.9,.25,1.1) both}
 @media (prefers-reduced-motion:reduce){.modal,.us-card,.tsheet.open .tsheet-box>*,.pal-grid .sw-card{animation:none!important}}
 html.mobile #v-settings .set-bar{margin:0 0 6px;padding:4px 0 8px;background:none}
+/* Móvil: el encabezado de cada categoría queda fijo; solo las opciones se deslizan */
+html.mobile #v-settings .set-bar{position:sticky;top:0;z-index:8;margin:0 -14px 8px;padding:6px 14px 10px;background:color-mix(in srgb,var(--bg1,#0c0812) 68%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);border-radius:0 0 20px 20px}
 /* Escritorio: Ajustes en dos paneles. Izquierda: tu cuenta y las categorías. Derecha: el contenido de la categoría elegida */
 html:not(.mobile) #v-settings.active{display:grid;grid-template-columns:292px minmax(0,1fr);column-gap:34px;grid-template-rows:auto 1fr;align-content:start;max-width:1320px}
 html:not(.mobile) #v-settings #setHome{display:block!important;max-width:none;grid-column:1;grid-row:1/span 2;position:sticky;top:0;align-self:start}
@@ -2108,13 +2149,8 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
           </div>
           <div class="panel glass mob-only" id="designPanel" data-cat="look">
             <h4><svg width="19" height="19"><use href="#i-sliders"/></svg>Diseño de la app</h4>
-            <p>Cambia cómo se ven el menú y el reproductor. Se aplica al instante.</p>
-            <div class="label">Menú inferior y mini reproductor</div>
-            <div class="chips" id="navChips"></div>
-            <div class="label">Reproductor a pantalla completa</div>
-            <div class="chips" id="mpChips"></div>
-            <div class="label">Fondo del reproductor</div>
-            <div class="chips" id="bgChips"></div>
+            <p>Toca una opción para ver cómo queda y elegir. Se aplica al instante.</p>
+            <div class="dz-rows" id="dzRows"></div>
           </div>
           <div class="panel glass" data-cat="app">
             <h4><svg width="19" height="19"><use href="#i-set"/></svg><span id="toolsTitle">Herramientas</span></h4>
@@ -5878,14 +5914,66 @@ if (html.classList.contains("mobile")) {
     if (html.dataset.nav === "dock" || html.dataset.nav === "flat") progressUI();
     if ($("#mp").classList.contains("open") && window.__mpSync) window.__mpSync(true);
   };
+  const DZ = [
+    ["nav", "Menú", "navStyle", "classic", NAVS, {
+      classic: ["Clásico", "Mini reproductor flotante y menú en una cápsula de cristal, separados."],
+      dock: ["Unificado", "El mini reproductor y el menú viven juntos en una sola tarjeta."],
+      flat: ["Plano", "Barras rectas de borde a borde, sin esquinas redondeadas."],
+      caps: ["Cápsulas", "Cada sección del menú es su propia cápsula."]}],
+    ["mp", "Reproductor", "mpStyle", "classic", MPS, {
+      classic: ["Clásico", "Portada centrada y controles redondos debajo."],
+      glass: ["Cristal", "Tarjeta de cristal con un botón de reproducir ancho."],
+      carousel: ["Carrusel", "Portadas en fila: ves la anterior y la siguiente."],
+      studio: ["Estudio", "Portada a todo el ancho, texto alineado a la izquierda."],
+      aura: ["Aura", "Portada redonda con halo y un gran botón brillante."],
+      canvas: ["Escena", "La portada llena la parte de arriba y se funde con el fondo."]}],
+    ["bg", "Fondo", "mpBg", "vivid", BGS, {
+      vivid: ["Colores de la portada", "El fondo toma los colores de la canción que suena."],
+      original: ["Oscuro original", "Fondo oscuro neutro, sin tinte."]}]];
+  const dots = (n, y, x0 = 14, x1 = 82) => Array.from({ length: n }, (_, k) => `<i class="dz-dot" style="top:${y}px;left:${n === 1 ? 44 : x0 + k * (x1 - x0) / (n - 1) - 3}px"></i>`).join("");
+  const miniRow = (t, l = 8, w = 80, flat) => `<div class="dz-bx ${flat ? "fl" : ""}" style="left:${l}px;top:${t}px;width:${w}px;height:22px;${flat ? "" : "border-radius:11px"}"></div><i class="dz-cv" style="left:${l + 4}px;top:${t + 4}px;width:14px;height:14px;border-radius:4px"></i><b class="dz-ln" style="left:${l + 22}px;top:${t + 7}px;width:26px"></b><b class="dz-ln d" style="left:${l + 22}px;top:${t + 13}px;width:18px"></b><i class="dz-pl" style="left:${l + w - 18}px;top:${t + 6}px;width:10px;height:10px"></i>`;
+  const bodyRows = `<div class="dz-row0" style="top:14px"></div><div class="dz-row0" style="top:40px"></div><div class="dz-row0" style="top:66px"></div><div class="dz-row0" style="top:92px"></div>`;
+  const MOCK = {
+    nav: {
+      classic: () => bodyRows + miniRow(122) + `<div class="dz-bx" style="left:8px;top:150px;width:80px;height:30px;border-radius:15px"></div>` + dots(4, 162, 20, 76),
+      dock: () => bodyRows + `<div class="dz-bx" style="left:8px;top:120px;width:80px;height:62px;border-radius:16px"></div>` + miniRow(124, 10, 76) + dots(4, 162, 20, 76),
+      flat: () => bodyRows + miniRow(130, 0, 96, true) + `<div class="dz-bx fl" style="left:0;top:154px;width:96px;height:38px"></div>` + dots(4, 168, 16, 80),
+      caps: () => bodyRows + miniRow(124) + [0, 1, 2, 3].map(k => `<div class="dz-bx" style="left:${9 + k * 20}px;top:154px;width:17px;height:24px;border-radius:9px"></div>`).join("") + dots(4, 162, 17, 77)},
+    mp: {
+      classic: () => `<i class="dz-cv" style="left:14px;top:20px;width:68px;height:68px;border-radius:10px"></i><b class="dz-ln" style="left:14px;top:100px;width:50px"></b><b class="dz-ln d" style="left:14px;top:109px;width:30px"></b><div class="dz-bar" style="top:128px"><i></i></div>` + dots(4, 146, 18, 78) + `<i class="dz-pl" style="left:38px;top:154px;width:20px;height:20px"></i>`,
+      glass: () => `<i class="dz-cv" style="left:10px;top:14px;width:76px;height:76px;border-radius:14px"></i><div class="dz-bx" style="left:6px;top:98px;width:84px;height:84px;border-radius:14px"></div><b class="dz-ln" style="left:14px;top:106px;width:46px"></b><b class="dz-ln d" style="left:14px;top:115px;width:28px"></b><div class="dz-bar" style="top:130px;left:14px;right:14px"><i></i></div><i class="dz-pl g" style="left:14px;top:146px;width:68px;height:24px;border-radius:12px"></i>`,
+      carousel: () => `<i class="dz-cv" style="left:-26px;top:34px;width:48px;height:48px;opacity:.5"></i><i class="dz-cv" style="left:74px;top:34px;width:48px;height:48px;opacity:.5"></i><i class="dz-cv" style="left:20px;top:22px;width:56px;height:56px;border-radius:9px"></i><b class="dz-ln" style="left:26px;top:96px;width:44px"></b><b class="dz-ln d" style="left:34px;top:105px;width:28px"></b><div class="dz-bar" style="top:124px"><i></i></div>` + dots(2, 144, 20, 76) + `<i class="dz-pl" style="left:36px;top:140px;width:24px;height:24px"></i>`,
+      studio: () => `<i class="dz-cv" style="left:0;top:0;width:96px;height:96px;border-radius:0"></i><b class="dz-ln" style="left:10px;top:108px;width:52px"></b><b class="dz-ln d" style="left:10px;top:117px;width:32px"></b><div class="dz-bar" style="top:136px"><i></i></div><i class="dz-pl" style="left:10px;top:150px;width:20px;height:20px"></i>` + dots(3, 157, 42, 80),
+      aura: () => `<i class="dz-pl g" style="left:-6px;top:6px;width:108px;height:108px;opacity:.18;filter:blur(8px)"></i><i class="dz-cv" style="left:14px;top:18px;width:68px;height:68px;border-radius:50%"></i><b class="dz-ln" style="left:30px;top:100px;width:36px"></b><b class="dz-ln d" style="left:36px;top:109px;width:24px"></b><div class="dz-bar" style="top:126px"><i></i></div><i class="dz-pl g" style="left:30px;top:140px;width:36px;height:36px"></i>`,
+      canvas: () => `<i class="dz-cv" style="left:0;top:0;width:96px;height:112px;border-radius:0"></i><div style="position:absolute;left:0;top:60px;width:96px;height:56px;background:linear-gradient(transparent,#0a0510)"></div><b class="dz-ln" style="left:10px;top:104px;width:48px"></b><b class="dz-ln d" style="left:10px;top:113px;width:30px"></b><div class="dz-bar" style="top:130px"><i></i></div><i class="dz-bx" style="left:10px;top:146px;width:76px;height:24px;border-radius:12px"></i><i class="dz-pl" style="left:38px;top:149px;width:18px;height:18px"></i>`},
+    bg: {
+      vivid: () => `<i class="dz-cv" style="left:16px;top:30px;width:64px;height:64px;border-radius:9px"></i><b class="dz-ln" style="left:16px;top:108px;width:46px"></b><b class="dz-ln d" style="left:16px;top:117px;width:28px"></b><div class="dz-bar" style="top:136px"><i></i></div><i class="dz-pl" style="left:38px;top:150px;width:20px;height:20px"></i>`,
+      original: () => `<i class="dz-cv" style="left:16px;top:30px;width:64px;height:64px;border-radius:9px"></i><b class="dz-ln" style="left:16px;top:108px;width:46px"></b><b class="dz-ln d" style="left:16px;top:117px;width:28px"></b><div class="dz-bar" style="top:136px"><i></i></div><i class="dz-pl" style="left:38px;top:150px;width:20px;height:20px"></i>`}};
+  const phone = (g, v) => `<div class="dz-ph"><div class="dz-sc ${g === "bg" && v === "original" ? "orig" : ""}">${MOCK[g][v]()}</div></div>`;
+  const cur = key => LS.get(key, DZ.find(x => x[2] === key)[3]);
   const draw = () => {
-    const mk = (id, list, key, dflt) => { const cur = LS.get(key, dflt); $(id).innerHTML = list.map(([v, n]) => `<button class="chip ${cur === v ? "on" : ""}" data-v="${v}">${n}</button>`).join(""); };
-    mk("#navChips", NAVS, "navStyle", "classic"); mk("#mpChips", MPS, "mpStyle", "classic"); mk("#bgChips", BGS, "mpBg", "vivid");
+    const box = $("#dzRows"); if (!box) return;
+    box.innerHTML = DZ.map(([g, t, key, , list, info]) => { const v = cur(key); const nm = info[v] ? info[v][0] : ""; return `<button class="dz-row" type="button" data-g="${g}">${phone(g, info[v] ? v : list[0][0])}<span class="tx"><small>${t}</small><b>${nm}</b></span><span class="set-ch">${icon("i-chev", 16)}</span></button>`; }).join("");
   };
-  [["#navChips", "navStyle", NAVS], ["#mpChips", "mpStyle", MPS], ["#bgChips", "mpBg", BGS]].forEach(([id, key, list]) => $(id).onclick = e => {
-    const b = e.target.closest(".chip"); if (!b) return;
-    LS.set(key, b.dataset.v); apply(); draw(); toast("Diseño: " + list.find(x => x[0] === b.dataset.v)[1]);
-  });
+  let dzTab = "nav";
+  const dzSheet = start => {
+    dzTab = start || "nav";
+    const { el, close } = sheetOpen("dzSheet", `<div class="dl-sheet-hd"><h3>Diseño de la app</h3><button class="btn btn-acc btn-sm" id="dzOk">Listo</button></div><div class="dl-sheet-list" id="dzBody"></div>`);
+    const paint = () => {
+      const [g, t, key, dflt, list, info] = DZ.find(x => x[0] === dzTab), v = cur(key), sel = info[v] ? v : dflt;
+      el.querySelector("#dzBody").innerHTML = `<div class="dz-tabs">${DZ.map(x => `<button class="chip ${x[0] === dzTab ? "on" : ""}" data-t="${x[0]}">${x[1]}</button>`).join("")}</div>
+        <div class="dz-stage"><div class="dz-big">${phone(g, sel)}</div><div class="dz-info"><h4>${info[sel][0]}</h4><p>${info[sel][1]}</p></div></div>
+        <div class="dz-grid">${list.map(([k]) => `<button class="dz-opt ${k === sel ? "on" : ""}" type="button" data-v="${k}">${phone(g, k)}<span>${info[k][0]}</span></button>`).join("")}</div>`;
+    };
+    el.querySelector("#dzBody").onclick = e => {
+      const tb = e.target.closest("[data-t]"); if (tb) { dzTab = tb.dataset.t; return paint(); }
+      const ob = e.target.closest("[data-v]"); if (!ob) return;
+      const key = DZ.find(x => x[0] === dzTab)[2]; LS.set(key, ob.dataset.v); apply(); draw(); paint();
+    };
+    el.querySelector("#dzOk").onclick = close;
+    paint();
+  };
+  $("#dzRows").onclick = e => { const b = e.target.closest("[data-g]"); if (b) dzSheet(b.dataset.g); };
   apply(); draw();
 }
 
