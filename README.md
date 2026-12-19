@@ -54,7 +54,7 @@ Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/l
 
 | | |
 |---|---|
-| ⬇️ **Descargas** | Video hasta 4K/8K y audio MP3 con carátula y metadatos. Playlists completas, cola con progreso y avisos de descarga agrupados. |
+| ⬇️ **Descargas** | Video hasta 4K/8K y audio MP3 con carátula y metadatos. Playlists completas y avisos de descarga agrupados. Un botón abajo del menú aparece mientras se baja algo y abre la cola con el progreso de cada descarga. |
 | 🎵 **Música** | Búsqueda en YouTube Music, artistas, álbumes, playlists, «Me gusta», radio y recomendaciones. Cola, segundo plano y teclas multimedia. |
 | 🎤 **Letras** | Sincronizadas (YouTube Music / LRCLIB) con seguimiento palabra por palabra y a pantalla completa, también en canciones descargadas. |
 | 🎬 **Videos** | Inicio con recomendaciones, búsqueda, modo ambiente, calidad instantánea (Auto / 1080p / 720p / …) con respaldo automático de sonido, mini reproductor flotante, pantalla completa real y **SponsorBlock**. |
@@ -63,7 +63,7 @@ Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/l
 | 🐧 **Linux** | Paquete `.deb` y `.tar.gz` con todo incluido, inicio de sesión con Chrome, Chromium, Edge, Brave o Firefox y actualización desde Ajustes. |
 | 🖥️ **Integración con Windows** | Bandeja del sistema, teclas multimedia, botones en la vista previa de la barra de tareas y mini reproductor. |
 | 🎨 **Tu estilo** | Temas animados, paleta personalizada y modo ambiente en toda la app. |
-| 🔒 **Privado** | Sin nube ni telemetría por defecto (los informes de errores son opcionales y anónimos). El servidor interno solo escucha en `127.0.0.1` con un token. El inicio de sesión de YouTube captura cookies que **solo se guardan en tu dispositivo**. |
+| 🔒 **Privado** | Sin nube ni telemetría por defecto (los informes de errores son opcionales y anónimos). El servidor interno solo escucha en `127.0.0.1` con un token. El inicio de sesión de YouTube captura cookies que **solo se guardan en tu dispositivo**. La versión 3.1.92 pasó una auditoría de seguridad por partes (servidor local, inicio de sesión, motor, interfaz y Android) y se corrigieron los hallazgos. |
 
 ## 💻 La aplicación
 
@@ -82,7 +82,7 @@ Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/l
 </tr>
 <tr>
 <td width="50%"><img src="docs/img/app-cola.png" alt="Cola de reproducción con radio automática"><br><sub><b>Cola y radio automática.</b> Lo que suena ahora y lo que viene después.</sub></td>
-<td width="50%"><img src="docs/img/ui-descargar.png" alt="Pestaña Descargar"><br><sub><b>Descargar.</b> Pega un link (o <code>Ctrl+V</code> en cualquier parte): video hasta 4K/8K, MP3 o playlists completas.</sub></td>
+<td width="50%"><img src="docs/img/ui-descargar.png" alt="Pestaña Descargar"><br><sub><b>Descargas.</b> Pega un link (o <code>Ctrl+V</code> en cualquier parte): video hasta 4K/8K, MP3 o playlists completas. En Videos y Música también hay botones de descarga, y la cola se abre desde el botón de descargas del menú.</sub></td>
 </tr>
 <tr>
 <td colspan="2"><img src="docs/img/ui-bienvenida.png" alt="Bienvenida: conecta tu cuenta de YouTube"><br><sub><b>Primer inicio.</b> Conectar la cuenta es opcional; solo se guardan las cookies, en tu PC.</sub></td>
@@ -91,9 +91,9 @@ Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/l
 
 <div align="center">
 
-<img src="docs/img/ui-temas.png" alt="Ajustes: once paletas y animación del fondo" width="100%">
+<img src="docs/img/ui-temas.png" alt="Ajustes: paletas y animación del fondo" width="100%">
 
-*Ajustes → Apariencia: Medianoche, Neón, Océano, Atardecer, Galaxia, Aurora boreal, Bosque, Sakura, Lava, Monocromo y una paleta personalizada.*
+*Ajustes → Apariencia: Medianoche, Neón, Océano, Atardecer, Galaxia, Aurora boreal, Bosque, Sakura, Lava, Vice City, Monocromo, las variantes PitchBlack y una paleta personalizada.*
 
 </div>
 
