@@ -45,6 +45,18 @@ jobs:
             ONX_COOKIES=/tmp/onxt/cookies.txt ONX_VCACHE=/tmp/onxt/vc ONX_LOG=/tmp/onxt/engine.log \
             timeout 90 "$S/bin/python/bin/python3" -u -s -X utf8 src-tauri/src/music.py | tee /tmp/onxt/out.txt
           grep -q '"ok": *true' /tmp/onxt/out.txt
+      - name: Diagnóstico del motor (búsqueda y reproducción reales)
+        continue-on-error: true
+        run: |
+          S="$PWD/dist/linux/ONX"
+          printf '%s\n' '{"id":1,"cmd":"search","args":{"q":"daft punk one more time","filter":"songs"}}' \
+            '{"id":2,"cmd":"vsearch","args":{"q":"daft punk one more time","limit":5}}' \
+            '{"id":3,"cmd":"aplay","args":{"id":"FGBhQbmPwH8","out":"/tmp/onxt/%(id)s.%(ext)s","q":"normal"}}' \
+            | env -i HOME=/tmp/onxt PATH="$S/bin/yt-dlp:$S/bin/ffmpeg:$S/bin/deno:/usr/bin:/bin" \
+            PYTHONHOME="$S/bin/python" PYTHONPATH="$S/bin/music" PYTHONNOUSERSITE=1 PYTHONIOENCODING=utf-8 \
+            ONX_COOKIES=/tmp/onxt/cookies.txt ONX_VCACHE=/tmp/onxt/vc ONX_LOG=/tmp/onxt/engine.log \
+            timeout 120 "$S/bin/python/bin/python3" -u -s -X utf8 src-tauri/src/music.py | cut -c1-400
+          echo "---- engine.log"; tail -40 /tmp/onxt/engine.log || true
       - uses: actions/upload-artifact@v4
         with:
           name: ONX-linux
