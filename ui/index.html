@@ -797,6 +797,18 @@ html[data-mode="advanced"].lyr-open .titlebar > :not(.brand):not(.wc):not(.grow)
 .popover .danger{color:var(--bad)}
 .popover .hd{font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.8px;padding:8px 12px 4px}
 .qpop{width:380px;padding:10px}
+.qpanel{width:420px;max-height:min(70vh,560px);padding:14px;border-radius:20px;background:var(--pop);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);border-color:var(--stroke2);animation:dlfin .25s var(--spring)}
+.qp-hd{display:flex;align-items:center;gap:10px;padding:0 2px 10px;margin-bottom:6px;border-bottom:1px solid var(--stroke)}
+.qp-hd>div{display:flex;flex-direction:column;min-width:0}
+.qp-hd b{font-size:16px;font-weight:800}
+.qp-hd span{font-size:12px;color:var(--muted);margin-top:1px}
+.qp-hd .btn{margin-left:auto;height:30px;width:auto;padding:0 12px;font-size:12px;white-space:nowrap}
+.qpanel{overflow-x:hidden}
+.qpop.qpanel .job{grid-template-columns:64px minmax(0,1fr) auto;padding:9px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--stroke);margin-bottom:8px}
+.qpop.qpanel .job .job-btns{display:flex;gap:2px}
+.qpop.qpanel .job .icon-btn{width:30px;height:30px;min-width:0;min-height:0;padding:0;display:grid;place-items:center}
+.qpop.qpanel .job .bar{height:6px}
+.qpop.qpanel .job-title{font-weight:700}
 .qpop .job{grid-template-columns:86px 1fr auto;gap:10px;padding:7px;border:0;background:none}
 .qpop .job-title{font-size:13px}
 .modal-bg{position:fixed;inset:0;z-index:90;background:rgba(10,0,20,.55);display:none;place-items:center;backdrop-filter:blur(4px)}
@@ -2330,8 +2342,10 @@ async function api(path, body) {
   const r = await fetch(path, { method: body === undefined ? "GET" : "POST", headers: { "X-Token": TOKEN, "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.error || ("Error " + r.status));
+  if (path === "/api/download") setTimeout(() => { try { poll(); } catch {} }, 0);   // la descarga aparece al instante (sin esperar el siguiente sondeo)
   return j;
 }
+let DLP = 0;   // descargas que se están preparando (buscando la canción, etc.): el botón de descargas aparece ya
 const DLQ = { n: 0, t: 0 };
 /* Selección múltiple: se tocan varios elementos y se quitan/eliminan de una vez */
 const SEL = { on: false, set: new Set(), sel: "", label: "", run: null, ctx: null, acts: null, t0: 0 };
@@ -2541,14 +2555,14 @@ function popover(anchor, items, onPick, cls = "") {
   p.className = "popover show " + cls;
   p.innerHTML = items.map((it, i) => it.hd ? `<div class="hd">${esc(it.hd)}</div>` : `<button data-i="${i}" class="${it.on ? "on" : ""} ${it.danger ? "danger" : ""}">${it.icon ? icon(it.icon, 16) : ""}${esc(it.label)}${it.on ? `<span style="margin-left:auto;display:flex">${icon("i-check", 15)}</span>` : ""}</button>`).join("");
   const r = anchor.getBoundingClientRect();
-  p.style.minWidth = Math.max(190, r.width) + "px"; p.style.right = "auto";
+  p.style.minWidth = Math.max(190, r.width) + "px"; p.style.right = "auto"; p.style.bottom = "auto";
   const h = p.offsetHeight, w = p.offsetWidth;
   p.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
   p.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + "px";
   p.onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; hidePop(); onPick(items[+b.dataset.i]); };
 }
-const hidePop = () => $("#pop").classList.remove("show");
-document.addEventListener("mousedown", e => { if (!e.target.closest("#pop") && !e.target.closest(".dd,.more,#sQueue")) hidePop(); });
+const hidePop = () => { $("#pop").classList.remove("show"); try { dlfSync(); } catch {} };
+document.addEventListener("mousedown", e => { if (!e.target.closest("#pop") && !e.target.closest(".dd,.more,#sQueue,#dlFloat")) hidePop(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { hidePop(); closeModal(); } });
 
 /* ---------- Estado ---------- */
@@ -2914,15 +2928,24 @@ $("#sQueue").onclick = () => {
   if ($("#pop").classList.contains("show") && $("#pop").classList.contains("qpop")) return hidePop();
   showQueuePop();
 };
-function showQueuePop() {
-  const p = $("#pop"), jobs = [...state.jobs].reverse();
-  p.className = "popover show qpop";
-  p.innerHTML = `<div class="hd" style="display:flex;align-items:center">Descargas<button class="btn btn-g btn-sm" id="qpClear" style="margin-left:auto;height:28px;width:auto;padding:0 10px;font-size:12px">Limpiar</button></div>` +
-    (jobs.length ? `<div class="queue" id="qpList"></div>` : `<div class="empty" style="margin:6px">Sin descargas todavía.</div>`);
-  const r = $("#sQueue").getBoundingClientRect();
-  if (jobs.length) renderJobs($("#qpList"), jobs, true);
-  p.style.left = r.left + "px"; p.style.top = Math.max(8, r.top - p.offsetHeight - 8) + "px";
-  $("#qpClear").onclick = () => api("/api/clear", {}).then(poll).then(showQueuePop);
+function showQueuePop(anchor) {
+  const p = $("#pop"), jobs = [...state.jobs].reverse(), a = anchor || $("#sQueue");
+  const act = jobs.filter(j => ACTIVE.includes(j.status)).length, done = jobs.filter(j => j.status === "done").length;
+  p.className = "popover show qpop" + (anchor ? " qpanel" : "");
+  p.innerHTML = `<div class="qp-hd"><div><b>Descargas</b><span id="qpSum"></span></div><button class="btn btn-g btn-sm" id="qpClear">Limpiar terminadas</button></div><div class="queue" id="qpList"></div>`;
+  renderJobs($("#qpList"), jobs, true);
+  qpSummary(jobs);
+  const r = a.getBoundingClientRect();
+  p.style.right = "auto";
+  if (anchor) { p.style.left = (r.right + 12) + "px"; p.style.top = "auto"; p.style.bottom = Math.max(8, innerHeight - r.bottom) + "px"; }
+  else { p.style.bottom = "auto"; p.style.left = r.left + "px"; p.style.top = Math.max(8, r.top - p.offsetHeight - 8) + "px"; }
+  $("#qpClear").onclick = () => api("/api/clear", {}).then(poll);
+  dlfSync();
+}
+function qpSummary(jobs) {
+  const el = $("#qpSum"); if (!el) return;
+  const act = jobs.filter(j => ACTIVE.includes(j.status)).length, done = jobs.filter(j => j.status === "done").length, bad = jobs.filter(j => j.status === "error").length;
+  el.textContent = [act ? act + " en curso" : "", done ? done + " listas" : "", bad ? bad + " con error" : ""].filter(Boolean).join(" · ");
 }
 
 /* ================= Lista de trabajos (compartida) ================= */
@@ -2975,9 +2998,9 @@ function moveNav() {
 /* Escritorio: botón de descargas abajo del menú; solo aparece mientras se baja algo (o mientras se está en esa vista) */
 function dlfSync() {
   const f = $("#dlFloat"); if (!f) return;
-  const n = parseInt($("#aBadge").textContent) || 0;
-  f.classList.toggle("hide", !n && aView !== "download");
-  f.classList.toggle("busy", n > 0); f.classList.toggle("on", aView === "download");
+  const n = (parseInt($("#aBadge").textContent) || 0) + DLP, open = $("#pop").classList.contains("show") && $("#pop").classList.contains("qpop");
+  f.classList.toggle("hide", !n && !open);
+  f.classList.toggle("busy", n > 0); f.classList.toggle("on", open);
   $("#dlFloatBadge").textContent = n; $("#dlFloatBadge").classList.toggle("hide", !n);
 }
 function showView(v) {
@@ -3345,7 +3368,7 @@ async function poll() {
       lastSig = sig;
       if (aView === "download" || aView === "library" || html.dataset.mode !== "advanced") renderJobs($("#aQueue"), jobs, false);
       if (window.dlSheetRefresh) window.dlSheetRefresh(jobs);
-      if ($("#pop").classList.contains("qpop") && $("#pop").classList.contains("show") && $("#qpList")) renderJobs($("#qpList"), jobs, true);
+      if ($("#pop").classList.contains("qpop") && $("#pop").classList.contains("show") && $("#qpList")) { renderJobs($("#qpList"), jobs, true); qpSummary(jobs); }
       renderZone(false); renderBottom();
       if (aView === "settings" || html.dataset.mode !== "advanced") renderSettings();
     }
@@ -3670,6 +3693,11 @@ async function toggleLike(t) {
   catch (e) { needsLogin(e.message) || /iniciar sesión/i.test(e.message) ? openLogin({ reason: "Inicia sesión para usar Me gusta y tu biblioteca de YouTube Music." }) : toast(e.message, true); }
 }
 async function downloadTrack(t, inPlaylist) {
+  DLP++; dlfSync();
+  try { return await downloadTrack0(t, inPlaylist); }
+  finally { try { await poll(); } catch {} DLP--; dlfSync(); }
+}
+async function downloadTrack0(t, inPlaylist) {
   if (!t) return;
   if (t.path) return html.classList.contains("mobile") ? toast("Ya está descargada") : api("/api/reveal", { path: t.path });
   if (isDl(t)) { if (!inPlaylist) toast("«" + shortTitle(t.title) + "» ya está descargada"); return; }
@@ -6049,7 +6077,10 @@ if (html.classList.contains("mobile")) {
 /* Escritorio: el botón de descargas abre la vista de descargas; al arrancar se vuelve a donde estabas (Videos por defecto) */
 (() => {
   if (document.documentElement.classList.contains("mobile")) return;
-  $("#dlFloat").onclick = () => document.querySelector('.nav[data-view="download"]').click();
+  $("#dlFloat").onclick = () => {
+    if ($("#pop").classList.contains("show") && $("#pop").classList.contains("qpop")) return hidePop();
+    showQueuePop($("#dlFloat"));
+  };
   const v = LS.get("lastView", "videos");
   (document.querySelector(`.nav[data-view="${v}"]`) || document.querySelector('.nav[data-view="videos"]')).click();
 })();
