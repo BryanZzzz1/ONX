@@ -26,9 +26,16 @@ find "$STAGE/bin/music" -name "__pycache__" -type d -prune -exec rm -rf {} + || 
 echo "== yt-dlp, ffmpeg y deno"
 curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux -o "$STAGE/bin/yt-dlp/yt-dlp"
 chmod +x "$STAGE/bin/yt-dlp/yt-dlp"
-curl -fsSL https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o "$OUT/ff.txz"
 mkdir "$OUT/ff"
-tar -xJf "$OUT/ff.txz" -C "$OUT/ff" --strip-components=1
+if curl -fsSL --connect-timeout 20 --retry 2 https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz -o "$OUT/ff.txz"; then
+  tar -xJf "$OUT/ff.txz" -C "$OUT/ff" --strip-components=1
+else
+  echo "johnvansickle.com no responde; uso BtbN"
+  curl -fsSL --retry 3 https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz -o "$OUT/ff.txz"
+  tar -xJf "$OUT/ff.txz" -C "$OUT/ff" --strip-components=1
+  cp "$OUT/ff/bin/ffmpeg" "$OUT/ff/bin/ffprobe" "$OUT/ff/"
+  cp "$OUT/ff/LICENSE.txt" "$OUT/ff/GPLv3.txt" 2>/dev/null || true
+fi
 cp "$OUT/ff/ffmpeg" "$OUT/ff/ffprobe" "$STAGE/bin/ffmpeg/"
 cp "$OUT/ff/GPLv3.txt" "$STAGE/licencias/FFmpeg-GPLv3.txt" 2>/dev/null || true
 curl -fsSL https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip -o "$OUT/deno.zip"
