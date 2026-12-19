@@ -249,17 +249,15 @@ code{font-family:Consolas,monospace;font-size:12px;background:rgba(255,255,255,.
 .nav.active{color:#fff}
 .nav.active svg{color:var(--acc2)}
 .nav .badge{margin-left:auto;background:var(--accent);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px}
-/* Barra lateral plegable (escritorio): solo iconos, con botón para desplegar y plegar */
+/* Barra lateral plegable (escritorio): solo iconos; el botón está arriba, junto al logo */
 #advanced{transition:grid-template-columns .35s var(--ease)}
-#advanced.coll{grid-template-columns:68px 1fr}
-.side-tgl{display:none;margin-top:auto;align-items:center;gap:14px;height:42px;padding:0 14px;border-radius:12px;color:var(--dim);font-weight:600;width:100%;transition:color .2s,background .2s}
-html:not(.mobile) .side-tgl{display:flex}
-.side-tgl:hover{color:#fff;background:var(--glass3)}
-.side-tgl svg{flex:none;transform:rotate(180deg);transition:transform .35s var(--ease)}
-#advanced.coll .side-tgl svg{transform:none}
-html:not(.mobile) #advanced.coll .side .nav,html:not(.mobile) #advanced.coll .side-tgl{font-size:0;gap:0;justify-content:center;padding:0}
-html:not(.mobile) #advanced.coll .side .nav .badge{position:absolute;top:2px;right:2px;margin:0;font-size:10px;padding:0 5px}
-html:not(.mobile) #advanced.coll .side{padding-left:12px;padding-right:12px}
+#advanced.sidec{grid-template-columns:68px 1fr}
+.side-tgl{width:34px;height:34px;min-height:0;margin-left:-2px;color:var(--muted)}
+.side-tgl:hover{color:#fff}
+.side-tgl svg{transition:transform .3s var(--ease)}
+html.mobile .side-tgl{display:none!important}
+html:not(.mobile) #advanced.sidec .side .nav{font-size:0;gap:0;justify-content:center;padding:0}
+html:not(.mobile) #advanced.sidec .side .nav .badge{position:absolute;top:2px;right:2px;margin:0;font-size:10px;padding:0 5px}
 .side hr{border:0;border-top:1px solid var(--stroke);margin:10px 4px}
 .side .foot{margin-top:auto;font-size:11px;color:var(--dim);padding:8px 14px;line-height:1.6}
 .amain{overflow:auto;padding:10px 26px 40px 10px;min-height:0}
@@ -361,9 +359,8 @@ h3{font-size:16px;font-weight:700;margin:24px 0 12px;display:flex;align-items:ce
 .acc-pop .ap-l{border-top:1px solid var(--stroke);padding:6px}
 /* Ventanas y paneles se agrandan en pantallas grandes (pantalla completa) */
 .modal{max-height:92vh;overflow:auto}
-@media (min-width:1500px){html:not(.mobile) .modal{zoom:1.18}html:not(.mobile) .sheetx .tsheet-box{zoom:1.18}html:not(.mobile) .acc-pop{zoom:1.12}}
-@media (min-width:1900px){html:not(.mobile) .modal{zoom:1.35}html:not(.mobile) .sheetx .tsheet-box{zoom:1.35}html:not(.mobile) .acc-pop{zoom:1.25}}
-@media (min-width:2400px){html:not(.mobile) .modal{zoom:1.6}html:not(.mobile) .sheetx .tsheet-box{zoom:1.6}html:not(.mobile) .acc-pop{zoom:1.45}}
+@media (min-width:1500px){html:not(.mobile) .modal{width:min(620px,92vw)}html:not(.mobile) .acc-pop{width:320px}}
+@media (min-width:1900px){html:not(.mobile) .modal{width:min(680px,92vw)}html:not(.mobile) .acc-pop{width:340px}}
 
 /* ================= MÚSICA ================= */
 .art{position:relative;border-radius:8px;overflow:hidden;flex:none;background:var(--c1,#2a2233);display:grid;place-items:center;color:rgba(255,255,255,.75)}
@@ -1787,12 +1784,7 @@ html:not(.mobile) .sheetx .dl-sheet-list{min-height:80px}
 .set-row:last-child{border-bottom:0}
 .set-row:active,.set-row:hover{background:rgba(255,255,255,.07)}
 .set-ic{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--acc1),var(--acc2))}
-.set-ic.ic-account{background:linear-gradient(135deg,#ff5f6d,#ff9a5a)}
-.set-ic.ic-look{background:linear-gradient(135deg,#a855f7,#6366f1)}
-.set-ic.ic-music{background:linear-gradient(135deg,#f43f8e,#fb7185)}
-.set-ic.ic-taste{background:linear-gradient(135deg,#ef4444,#f97316)}
-.set-ic.ic-dl{background:linear-gradient(135deg,#10b981,#06b6d4)}
-.set-ic.ic-app{background:linear-gradient(135deg,#64748b,#94a3b8)}
+.set-ic svg{color:inherit}
 .set-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .set-tx b{font-size:15.5px;font-weight:700}
 .set-tx small{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1821,23 +1813,32 @@ html.mobile .tsheet-box{transition:transform .5s cubic-bezier(.2,.9,.25,1.06)}
 .us-card{animation:mdPop .45s cubic-bezier(.2,.9,.25,1.1) both}
 @media (prefers-reduced-motion:reduce){.modal,.us-card,.tsheet.open .tsheet-box>*,.pal-grid .sw-card{animation:none!important}}
 html.mobile #v-settings .set-bar{margin:0 0 6px;padding:4px 0 8px;background:none}
-/* Escritorio: Ajustes aprovecha todo el ancho (tarjetas en cuadrícula que se adaptan al tamaño de la ventana) */
-html:not(.mobile) #v-settings #setHome{max-width:none}
-html:not(.mobile) .set-prof{padding:26px 30px;gap:22px}
-html:not(.mobile) .set-av{width:84px;height:84px;font-size:34px}
-html:not(.mobile) .set-pt b{font-size:22px}
-html:not(.mobile) .set-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px;margin-top:18px;background:none;border:0;border-radius:0;overflow:visible}
-html:not(.mobile) .set-row{padding:20px 20px;border:1px solid var(--stroke,rgba(255,255,255,.1));border-radius:22px;background:rgba(255,255,255,.04);transition:transform .2s var(--ease,ease),background .2s,border-color .2s}
-html:not(.mobile) .set-row:last-child{border-bottom:1px solid var(--stroke,rgba(255,255,255,.1))}
-html:not(.mobile) .set-row:hover{transform:translateY(-3px);background:rgba(255,255,255,.08);border-color:var(--stroke2,rgba(255,255,255,.2))}
-html:not(.mobile) .set-ic{width:46px;height:46px;border-radius:15px}
-html:not(.mobile) .set-tx b{font-size:16.5px}
-html:not(.mobile) #v-settings .set-bar{margin-bottom:6px}
-html:not(.mobile) #v-settings #setPanels{max-width:none}
-/* En pantallas grandes Ajustes se escala para llenar el ancho (sin franja vacía a la derecha) */
-@media (min-width:1500px){html:not(.mobile) #v-settings{zoom:1.15}}
-@media (min-width:1900px){html:not(.mobile) #v-settings{zoom:1.3}}
-@media (min-width:2400px){html:not(.mobile) #v-settings{zoom:1.55}}
+/* Escritorio: Ajustes en dos paneles. Izquierda: tu cuenta y las categorías. Derecha: el contenido de la categoría elegida */
+html:not(.mobile) #v-settings.active{display:grid;grid-template-columns:292px minmax(0,1fr);column-gap:34px;grid-template-rows:auto 1fr;align-content:start;max-width:1320px}
+html:not(.mobile) #v-settings #setHome{display:block!important;max-width:none;grid-column:1;grid-row:1/span 2;position:sticky;top:0;align-self:start}
+html:not(.mobile) #v-settings #setHome h1{font-size:26px;margin:2px 0 2px}
+html:not(.mobile) #v-settings #setHome>.sub{margin-bottom:16px}
+html:not(.mobile) #v-settings .set-bar{display:flex;grid-column:2;grid-row:1;margin:2px 0 14px;padding:0}
+html:not(.mobile) #v-settings #setBack{display:none}
+html:not(.mobile) #v-settings .set-bar h2{font-size:24px}
+html:not(.mobile) #v-settings #setPanels{display:grid;grid-column:2;grid-row:2;max-width:880px;min-width:0;align-content:start;align-items:start}
+html:not(.mobile) .set-prof{padding:14px 16px;gap:14px;border-radius:18px;margin-top:0}
+html:not(.mobile) .set-av{width:54px;height:54px;font-size:22px}
+html:not(.mobile) .set-pt b{font-size:16px}
+html:not(.mobile) .set-pt small{font-size:12px}
+html:not(.mobile) .set-ch{display:none}
+html:not(.mobile) .set-list{gap:3px;margin-top:12px;padding:0;background:none;border:0;border-radius:0;overflow:visible}
+html:not(.mobile) .set-row{padding:10px 12px;gap:12px;border:0;border-radius:12px;position:relative;transition:background .18s}
+html:not(.mobile) .set-row:last-child{border:0}
+html:not(.mobile) .set-row:hover{background:rgba(255,255,255,.06)}
+html:not(.mobile) .set-row.on{background:rgba(var(--accRGB),.16)}
+html:not(.mobile) .set-row.on::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--accent)}
+html:not(.mobile) .set-row .set-ch{display:none}
+html:not(.mobile) .set-ic{width:36px;height:36px;border-radius:11px;background:rgba(var(--accRGB),.16);color:var(--acc2)}
+html:not(.mobile) .set-row.on .set-ic{background:var(--accent);color:#fff}
+html:not(.mobile) .set-tx b{font-size:14px}
+html:not(.mobile) .set-tx small{font-size:11.5px}
+html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
 </style>
 </head>
 <body>
@@ -1877,6 +1878,7 @@ html:not(.mobile) #v-settings #setPanels{max-width:none}
   <symbol id="i-caret" viewBox="0 0 24 24"><path fill="currentColor" d="M7 10h10l-5 6z"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M12 3.5 2.5 20h19z"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 10v4m0 3v.01"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-sidebar" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 4.5v15" stroke="currentColor" stroke-width="1.8" fill="none"/></symbol>
   <symbol id="i-compact" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="7.5" y="9" width="9" height="6" rx="1.5" fill="currentColor"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="m6.5 9.5 5.5 5.5 5.5-5.5"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r="1.3" fill="currentColor"/><circle cx="4.8" cy="12" r="1.3" fill="currentColor"/><circle cx="4.8" cy="17.5" r="1.3" fill="currentColor"/></symbol>
@@ -1909,7 +1911,8 @@ html:not(.mobile) #v-settings #setPanels{max-width:none}
 <div class="win" id="win">
   <!-- ============ BARRA DE TÍTULO PROPIA ============ -->
   <header class="titlebar" id="titlebar" data-drag>
-    <div class="brand" data-drag><span class="logo-w"><svg class="logo"><use href="#logo"/></svg><svg class="lo-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0b0b12" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" d="M5.5 9.8a9.6 9.6 0 0 1 4-2.3M18.5 9.8a9.6 9.6 0 0 0-3-1.9M8.3 13a5.6 5.6 0 0 1 2-1.2M15.7 13a5.6 5.6 0 0 0-1.4-1.1M12 16.4h.01M4.5 4.5l15 15"/></svg></span><div data-drag>ONX</div></div>
+    <div class="brand" data-drag><span class="logo-w"><svg class="logo"><use href="#logo"/></svg><svg class="lo-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0b0b12" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" d="M5.5 9.8a9.6 9.6 0 0 1 4-2.3M18.5 9.8a9.6 9.6 0 0 0-3-1.9M8.3 13a5.6 5.6 0 0 1 2-1.2M15.7 13a5.6 5.6 0 0 0-1.4-1.1M12 16.4h.01M4.5 4.5l15 15"/></svg></span><div data-drag>ONX</div>
+    <button class="icon-btn adv-only side-tgl" id="sideTgl" data-tip="Plegar menú" type="button"><svg width="19" height="19"><use href="#i-sidebar"/></svg></button></div>
     <div class="seg glass simple-only" id="tabs">
       <span class="ind"></span>
       <button class="on" data-tab="video">Video</button>
@@ -1963,7 +1966,6 @@ html:not(.mobile) #v-settings #setPanels{max-width:none}
       <button class="nav hide" data-view="watch" id="navWatch"><svg width="21" height="21"><use href="#i-playo"/></svg>Reproduciendo</button>
       <hr>
       <button class="nav" data-view="settings"><svg width="21" height="21"><use href="#i-gear"/></svg>Ajustes</button>
-      <button class="side-tgl" id="sideTgl" type="button"><svg width="20" height="20"><use href="#i-chev"/></svg>Plegar menú</button>
     </nav>
     <main class="amain" id="amain">
       <section class="view active" id="v-download">
@@ -2460,7 +2462,7 @@ function popover(anchor, items, onPick, cls = "") {
   p.className = "popover show " + cls;
   p.innerHTML = items.map((it, i) => it.hd ? `<div class="hd">${esc(it.hd)}</div>` : `<button data-i="${i}" class="${it.on ? "on" : ""} ${it.danger ? "danger" : ""}">${it.icon ? icon(it.icon, 16) : ""}${esc(it.label)}${it.on ? `<span style="margin-left:auto;display:flex">${icon("i-check", 15)}</span>` : ""}</button>`).join("");
   const r = anchor.getBoundingClientRect();
-  p.style.minWidth = Math.max(190, r.width) + "px";
+  p.style.minWidth = Math.max(190, r.width) + "px"; p.style.right = "auto";
   const h = p.offsetHeight, w = p.offsetWidth;
   p.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
   p.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + "px";
@@ -2907,6 +2909,7 @@ function showView(v) {
   if (v === "library" && (!lib.length || Date.now() - (window._libT || 0) > 20000)) { window._libT = Date.now(); loadLibrary(); }
   if (v === "settings") { cacheSize(); renderAppearance(); mgSummary(); try { if (state && state.config) renderSettings(); } catch {} }   // se repinta siempre al entrar: antes podía quedar vacío hasta que algo cambiara
   if (v === "videos" && !$("#vRoot").children.length) openVideosPage({ page: "home" });
+  if (v === "settings" && !setCat && !html.classList.contains("mobile")) setTimeout(() => setOpen("account"), 0);   // escritorio: siempre hay una categoría abierta
   if (typeof yv !== "undefined") vMini(v !== "yt" && !!VP.cur && VP.want);
   if (v === "music" && !$("#mRoot").children.length) { M.page = "home"; renderMusic(); loadMusic(); }
   $("#amain").scrollTop = 0; still(); moveNav(); syncBar();
@@ -3202,7 +3205,9 @@ function sessionChipRender() {
   const ini = (YTP.name || "Y").trim().charAt(0).toUpperCase();
   av.innerHTML = `<b>${esc(ini)}</b>` + (YTP.thumb ? `<img src="${esc(YTP.thumb)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : "");
 }
+$("#sessionChip").addEventListener("mousedown", () => { const q = $("#pop"); $("#sessionChip")._was = q.classList.contains("show") && q.classList.contains("acc-pop"); }, true);
 $("#sessionChip").onclick = () => {
+  if ($("#sessionChip")._was) { $("#sessionChip")._was = false; return; }   // el clic que cierra el menú no lo vuelve a abrir
   if (!(state.session && state.config?.cookies === "session")) return openLogin({});
   const p = $("#pop");
   if (p.classList.contains("show") && p.classList.contains("acc-pop")) return hidePop();
@@ -3212,7 +3217,7 @@ $("#sessionChip").onclick = () => {
     <div class="ap-st ok"><i></i>${state.refreshing ? "Renovando la sesión…" : "Sesión activa"}</div>
     <div class="ap-l"><button data-a="switch">${icon("i-user", 16)}Cambiar de cuenta o canal</button><button data-a="renew">${icon("i-key", 16)}Renovar sesión</button><button data-a="acc">${icon("i-sliders", 16)}Cuenta y sesión</button><button data-a="out" class="danger">${icon("i-x", 16)}Cerrar sesión</button></div>`;
   const r = $("#sessionChip").getBoundingClientRect();
-  p.style.minWidth = "0"; p.style.left = Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + "px"; p.style.top = (r.bottom + 6) + "px";
+  p.style.minWidth = "0"; p.style.left = "auto"; p.style.right = Math.max(8, innerWidth - r.right) + "px"; p.style.top = (r.bottom + 6) + "px";
   p.onclick = e => {
     const b = e.target.closest("[data-a]"); if (!b) return; hidePop();
     const a = b.dataset.a;
@@ -5537,12 +5542,10 @@ yv.addEventListener("timeupdate", () => {
   const adv = $("#advanced"), tg = $("#sideTgl");
   const apply = () => {
     const c = !!LS.get("sidec", false);
-    adv.classList.toggle("coll", c);
-    tg.lastChild.textContent = c ? "" : "Plegar menú";
-    tg.querySelector("svg").style.transform = "";
+    adv.classList.toggle("sidec", c);
+    tg.dataset.tip = c ? "Desplegar menú" : "Plegar menú";
     document.querySelectorAll(".side .nav").forEach(n => { if (c) n.dataset.tip = n.textContent.replace(/\d+$/, "").trim(); else delete n.dataset.tip; });
-    tg.dataset.tip = c ? "Desplegar menú" : "";
-    setTimeout(() => { try { moveNav(); } catch {} window.dispatchEvent(new Event("resize")); }, 380);
+    setTimeout(() => { try { moveNav(); } catch {} }, 380);
   };
   tg.onclick = () => { LS.set("sidec", !LS.get("sidec", false)); apply(); };
   apply();
@@ -6082,7 +6085,7 @@ const SET_CATS = [
 ];
 let setCat = "";
 function setOpen(c, fromPop) {
-  setCat = c || "";
+  setCat = c || (html.classList.contains("mobile") ? "" : "account");   // en escritorio siempre hay una categoría abierta
   const v = $("#v-settings"); v.dataset.cat = setCat;
   const cat = SET_CATS.find(x => x[0] === setCat);
   $("#setTitle").textContent = cat ? cat[2] : ""; $("#setSub").textContent = cat ? cat[3] : "";
@@ -6103,7 +6106,7 @@ function setHomeRender() {
     taste: (() => { const t = tasteGet(); const n = t.artists.length + t.genres.length; return n ? n + " elegido" + (n === 1 ? "" : "s") + " · " + [...t.artists, ...t.genres].slice(0, 3).join(", ") : SET_CATS[3][3]; })(),
   };
   const cats = SET_CATS.filter(c => !(c[0] === "look" && false));
-  list.innerHTML = cats.map(([k, ic, t, d]) => `<button class="set-row" data-cat="${k}" type="button"><span class="set-ic ic-${k}">${icon(ic, 20)}</span><span class="set-tx"><b>${t}</b><small>${esc(dyn[k] || d)}</small></span><span class="set-ch">${icon("i-chev", 18)}</span></button>`).join("");
+  list.innerHTML = cats.map(([k, ic, t, d]) => `<button class="set-row${k === setCat ? " on" : ""}" data-cat="${k}" type="button"><span class="set-ic ic-${k}">${icon(ic, 20)}</span><span class="set-tx"><b>${t}</b><small>${esc(dyn[k] || d)}</small></span><span class="set-ch">${icon("i-chev", 18)}</span></button>`).join("");
   const prof = $("#setProf");
   const ini = (state.session ? (YTP.name || "Y") : "I").trim().charAt(0).toUpperCase();
   const av = YTP.thumb && state.session ? `<img src="${esc(YTP.thumb)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : "";
