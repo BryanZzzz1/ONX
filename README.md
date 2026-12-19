@@ -8,7 +8,7 @@
 
 <br>
 
-[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.83-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
+[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.84-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
 [![Licencia](https://img.shields.io/badge/Licencia-MIT-f472b6?style=for-the-badge)](LICENSE)
 
 ![Rust](https://img.shields.io/badge/Rust-edici%C3%B3n%202024-dea584?style=flat-square&logo=rust&logoColor=black)
@@ -185,7 +185,7 @@ Más detalle en [`PRIVACIDAD.md`](PRIVACIDAD.md).
 
 ## 🧭 Roadmap
 
-Estado actual: **v3.1.83**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
+Estado actual: **v3.1.84**. El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
 
 **✅ Hecho**
 - [x] Descargador con cola, playlists y máxima calidad
@@ -195,9 +195,9 @@ Estado actual: **v3.1.83**. El detalle y las prioridades están en [`ROADMAP.md`
 - [x] Compilación automática en GitHub Actions
 - [x] Migración a **Tauri 2**
 - [x] **Android**: APK con música y video en segundo plano y actualizador integrado
-- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.83)
+- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.84)
 - [x] Modo sin conexión, calidad WiFi/datos y canciones descargadas reconocidas en el móvil
-- [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.83), descargas verificadas, modo sin conexión automático y sección «Administrar música»
+- [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.84), descargas verificadas, modo sin conexión automático y sección «Administrar música»
 
 **🔧 v3.2 · Estabilizar**
 - [ ] Firma de código del instalador (evitar el aviso de SmartScreen)
@@ -277,7 +277,7 @@ y [wry](https://github.com/tauri-apps/wry).
 
 ## 🧪 Estado y contacto
 
-Versión **3.1.83**. Si encuentras un problema, abre un [*issue*](https://github.com/BryanZzzz1/ONX/issues) e indica:
+Versión **3.1.84**. Si encuentras un problema, abre un [*issue*](https://github.com/BryanZzzz1/ONX/issues) e indica:
 
 - **Windows:** tu versión de Windows y, si puedes, el contenido de `%USERPROFILE%\.onx\engine.log`.
 - **Android:** modelo del teléfono, versión de Android y qué canción, video o playlist falló.

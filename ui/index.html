@@ -651,6 +651,7 @@ body.has-track .pbar{display:grid}
 .ch-tile .ch-av{width:46px;height:46px;font-size:18px;border:0}.ch-tile b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch-tile small{color:var(--muted);font-size:12px}
 .ch-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 html.mobile .ch-ban{height:110px}html.mobile .ch-hd{flex-wrap:wrap}html.mobile .ch-av{width:68px;height:68px;font-size:26px}html.mobile .ch-tx h2{font-size:20px}
+html.mobile .ch-hd{padding:0 6px 12px;gap:12px}html.mobile .ch-tx{flex:1 1 0;min-width:0}html.mobile .ch-tx h2{white-space:normal}html.mobile #chSave{flex:1 0 100%;justify-content:center;height:42px}html.mobile .ch-desc{margin:0 6px 14px}html.mobile .ch-tiles{grid-template-columns:1fr}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 16px}
 .vcard{cursor:pointer;border-radius:14px;padding:6px;transition:background .2s,transform .3s var(--spring);animation:zin .45s var(--ease) backwards}
 .vcard:hover{background:var(--glass);transform:translateY(-3px)}
@@ -1057,7 +1058,14 @@ html.mobile .win,html.mobile body{background:var(--bg1,#0b0a10)}
 /* video: reproductor más chico con esquinas redondas y solo título, me gusta y guardar */
 html.mobile #v-yt .vbox-wrap{margin:4px 2px 0;position:relative;top:auto;background:none}
 html.mobile #v-yt .vbox{border-radius:20px;box-shadow:0 18px 40px -16px rgba(0,0,0,.8)}
-html.mobile .yt-ch,html.mobile .yt-desc,html.mobile #ytAmbB,html.mobile #ytCine{display:none!important}
+html.mobile .yt-desc,html.mobile #ytAmbB,html.mobile #ytCine{display:none!important}
+/* Canal del video (móvil): fila tocable arriba de los botones, abre la página del canal */
+html.mobile .yt-bar{flex-wrap:wrap!important}
+html.mobile .yt-ch{display:flex!important;align-items:center;gap:12px;flex:1 0 100%!important;margin:0 0 2px!important;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+html.mobile .yt-ch .av2{width:38px;height:38px}
+html.mobile .yt-ch b{font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.mobile .yt-ch.chl::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-top:2px solid var(--muted);transform:rotate(45deg);flex:none}
+html.mobile .yt-bar .pill{flex:1 1 0}
 html.mobile .yt-title{font-size:19px;font-weight:800;margin-top:14px;padding:0 2px}
 html.mobile .yt-bar{margin-top:12px;gap:10px;flex-wrap:nowrap}
 html.mobile .yt-bar .pill{flex:1;justify-content:center;height:44px;font-size:14px}
@@ -1233,6 +1241,8 @@ html.mobile button:focus,html.mobile button:focus-visible{outline:none}
 /* Ajustes (móvil): paneles calmados, sin el desenfoque que dejaba ver cambiar los colores del fondo */
 html.mobile #v-settings .panel{backdrop-filter:blur(22px) saturate(1.35)!important;-webkit-backdrop-filter:blur(22px) saturate(1.35)!important;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 12px 30px -14px rgba(0,0,0,.6);animation:none!important}
 html.mobile #v-settings.active{animation:none}
+html.mobile body.set-home #amain{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
+html.mobile body.set-home .set-row{padding-top:11px;padding-bottom:11px}
 html.mobile #v-settings .panel>h4 svg{color:var(--acc2)}
 html.mobile #v-settings .swatches .sw-card{transition:none}
 /* v10: avisos centrados y de cristal; fila Letra · Radio · Descargar en tres columnas iguales */
@@ -1387,7 +1397,8 @@ html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{disp
 .selmode .trk,.selmode .card,.selmode .mcard,.selmode .tile{cursor:pointer;position:relative}
 .selmode .selected{outline:2px solid var(--acc1);outline-offset:-2px;background:rgba(var(--accRGB),.2)!important}
 .selmode .selected::after{content:"✓";position:absolute;top:8px;right:8px;width:22px;height:22px;border-radius:50%;background:var(--acc1);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;z-index:3}
-.sel-top{height:34px;padding:0 14px;border-radius:12px;background:var(--glass2);border:1px solid var(--stroke);color:#fff;font-weight:700;font-size:13px}
+.sel-top{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1;white-space:nowrap;height:34px;padding:0 14px;border-radius:12px;background:var(--glass2);border:1px solid var(--stroke);color:#fff;font-weight:700;font-size:13px}
+.sel-top svg{flex:none;display:block}
 .dlbadge{position:absolute;top:8px;left:8px;z-index:3;display:inline-flex;align-items:center;gap:4px;padding:3px 9px 3px 7px;border-radius:99px;background:rgba(40,200,150,.78);color:#fff;font-size:11px;font-weight:800;letter-spacing:.2px;border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 16px -6px rgba(0,0,0,.6);pointer-events:none}
 .mcard,.tile{position:relative}
 .tile .dlbadge{top:auto;bottom:6px;left:auto;right:8px;padding:2px 7px 2px 5px;font-size:10px}
@@ -2909,7 +2920,8 @@ function showView(v) {
   if (v === "library" && (!lib.length || Date.now() - (window._libT || 0) > 20000)) { window._libT = Date.now(); loadLibrary(); }
   if (v === "settings") { cacheSize(); renderAppearance(); mgSummary(); try { if (state && state.config) renderSettings(); } catch {} }   // se repinta siempre al entrar: antes podía quedar vacío hasta que algo cambiara
   if (v === "videos" && !$("#vRoot").children.length) openVideosPage({ page: "home" });
-  if (v === "settings" && !setCat && !html.classList.contains("mobile")) setTimeout(() => setOpen("account"), 0);   // escritorio: siempre hay una categoría abierta
+  if (v === "settings" && !setCat && !html.classList.contains("mobile")) setTimeout(() => setOpen("account"), 0);
+  setTimeout(() => { try { setHomeLock(); } catch {} }, 0);   // escritorio: siempre hay una categoría abierta
   if (typeof yv !== "undefined") vMini(v !== "yt" && !!VP.cur && VP.want);
   if (v === "music" && !$("#mRoot").children.length) { M.page = "home"; renderMusic(); loadMusic(); }
   $("#amain").scrollTop = 0; still(); moveNav(); syncBar();
@@ -6097,7 +6109,10 @@ function setOpen(c, fromPop) {
   if (setCat === "account") try { accountsRefresh(true); } catch {}
   $("#amain")?.scrollTo?.({ top: 0 });
   window.scrollTo?.(0, 0);
+  setHomeLock();
 }
+/* Móvil: la pantalla inicial de Ajustes no se desliza (las categorías sí) */
+function setHomeLock() { document.body.classList.toggle("set-home", aView === "settings" && !setCat && html.classList.contains("mobile")); }
 window.addEventListener("popstate", () => { if (setCat) setOpen("", true); });
 function setHomeRender() {
   const list = $("#setList"); if (!list) return;
