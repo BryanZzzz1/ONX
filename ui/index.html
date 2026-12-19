@@ -1276,6 +1276,9 @@ html.mobile body.vid-on .side,html.mobile body.vid-on .vmini,html.mobile body.vi
 html.mobile body.vid-on .glass,html.mobile body.vid-on .panel{background-color:rgba(28,20,44,.9)}
 html.mobile body.vid-on .tile,html.mobile body.vid-on .mcard{animation:none!important}
 html.mobile body.vid-on .pbar{display:none!important}
+body.vid-hide .pbar{display:none!important}
+html.mobile body.vid-hide.has-track .amain{padding-bottom:calc(120px + var(--sab,0px))}
+html.mobile body.vid-hide .vmini{bottom:calc(98px + var(--sab,0px))!important}
 html.mobile body.vid-on .vmini{bottom:calc(98px + var(--sab,0px))!important}
 html.mobile body.vid-on.has-track .amain{padding-bottom:calc(120px + var(--sab,0px))}
 /* Animaciones ligeras (solo opacidad y movimiento: no repintan el cristal) */
@@ -2976,6 +2979,7 @@ function showView(v) {
   if (typeof yv !== "undefined") vMini(v !== "yt" && !!VP.cur && VP.want);
   if (v === "music" && !$("#mRoot").children.length) { M.page = "home"; renderMusic(); loadMusic(); }
   $("#amain").scrollTop = 0; still(); moveNav(); syncBar();
+  try { window._vidOn && window._vidOn(); } catch {}
 }
 document.querySelectorAll(".nav").forEach(n => n.onclick = () => {
   // «Videos» y «Viendo» son la misma pestaña: con un video abierto alterna entre el reproductor y la lista
@@ -6181,6 +6185,18 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
 (() => {
   if (!document.documentElement.classList.contains("mobile")) return;
   const upd = () => { const on = typeof VP !== "undefined" && !!VP.cur && VP.want && (aView === "yt" || !$("#vMini").classList.contains("hide")); document.body.classList.toggle("vid-on", on); };
+  setInterval(() => { if (!document.hidden) upd(); }, 1000); upd();
+})();
+
+/* Todas las plataformas: con un video en pantalla (pestaña «Viendo») o sonando en la ventanita se oculta la barra de música,
+   aunque antes sonara música. Se actualiza al cambiar de pestaña, no solo cada segundo. */
+(() => {
+  const upd = () => {
+    const vm = !$("#vMini").classList.contains("hide");
+    const on = typeof VP !== "undefined" && !!VP.cur && (aView === "yt" || (VP.want && vm));
+    document.body.classList.toggle("vid-hide", on);
+  };
+  window._vidOn = upd;
   setInterval(() => { if (!document.hidden) upd(); }, 1000); upd();
 })();
 

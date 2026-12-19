@@ -2146,15 +2146,124 @@ def c_vrelated(a):
     log(f"recomendaciones de {vid}: {len(vids)}")
     return {"videos": vids}
 
+def _vx_views(t):
+    """«186 vistas», «12 mil vistas», «1,2 M de vistas», «3.4K views» → número."""
+    m = re.match(r"\s*([\d.,]+)\s*(mil millones|mil|millones|mill\.?|M|K|B)?", t or "", re.I)
+    if not m:
+        return ""
+    num = m.group(1)
+    suf = (m.group(2) or "").lower()
+    if suf:
+        num = num.replace(",", ".")
+        if num.count(".") > 1:
+            num = num.replace(".", "")
+        mult = {"mil": 1e3, "k": 1e3, "m": 1e6, "mill": 1e6, "mill.": 1e6, "millones": 1e6, "mil millones": 1e9, "b": 1e9}.get(suf, 1)
+        try:
+            return str(int(float(num) * mult))
+        except ValueError:
+            return ""
+    return re.sub(r"\D", "", num)
+
+
+def _vx_lockup(r):
+    """Tarjeta de video del formato nuevo de YouTube (lockupViewModel), que ya usa el inicio de la web."""
+    vid = r.get("contentId")
+    if not vid or len(str(vid)) != 11 or r.get("contentType") not in (None, "LOCKUP_CONTENT_TYPE_VIDEO"):
+        return None
+    md = (r.get("metadata") or {}).get("lockupMetadataViewModel") or {}
+    title = (md.get("title") or {}).get("content") or ""
+    rows = ((md.get("metadata") or {}).get("contentMetadataViewModel") or {}).get("metadataRows") or []
+    parts = [[(x.get("text") or {}).get("content", "") for x in (row.get("metadataParts") or [])] for row in rows]
+    ch = parts[0][0] if parts and parts[0] else ""
+    views = ""
+    for row in parts[1:]:
+        for t in row:
+            if re.search(r"vistas|views|visualizaciones", t, re.I):
+                views = _vx_views(t)
+    cid = ""
+    _e = []
+    _vx_walk(md, "browseEndpoint", _e)
+    if _e:
+        cid = _e[0].get("browseId") or ""
+    dur, live = 0, False
+    badges = []
+    _vx_walk(r.get("contentImage"), "thumbnailBadgeViewModel", badges)
+    for b in badges:
+        t = b.get("text") or ""
+        if re.fullmatch(r"(\d{1,2}:)?\d{1,2}:\d{2}", t.strip()):
+            dur = _vx_secs(t)
+        elif re.search(r"live|directo|vivo", t, re.I):
+            live = True
+    if not title:
+        return None
+    return {"kind": "video", "id": vid, "title": title, "channel": ch, "channelId": cid or None, "duration": dur,
+            "views": int(views) if views else None, "thumb": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg", "live": live}
+
+
+def _vx_home(limit=40):
+    """«Recomendados para ti» con la API de YouTube directa y tu sesión (0,5 s) en vez de yt-dlp. [] si no hay sesión o falla."""
+    import requests
+    if not (COOKIES and os.path.isfile(COOKIES)):
+        return []
+    try:
+        cookie = cookie_header(COOKIES)
+        ck = dict(kv.split("=", 1) for kv in cookie.split("; ") if "=" in kv)
+        if not (ck.get("SAPISID") or ck.get("__Secure-3PAPISID")):
+            return []
+        au = str(_ok_load().get("au") or "0")
+        page = _acc_page()
+        ctx = dict(_YTX_WEB)
+        out, seen, cont = [], set(), None
+        for _ in range(3):
+            h = {"cookie": cookie, "authorization": _sid_authorization(ck, "https://www.youtube.com"), "x-goog-authuser": au,
+                 "origin": "https://www.youtube.com", "x-origin": "https://www.youtube.com", "x-youtube-bootstrap-logged-in": "true",
+                 "x-youtube-client-name": "1", "x-youtube-client-version": ctx["clientVersion"], "content-type": "application/json",
+                 "user-agent": _YTX_UA_WEB}
+            if page:
+                h["x-goog-pageid"] = page
+            body = {"context": {"client": ctx}}
+            body.update({"continuation": cont} if cont else {"browseId": "FEwhat_to_watch"})
+            r = requests.post("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false", json=body, headers=h, timeout=10)
+            if r.status_code != 200:
+                raise RuntimeError(f"HTTP {r.status_code}")
+            d = r.json()
+            cards = []
+            vr = []
+            _vx_walk(d, "videoRenderer", vr)
+            cards += [_vx_card(x) for x in vr]
+            lk = []
+            _vx_walk(d, "lockupViewModel", lk)
+            cards += [_vx_lockup(x) for x in lk]
+            for c in cards:
+                if c and c["id"] not in seen and c["title"]:
+                    seen.add(c["id"])
+                    out.append(c)
+            if len(out) >= limit:
+                break
+            tok = []
+            _vx_walk(d, "continuationCommand", tok)
+            cont = (tok[0].get("token") if tok else None)
+            if not cont:
+                break
+        return out[:limit]
+    except Exception as e:  # noqa: BLE001
+        log(f"vx inicio: {str(e)[:150]}")
+        return []
+
+
 def c_vhome(a):
     """Inicio: recomendaciones de tu cuenta; si no hay sesión, mezclas de lo último que viste."""
     out, source = [], ""
     if COOKIES and os.path.isfile(COOKIES):
-        try:
-            out = _flat("https://www.youtube.com/feed/recommended", 40)
+        out = _vx_home(40)
+        if out:
             source = "Recomendados para ti"
-        except Exception:
-            out = []
+        else:
+            try:
+                out = _flat("https://www.youtube.com/feed/recommended", 40)   # respaldo: yt-dlp
+                source = "Recomendados para ti"
+            except Exception:
+                out = []
     if not out:
         seen = set()
         for sid in (a.get("seeds") or [])[:3]:

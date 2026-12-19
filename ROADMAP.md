@@ -1,6 +1,6 @@
 # 🧭 Roadmap de ONX
 
-Estado actual: **v3.1.89** (Windows 10/11 64 bits, Linux x86_64 y Android 11+; las tres en la misma versión). Este documento lista lo que viene y en qué orden.
+Estado actual: **v3.1.90** (Windows 10/11 64 bits, Linux x86_64 y Android 11+; las tres en la misma versión). Este documento lista lo que viene y en qué orden.
 Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcado como hecho está garantizado.
 
 ## ✅ Hecho (v3.x)
@@ -16,23 +16,27 @@ Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcad
 - [x] Migración a Tauri 2 y **Android** (APK por GitHub Releases; música y video en segundo plano, actualizador integrado, QuickJS)
 - [x] Importar de YouTube Music: playlists, «Me gusta», artistas y álbumes; playlists por link
 - [x] Modo sin conexión **automático**, calidad WiFi/datos, canciones descargadas reconocidas, selección múltiple y sección «Administrar música»
-- [x] **Motor propio de reproducción** (v3.1.43–3.1.89): audio y video con consulta directa a YouTube (~0,1–0,7 s en vez de 10–30 s), descarga por tramos, calidad real visible, búsqueda y «Mix» de videos sin yt-dlp; yt-dlp queda de respaldo
+- [x] **Motor propio de reproducción** (v3.1.43–3.1.90): audio y video con consulta directa a YouTube (~0,1–0,7 s en vez de 10–30 s), descarga por tramos, calidad real visible, búsqueda y «Mix» de videos sin yt-dlp; yt-dlp queda de respaldo
 - [x] Descargas verificadas al terminar (tamaño, MP4 completo, duración) y corrección de canciones que traían la versión de video
 - [x] Avisos de actualización automáticos (al abrir, al volver y al recuperar red)
-- [x] **Linux** (v3.1.87–3.1.89): `.deb` (Ubuntu/Debian) y `.tar.gz` con instalador (Arch/Omarchy/Fedora), compilados en GitHub Actions con prueba del motor; inicio de sesión con Firefox y Chromium/Chrome/Edge/Brave; actualización desde la app; el `.deb` instala WebKitGTK y GStreamer
-- [x] Archivos de caché de música vacíos o cortados se descartan y se vuelven a bajar (v3.1.89)
-- [x] **Informes de errores** opcionales y anónimos a Supabase (apagados por defecto, botón «Reportar», datos limpiados antes de enviar y reporte general en SQL; v3.1.89)
+- [x] **Linux** (v3.1.87–3.1.90): `.deb` (Ubuntu/Debian) y `.tar.gz` con instalador (Arch/Omarchy/Fedora), compilados en GitHub Actions con prueba del motor; inicio de sesión con Firefox y Chromium/Chrome/Edge/Brave; actualización desde la app; el `.deb` instala WebKitGTK y GStreamer
+- [x] Archivos de caché de música vacíos o cortados se descartan y se vuelven a bajar (v3.1.90)
+- [x] **Informes de errores** opcionales y anónimos a Supabase (apagados por defecto, botón «Reportar», datos limpiados antes de enviar y reporte general en SQL; v3.1.90)
 - [x] Cuentas ONX con Supabase (sincronización) implementadas, pero **apagadas** desde v3.1.35 (`ACCOUNTS_ON = false`)
 
 ## 🔧 v3.2 · Estabilizar
 
-- [ ] **Pendientes tras el uso real (v3.1.89):** corregir los errores que salgan con la app en uso; probar en el teléfono lo que solo se verificó en la PC (reproducción HLS de respaldo, insignias y diálogos, lag con video)
-- [ ] «Recomendados para ti» del inicio de Videos (necesita sesión) todavía usa yt-dlp: moverlo al motor propio
+- [ ] **Pendientes tras el uso real (v3.1.90):** corregir los errores que salgan con la app en uso; probar en el teléfono lo que solo se verificó en la PC (reproducción HLS de respaldo, insignias y diálogos, lag con video)
+- [x] «Recomendados para ti» del inicio de Videos ahora usa el motor propio con tu sesión (sin lanzar yt-dlp, que queda solo de respaldo)
 - [ ] Medir el lag con video en el teléfono; si persiste, reemplazar más usos de yt-dlp
-- [ ] Confirmar la causa por la que a veces no aparecía el aviso de actualización (hay respaldo desde la 3.1.89)
+- [ ] Confirmar la causa por la que a veces no aparecía el aviso de actualización (hay respaldo desde la 3.1.90)
 - [ ] Fase 1 del plan InnerTube: búsqueda y páginas de YouTube Music propias en lugar de `ytmusicapi`, y capa de proveedores (ver `docs/INNERTUBE-ESTUDIO.md`)
 
 - [ ] Firma de código del instalador y del `.exe` (evitar el aviso de SmartScreen)
+  - Opciones: SignPath Foundation (gratis para código abierto, la firma se hace desde GitHub Actions) o un certificado de Certum para código abierto (de pago). Firmar no quita al instante el aviso de SmartScreen: la reputación se construye con las descargas.
+- [ ] **Android: evitar la advertencia de Play Protect** al instalar fuera de Google Play: registrarse como desarrollador verificado en la Android Developer Console (paquete `com.onx.app` y la clave de firma actual), no cambiar nunca la clave de firma y pulsar «Analizar app» en el primer aviso. Pendiente confirmar con una captura cuál es el aviso exacto
+- [ ] Publicar en `winget` (`winget install ONX`), que no pasa por revisión de contenido
+- [ ] Evaluar repositorios de apps libres para Android (IzzyOnDroid / F-Droid); Google Play y Microsoft Store quedan descartadas por ahora
 - [ ] Actualizador integrado: avisos de ONX ya hechos; falta actualizar yt-dlp sin reinstalar
 - [ ] Pruebas en Windows 10 limpio y en equipos sin WebView2
 - [ ] Mejor manejo de errores de YouTube (cambios del sitio, límites, videos con restricción de edad)
@@ -58,6 +62,7 @@ Migrar a **Tauri 2** para tener una misma base de código en todas las plataform
 - [x] **Windows** (sigue siendo la plataforma principal)
 - [x] **Linux** x86_64 (`.deb` y `.tar.gz`); pendiente: AppImage/Flatpak, ARM64 y más pruebas
 - [ ] **macOS** (Apple Silicon)
+  - Plan: 1) compilar en GitHub Actions (macOS Apple Silicon) con `.app` en `.dmg`/`.zip` y la misma prueba de arranque del motor que Linux; 2) incluir Python, FFmpeg, Deno y yt-dlp para Mac; 3) adaptar la barra de título (botones de ventana de Mac); 4) probar en un Mac real (no se puede emular macOS en Windows: la licencia de Apple solo lo permite en equipos Apple); 5) firma y notarización con cuenta de Apple Developer (99 USD al año), sin ella Mac muestra «está dañada» y hay que abrirla con clic derecho → Abrir
 - [x] **Android** (APK distribuido por GitHub, no por Google Play; pendiente: PiP, descargas en primer plano y CI del APK)
 - [ ] **iOS** (por definir según las restricciones de Apple)
 - [ ] Sincronizar biblioteca y «Me gusta» entre dispositivos (opcional y sin servidores propios)
