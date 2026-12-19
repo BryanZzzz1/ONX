@@ -366,8 +366,10 @@ def c_appupd(a):
     falla, la página pública de «releases» (sin límite de peticiones)."""
     import requests
     repo = a.get("repo") or "BryanZzzz1/ONX"
-    win = a.get("os") == "windows"
-    pat = r"windows-app\.exe$" if win else r"android.*\.apk$"
+    osn = a.get("os")
+    win = osn == "windows"
+    pat = r"windows-app\.exe$" if win else (r"linux-app$" if osn == "linux" else r"android.*\.apk$")
+    what = "windows-app\\.exe" if win else ("linux-app" if osn == "linux" else r"android[^\"]*\.apk")
     h = {"User-Agent": "ONX-updater", "Accept": "application/vnd.github+json"}
     try:
         r = requests.get(f"https://api.github.com/repos/{repo}/releases?per_page=10", headers=h, timeout=10)
@@ -388,9 +390,9 @@ def c_appupd(a):
         raise UserError("No se pudo consultar las versiones publicadas.")
     tag = m.group(1)
     page = requests.get(f"https://github.com/{repo}/releases/expanded_assets/{tag}", headers={"User-Agent": "ONX-updater"}, timeout=10).text
-    ap = re.search(r'href="(/' + re.escape(repo) + r'/releases/download/[^"]*' + (r"windows-app\.exe" if win else r"android[^\"]*\.apk") + r')"', page, re.I)
+    ap = re.search(r'href="(/' + re.escape(repo) + r'/releases/download/[^"]*' + what + r')"', page, re.I)
     if not ap:
-        raise UserError("La versión publicada no trae " + ("la actualización de Windows." if win else "APK de Android."))
+        raise UserError("La versión publicada no trae " + ("la actualización de Windows." if win else ("la actualización de Linux." if osn == "linux" else "APK de Android.")))
     sh = re.search(r'href="(' + re.escape(ap.group(1)) + r'\.sha256)"', page)
     return {"tag": tag, "url": "https://github.com" + ap.group(1), "sha": ("https://github.com" + sh.group(1)) if sh else "", "notes": "", "via": "web"}
 
@@ -409,9 +411,10 @@ def c_winupd(a):
     import hashlib
     import requests
     url, shau, dest = a.get("url") or "", a.get("sha_url") or "", a.get("dest") or ""
-    if not (url.startswith(_UPD_BASE) and shau.startswith(_UPD_BASE) and url.endswith("windows-app.exe") and shau == url + ".sha256"):
+    lin = url.endswith("linux-app")
+    if not (url.startswith(_UPD_BASE) and shau.startswith(_UPD_BASE) and (url.endswith("windows-app.exe") or lin) and shau == url + ".sha256"):
         raise UserError("Dirección de actualización no válida.")
-    if os.path.basename(dest) != "ONX.exe.new":
+    if os.path.basename(dest) != ("onx.new" if lin else "ONX.exe.new"):
         raise UserError("Destino de actualización no válido.")
     _WINUPD.update(state="download", pct=0, err="")
     part = dest + ".part"
@@ -435,7 +438,7 @@ def c_winupd(a):
             raise UserError("La descarga no coincide con su huella de verificación; no se instalará.")
         with open(part, "rb") as f:
             head = f.read(2)
-        if head != b"MZ" or os.path.getsize(part) < 2_000_000:
+        if head != (b"\x7f" + b"E" if lin else b"MZ") or os.path.getsize(part) < 2_000_000:
             raise UserError("El archivo descargado no es válido.")
         os.replace(part, dest)
         _WINUPD.update(state="ready", pct=100)

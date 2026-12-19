@@ -28,6 +28,11 @@ jobs:
           chmod +x empaquetar-linux.sh
           VER=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
           ./empaquetar-linux.sh "$VER"
+      - name: Archivo de actualización automática (solo el programa, como el de Windows)
+        run: |
+          VER=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          cp src-tauri/target/release/onx "dist/ONX-$VER-linux-app"
+          (cd dist && sha256sum "ONX-$VER-linux-app" > "ONX-$VER-linux-app.sha256")
       - name: Prueba del motor incluido (como lo arranca la app)
         run: |
           S="$PWD/dist/linux/ONX"

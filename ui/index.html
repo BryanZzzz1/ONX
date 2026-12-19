@@ -6296,8 +6296,8 @@ function refreshHomeReco() { try { if (M.page === "home" && aView === "music") {
    Android: el APK nuevo. Windows: solo ONX.exe (unos 8 MB, verificado con su huella SHA-256); no hace falta volver a instalar todo. */
 (async () => {
   const AND = !!window.OnxAndroid?.version;
-  let cur = AND ? OnxAndroid.version() : "";
-  if (!AND) { try { const i = await api("/api/winupd/info"); if (!i || !i.supported) return; cur = i.version; } catch { return; } }
+  let cur = AND ? OnxAndroid.version() : "", OSK = "windows";
+  if (!AND) { try { const i = await api("/api/winupd/info"); if (!i || !i.supported) return; cur = i.version; OSK = i.os || "windows"; } catch { return; } }
   const REPO = "BryanZzzz1/ONX";
   window._onxVer = cur; try { setHomeRender(); } catch {}
   const num = v => String(v).replace(/^v/i, "").split(/[.\-]/).map(x => parseInt(x) || 0);
@@ -6312,7 +6312,7 @@ function refreshHomeReco() { try { if (M.page === "home" && aView === "music") {
         const r = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=10`, { headers: { Accept: "application/vnd.github+json" } });
         if (!r.ok) throw new Error(r.status);
         // la versión más nueva que SÍ trae el archivo de este sistema (una publicación solo de Android no estorba a Windows)
-        const pat = AND ? /android.*\.apk$/i : /windows-app\.exe$/i;
+        const pat = AND ? /android.*\.apk$/i : OSK === "linux" ? /linux-app$/i : /windows-app\.exe$/i;
         let j = null, as = null;
         for (const rel of await r.json()) { if (rel.draft || rel.prerelease) continue; const a = (rel.assets || []).find(x => pat.test(x.name)); if (a) { j = rel; as = a; break; } }
         if (!as) throw new Error("sin archivo");
@@ -6320,7 +6320,7 @@ function refreshHomeReco() { try { if (M.page === "home" && aView === "music") {
         sha = ((j.assets || []).find(a => a.name === as.name + ".sha256") || {}).browser_download_url || "";
       } catch (e1) {
         // GitHub limita la API (o la red del WebView falló): se consulta desde el motor de ONX por la página pública
-        const j = await mapi("appupd", AND ? { repo: REPO } : { repo: REPO, os: "windows" }); tag = j.tag; url = j.url; body = j.notes; sha = j.sha || "";
+        const j = await mapi("appupd", AND ? { repo: REPO } : { repo: REPO, os: OSK }); tag = j.tag; url = j.url; body = j.notes; sha = j.sha || "";
       }
       if (url && newer(tag, cur) && (AND || sha)) {
         found = { tag, url, sha };

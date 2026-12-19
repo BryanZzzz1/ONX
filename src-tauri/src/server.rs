@@ -119,6 +119,13 @@ fn winupd_dest() -> Option<PathBuf> {
         let _ = std::fs::remove_file(&probe);
         return Some(dir.join("ONX.exe.new"));
     }
+    #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
+    {
+        // Linux: se descarga a la carpeta de datos del usuario (siempre escribible); al aplicar se copia sobre el programa
+        let d = util::app_dir().join("update");
+        std::fs::create_dir_all(&d).ok()?;
+        return Some(d.join("onx.new"));
+    }
     #[allow(unreachable_code)]
     None
 }
@@ -158,9 +165,49 @@ fn winupd_apply(app: &Arc<App>) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(windows))]
+/// Linux: copia el `onx` descargado sobre el programa instalado (con pkexec si la carpeta es del sistema, como /opt/onx
+/// del .deb) y lo vuelve a abrir cuando este se cierre.
+#[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
+fn winupd_apply(app: &Arc<App>) -> Result<(), String> {
+    use std::process::Command;
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let new = util::app_dir().join("update").join("onx.new");
+    let ok = std::fs::metadata(&new).map(|m| m.len() > 2_000_000).unwrap_or(false);
+    if !ok {
+        return Err("No hay una actualización descargada.".into());
+    }
+    let dir = exe.parent().ok_or("Ruta de instalación no válida.")?;
+    let probe = dir.join(".onx-write-test");
+    let writable = std::fs::write(&probe, b"x").is_ok();
+    let _ = std::fs::remove_file(&probe);
+    // $1 = nuevo, $2 = programa instalado. Copia al lado y renombra (se puede sustituir un programa en marcha).
+    let script = r#"cp -f "$1" "$2.new" && chmod 755 "$2.new" && mv -f "$2.new" "$2""#;
+    let st = if writable {
+        Command::new("sh").args(["-c", script, "sh"]).arg(&new).arg(&exe).status()
+    } else {
+        Command::new("pkexec").args(["sh", "-c", script, "sh"]).arg(&new).arg(&exe).status()
+    }
+    .map_err(|e| format!("No se pudo aplicar la actualización: {e}"))?;
+    if !st.success() {
+        return Err(if writable { "No se pudo copiar la actualización.".into() } else { "No se autorizó la actualización (hace falta la contraseña de administrador).".into() });
+    }
+    let _ = std::fs::remove_file(&new);
+    app.music.shutdown();
+    let pids: Vec<u32> = app.jobs.lock().unwrap().list.iter().filter_map(|j| j.pid).collect();
+    for pid in pids {
+        util::kill_tree(pid);
+    }
+    // Pasados unos segundos (el puerto local debe quedar libre) se abre la versión nueva
+    let _ = Command::new("sh").args(["-c", r#"sleep 3; exec "$0""#]).arg(&exe)
+        .stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| format!("No se pudo reiniciar ONX: {e}"))?;
+    Ok(())
+}
+
+#[cfg(not(any(windows, all(unix, not(target_os = "macos"), not(target_os = "android")))))]
 fn winupd_apply(_app: &Arc<App>) -> Result<(), String> {
-    Err("Solo disponible en Windows.".into())
+    Err("No disponible en este sistema.".into())
 }
 
 pub fn start() -> (Arc<App>, String) {
@@ -609,8 +656,9 @@ fn handle(app: &Arc<App>, mut req: Request) {
             send_json(req, 200, json!({"ok": ok}));
         }
         (Method::Get, "/api/winupd/info") => {
-            let ok = cfg!(windows) && !cfg!(target_os = "android") && winupd_dest().is_some();
-            send_json(req, 200, json!({"supported": ok, "version": env!("CARGO_PKG_VERSION")}));
+            let ok = !cfg!(target_os = "android") && winupd_dest().is_some();
+            let os = if cfg!(windows) { "windows" } else { "linux" };
+            send_json(req, 200, json!({"supported": ok, "version": env!("CARGO_PKG_VERSION"), "os": os}));
         }
         (Method::Post, "/api/winupd/prepare") => {
             // La descarga y la verificación las hace el motor; aquí solo se decide dónde queda (junto al programa)
