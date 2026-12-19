@@ -442,7 +442,7 @@ def c_winupd(a):
             raise UserError("El archivo descargado no es válido.")
         os.replace(part, dest)
         _WINUPD.update(state="ready", pct=100)
-        return {"ok": True}
+        return {"ok": True, "sha": want}
     except Exception as e:  # noqa: BLE001
         try:
             os.remove(part)
@@ -1812,11 +1812,29 @@ def _cookie_jar():
     return jar
 
 
+_OK_HOSTS = ("googlevideo.com", "youtube.com", "ytimg.com", "googleusercontent.com", "ggpht.com", "google.com", "gstatic.com")
+
+
+def _host_ok(u):
+    """https y un servidor de YouTube/Google (o subdominio). Sirve para el proxy de video y para bajar portadas."""
+    from urllib.parse import urlparse
+    try:
+        p = urlparse(u)
+        h = (p.hostname or "").lower()
+    except ValueError:
+        return False
+    return p.scheme == "https" and any(h == d or h.endswith("." + d) for d in _OK_HOSTS)
+
+
 def _rewrite_m3u8(text, base, headers):
     from urllib.parse import urljoin
 
     def reg(u):
-        return _register(urljoin(base, u), headers)
+        full = urljoin(base, u)
+        # Solo se registran direcciones https de YouTube/Google: una lista maliciosa no puede pedir file:, loopback ni servidores ajenos
+        if not _host_ok(full):
+            return ""
+        return _register(full, headers)
     out = []
     for line in text.splitlines():
         t = line.strip()
@@ -2410,6 +2428,8 @@ def _vcached(vid):
 
 def c_vpre(a):
     """Precarga la consulta de un video (al tocarlo/verlo en pantalla) para que abra al instante."""
+    if not re.fullmatch(r"[\w-]{11}", a.get("id") or ""):
+        raise UserError("Video no válido.")
     threading.Thread(target=lambda: _vcached(a["id"]), daemon=True).start()
     return {"ok": True}
 
@@ -2418,6 +2438,8 @@ def c_vinfo(a):
     """Datos y streams de un video para verlo dentro de ONX, con TODAS las calidades disponibles
     (así cambiar de 1080p a 360p es instantáneo, sin volver a consultar a YouTube)."""
     vid = a["id"]
+    if not re.fullmatch(r"[\w-]{11}", vid or ""):
+        raise UserError("Video no válido.")
     want = int(a.get("height") or 720)
     sb = {}
     th = threading.Thread(target=lambda: sb.setdefault("s", sponsor_segments(vid)), daemon=True)
@@ -2863,8 +2885,10 @@ def _square_cover(url):
     for u in urls:
         for attempt in range(2):
             try:
+                if not _host_ok(u):
+                    break
                 r = requests.get(u, timeout=15)
-                if r.status_code != 200 or len(r.content) < 2000:
+                if r.status_code != 200 or len(r.content) < 2000 or len(r.content) > 12_000_000:
                     break
                 if Image is None:
                     if r.content[:2] == b"\xff\xd8":
@@ -3559,12 +3583,16 @@ def serve(port_file=None):
             pass
 
         def do_POST(self):
-            if self.headers.get("X-ONX-Token") != token or self.path != "/cmd":
+            import hmac
+            if not hmac.compare_digest(self.headers.get("X-ONX-Token") or "", token) or self.path != "/cmd":
                 self.send_response(403)
                 self.end_headers()
                 return
             try:
-                msg = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+                n = int(self.headers.get("Content-Length") or 0)
+                if n < 0 or n > 2_000_000:
+                    raise ValueError("tamano")
+                msg = json.loads(self.rfile.read(n) or b"{}")
             except ValueError:
                 self.send_response(400)
                 self.end_headers()

@@ -165,6 +165,9 @@ fn winupd_apply(app: &Arc<App>) -> Result<(), String> {
     Ok(())
 }
 
+/// Huella SHA-256 de la actualización que el motor verificó al descargarla (solo en memoria: el archivo de la carpeta del usuario no es de fiar).
+static UPD_SHA: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
 /// Linux: copia el `onx` descargado sobre el programa instalado (con pkexec si la carpeta es del sistema, como /opt/onx
 /// del .deb) y lo vuelve a abrir cuando este se cierre.
 #[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
@@ -176,16 +179,21 @@ fn winupd_apply(app: &Arc<App>) -> Result<(), String> {
     if !ok {
         return Err("No hay una actualización descargada.".into());
     }
+    let sha = UPD_SHA.lock().unwrap().clone();
+    if sha.len() != 64 || !sha.chars().all(|c| c.is_ascii_hexdigit()) {
+        return Err("Vuelve a descargar la actualización: no se pudo comprobar su huella.".into());
+    }
     let dir = exe.parent().ok_or("Ruta de instalación no válida.")?;
     let probe = dir.join(".onx-write-test");
     let writable = std::fs::write(&probe, b"x").is_ok();
     let _ = std::fs::remove_file(&probe);
     // $1 = nuevo, $2 = programa instalado. Copia al lado y renombra (se puede sustituir un programa en marcha).
-    let script = r#"cp -f "$1" "$2.new" && chmod 755 "$2.new" && mv -f "$2.new" "$2""#;
+    // $3 = huella. Se comprueba sobre la copia ya hecha (no sobre el archivo del usuario), así nadie puede cambiarlo entre la comprobación y la instalación.
+    let script = r#"cp -f "$1" "$2.new" && echo "$3  $2.new" | sha256sum -c - >/dev/null && chmod 755 "$2.new" && mv -f "$2.new" "$2" || { rm -f "$2.new"; exit 1; }"#;
     let st = if writable {
-        Command::new("sh").args(["-c", script, "sh"]).arg(&new).arg(&exe).status()
+        Command::new("sh").args(["-c", script, "sh"]).arg(&new).arg(&exe).arg(&sha).status()
     } else {
-        Command::new("pkexec").args(["sh", "-c", script, "sh"]).arg(&new).arg(&exe).status()
+        Command::new("pkexec").args(["sh", "-c", script, "sh"]).arg(&new).arg(&exe).arg(&sha).status()
     }
     .map_err(|e| format!("No se pudo aplicar la actualización: {e}"))?;
     if !st.success() {
@@ -296,6 +304,9 @@ fn hdr(req: &Request, name: &str) -> Option<String> {
 
 /// Regreso de «Entrar con Google» en Windows: la página recibe los datos en el # de la dirección y los deja aquí hasta que la app los recoja.
 static AUTH_FRAG: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+/// Cuándo se abrió el inicio de sesión de Google desde la app. Sin un inicio pendiente (3 minutos) no se acepta ningún dato en /auth-got:
+/// así una página cualquiera no puede dejar aquí una sesión ajena.
+static AUTH_PENDING: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
 
 const AUTH_CB: &str = "<!doctype html><meta charset=utf-8><title>ONX</title><body style=\"font-family:system-ui;background:#0c0b11;color:#fff;display:grid;place-items:center;height:100vh;margin:0\"><div id=m>Un momento…</div><script>var h=location.hash.slice(1);if(h){location.replace('/auth-got?f='+encodeURIComponent(h))}else{document.getElementById('m').textContent='No se pudo entrar. Cierra esta pestaña e inténtalo otra vez desde ONX.'}</script>";
 
@@ -313,8 +324,14 @@ fn handle(app: &Arc<App>, mut req: Request) {
         return;
     }
     if *req.method() == Method::Get && path == "/auth-got" {
-        if let Some(f) = q.get("f") {
-            if f.len() < 8192 && (f.contains("access_token=") || f.contains("error")) { *AUTH_FRAG.lock().unwrap() = f.clone(); }
+        // Esta dirección la abre /auth-cb (misma página): un navegador moderno lo marca same-origin. Una visita desde otro sitio se descarta.
+        let site_ok = matches!(hdr(&req, "Sec-Fetch-Site").as_deref(), None | Some("same-origin") | Some("none"));
+        let pending = AUTH_PENDING.lock().unwrap().map(|t| t.elapsed().as_secs() < 180).unwrap_or(false);
+        if let (true, true, Some(f)) = (site_ok, pending, q.get("f")) {
+            if f.len() < 8192 && f.contains("access_token=") {
+                *AUTH_FRAG.lock().unwrap() = f.clone();
+                *AUTH_PENDING.lock().unwrap() = None;
+            }
         }
         let _ = req.respond(Response::from_string("<!doctype html><meta charset=utf-8><title>ONX</title><body style=\"font-family:system-ui;background:#0c0b11;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center\"><div><h2>Listo</h2><p>Ya puedes cerrar esta pestaña y volver a ONX.</p></div>").with_header(header("Content-Type", "text/html; charset=utf-8")).with_header(header("Cache-Control", "no-store")));
         return;
@@ -456,7 +473,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
         }
         (Method::Post, "/api/config") => {
             let mut cfg = app.cfg.lock().unwrap();
-            if let Some(f) = b["folder"].as_str() { cfg.folder = f.to_string(); }
+            // La carpeta de descargas solo cambia con el selector nativo (/api/pick_folder): así una página no puede ampliar lo que se lee, borra o abre.
             if let Some(c) = b["cookies"].as_str() { cfg.cookies = c.to_string(); }
             if let Some(m) = b["mode"].as_str() {
                 if ["simple", "advanced"].contains(&m) { cfg.mode = m.to_string(); }
@@ -630,7 +647,9 @@ fn handle(app: &Arc<App>, mut req: Request) {
                 let _ = std::fs::create_dir_all(&folder);
                 util::reveal(Path::new(&folder), false);
             } else {
-                util::reveal(&p, path == "/api/reveal" && p.is_file());
+                let media = p.extension().and_then(|x| x.to_str()).map(|x| MEDIA_EXT.contains(&x.to_lowercase().as_str())).unwrap_or(false);
+                // Un archivo que no es de audio o video solo se muestra en su carpeta: nunca se ejecuta desde aquí.
+                util::reveal(&p, p.is_file() && (path == "/api/reveal" || !media));
             }
             send_json(req, 200, json!({}));
         }
@@ -651,6 +670,8 @@ fn handle(app: &Arc<App>, mut req: Request) {
             let u = b["url"].as_str().unwrap_or("");
             let ok = u.starts_with("https://ahmcphmioflpseixrrap.supabase.co/auth/v1/authorize?provider=google&redirect_to=") && u.len() < 400 && !u.contains(' ');
             if ok {
+                *AUTH_PENDING.lock().unwrap() = Some(std::time::Instant::now());
+                AUTH_FRAG.lock().unwrap().clear();
                 util::open_web(u);
             }
             send_json(req, 200, json!({"ok": ok}));
@@ -667,7 +688,10 @@ fn handle(app: &Arc<App>, mut req: Request) {
                 None => Err("Esta instalación no se puede actualizar sola.".into()),
             };
             match r {
-                Ok(v) => send_json(req, 200, v),
+                Ok(v) => {
+                    if let Some(s) = v["sha"].as_str() { *UPD_SHA.lock().unwrap() = s.to_string(); }
+                    send_json(req, 200, json!({"ok": v["ok"]}));
+                }
                 Err(e) => send_json(req, 400, json!({"error": e})),
             }
         }

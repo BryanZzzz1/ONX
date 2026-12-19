@@ -2,10 +2,12 @@
 <!-- Respaldo en la nube y transferencia entre teléfonos (Android 12+): todo menos la sesión de YouTube -->
 <data-extraction-rules>
     <cloud-backup>
+        <exclude domain="root" path="app_webview"/>
         <exclude domain="file" path=".onx/cookies.txt"/>
         <exclude domain="file" path=".onx/auth_ok.json"/>
     </cloud-backup>
     <device-transfer>
+        <exclude domain="root" path="app_webview"/>
         <exclude domain="file" path=".onx/cookies.txt"/>
         <exclude domain="file" path=".onx/auth_ok.json"/>
     </device-transfer>

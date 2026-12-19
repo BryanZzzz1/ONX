@@ -263,9 +263,28 @@ pub fn cdp(ws_url: &str, method: &str, params: Value) -> Result<Value, String> {
     }
 }
 
+/// El dominio de la cookie es `dom` o uno de sus subdominios (no basta con que termine igual: «evilgoogle.com» no es google.com).
+fn dom_ok(d: &str, dom: &str) -> bool {
+    let d = d.trim_start_matches('.');
+    d == dom || (d.len() > dom.len() && d.ends_with(dom) && d.as_bytes()[d.len() - dom.len() - 1] == b'.')
+}
+
+/// Escribe un archivo con los datos de la sesión: solo lo lee el dueño (0600 en Linux/macOS).
+fn write_private(path: &Path, data: &str) -> std::io::Result<()> {
+    #[cfg(unix)]
+    {
+        use std::io::Write;
+        use std::os::unix::fs::OpenOptionsExt;
+        let mut f = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(path)?;
+        return f.write_all(data.as_bytes());
+    }
+    #[allow(unreachable_code)]
+    std::fs::write(path, data)
+}
+
 fn has(cookies: &[Value], domain: &str, names: &[&str]) -> bool {
     cookies.iter().any(|c| {
-        c["domain"].as_str().unwrap_or("").ends_with(domain) && names.contains(&c["name"].as_str().unwrap_or(""))
+        dom_ok(c["domain"].as_str().unwrap_or(""), domain) && names.contains(&c["name"].as_str().unwrap_or(""))
     })
 }
 /// Sesión de YouTube lista (lo que yt-dlp necesita).
@@ -286,7 +305,12 @@ pub fn save_netscape(cookies: &[Value], path: &Path) -> std::io::Result<usize> {
     let mut n = 0;
     for c in cookies {
         let d = c["domain"].as_str().unwrap_or("");
-        if !(d.ends_with("youtube.com") || d.ends_with("google.com")) {
+        if !(dom_ok(d, "youtube.com") || dom_ok(d, "google.com")) {
+            continue;
+        }
+        // Una cookie con tabulaciones o saltos de línea rompería el formato y podría colar líneas de otros dominios
+        let bad = |s: &str| s.contains(['\t', '\r', '\n']);
+        if bad(d) || bad(c["name"].as_str().unwrap_or("")) || bad(c["value"].as_str().unwrap_or("")) || bad(c["path"].as_str().unwrap_or("")) {
             continue;
         }
         let exp = c["expires"].as_f64().unwrap_or(-1.0);
@@ -305,9 +329,9 @@ pub fn save_netscape(cookies: &[Value], path: &Path) -> std::io::Result<usize> {
     }
     // Se escribe en un archivo aparte y se cambia de nombre: así el motor nunca lee un archivo a medias
     let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, &out)?;
+    write_private(&tmp, &out)?;
     if std::fs::rename(&tmp, path).is_err() {
-        std::fs::write(path, out)?;
+        write_private(path, &out)?;
         let _ = std::fs::remove_file(&tmp);
     }
     Ok(n)

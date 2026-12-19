@@ -17,6 +17,7 @@
   })();
 </script>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>ONX</title>
 <script>
@@ -31,7 +32,7 @@ var THEMES = {
   forest:   { name: "Bosque",     bg1: "#06100b", bg2: "#0b1912", bA: "#2dd881", bB: "#0f766e", bC: "#a3e635", acc1: "#22c55e", acc2: "#a3e635" },
   sakura:   { name: "Sakura",     bg1: "#120a10", bg2: "#1c1019", bA: "#ff8fab", bB: "#c77dff", bC: "#ffc8dd", acc1: "#ff6fa3", acc2: "#c77dff" },
   lava:     { name: "Lava",       bg1: "#120705", bg2: "#1c0b07", bA: "#ff3d00", bB: "#ff9100", bC: "#d50000", acc1: "#ff3d00", acc2: "#ffab00" },
-  vicecity: { name: "Vice City", bg1: "#14061f", bg2: "#220a33", bA: "#c9349b", bB: "#7b208f", bC: "#ff9b55", acc1: "#f36a78", acc2: "#ffb458" },
+  vicecity: { name: "Vice City", bg1: "#1a0a26", bg2: "#2b1139", bA: "#7a3c84", bB: "#97416c", bC: "#a55253", acc1: "#ff6fa8", acc2: "#ffb26b" },
   pbred:    { name: "PitchBlack Rojo",    bg1: "#000000", bg2: "#060203", bA: "#6b0b20", bB: "#2a0510", bC: "#3d0915", acc1: "#ff1f4b", acc2: "#ff4d6d" },
   pbpurple: { name: "PitchBlack Morado",  bg1: "#000000", bg2: "#050308", bA: "#4a0f85", bB: "#1d0638", bC: "#2c0a52", acc1: "#a855f7", acc2: "#c084fc" },
   pbpink:   { name: "PitchBlack Rosa",    bg1: "#000000", bg2: "#070205", bA: "#7a0f45", bB: "#2f0519", bC: "#430a26", acc1: "#ff4fa3", acc2: "#ff8cc6" },
@@ -45,7 +46,9 @@ function hexRGB(h) { h = String(h || "").replace("#", ""); if (h.length === 3) h
 function darkFrom(hex, k) { const [r, g, b] = hexRGB(hex); const f = v => Math.round(v * k + 6).toString(16).padStart(2, "0"); return "#" + f(r) + f(g) + f(b); }
 function themeColors(cfg) {
   if (cfg && cfg.theme === "custom" && cfg.custom && cfg.custom.acc1) {
-    const c = cfg.custom;
+    // Solo colores #rrggbb: un valor raro no puede salirse del atributo style
+    const hx = (v, d) => /^#[0-9a-fA-F]{6}$/.test(String(v)) ? v : d, d0 = THEMES.midnight;
+    const c = { bA: hx(cfg.custom.bA, d0.bA), bB: hx(cfg.custom.bB, d0.bB), bC: hx(cfg.custom.bC, d0.bC), acc1: hx(cfg.custom.acc1, d0.acc1), acc2: hx(cfg.custom.acc2, d0.acc2) };
     return { bg1: darkFrom(c.bA, .05), bg2: darkFrom(c.bB, .09), bA: c.bA, bB: c.bB, bC: c.bC, acc1: c.acc1, acc2: c.acc2 };
   }
   return THEMES[(cfg && cfg.theme) || "midnight"] || THEMES.midnight;
@@ -252,7 +255,7 @@ code{font-family:Consolas,monospace;font-size:12px;background:rgba(255,255,255,.
 /* Barra lateral plegable (escritorio): solo iconos; el botón está arriba del menú */
 #advanced{transition:grid-template-columns .35s var(--ease)}
 #advanced.sidec{grid-template-columns:68px 1fr}
-.side-tgl{width:40px;height:40px;min-height:0;margin:0 0 8px 4px;align-self:flex-start;color:var(--muted)}
+.side-tgl{width:40px;height:40px;min-height:0;margin:auto 0 4px 4px;align-self:flex-start;color:var(--muted)}
 html:not(.mobile) #advanced.sidec .side-tgl{align-self:center;margin-left:0}
 .side-tgl:hover{color:#fff}
 .side-tgl svg{transition:transform .3s var(--ease)}
@@ -2025,7 +2028,6 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
   <section id="advanced" class="adv-only">
     <nav class="side">
       <div class="nav-ind" id="navInd"></div>
-      <button class="icon-btn adv-only side-tgl" id="sideTgl" data-tip="Plegar menú" type="button"><svg width="19" height="19"><use href="#i-sidebar"/></svg></button>
       <button class="nav active" data-view="download"><svg width="21" height="21"><use href="#i-dl"/></svg>Descargar<span class="badge hide" id="aBadge">0</span></button>
       <button class="nav" data-view="music"><svg width="21" height="21"><use href="#i-music"/></svg>Música</button>
       <button class="nav" data-view="videos"><svg width="21" height="21"><use href="#i-playo"/></svg>Videos</button>
@@ -2034,6 +2036,7 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
       <button class="nav hide" data-view="watch" id="navWatch"><svg width="21" height="21"><use href="#i-playo"/></svg>Reproduciendo</button>
       <hr>
       <button class="nav" data-view="settings"><svg width="21" height="21"><use href="#i-gear"/></svg>Ajustes</button>
+      <button class="icon-btn adv-only side-tgl" id="sideTgl" data-tip="Plegar menú" type="button"><svg width="19" height="19"><use href="#i-sidebar"/></svg></button>
     </nav>
     <main class="amain" id="amain">
       <section class="view active" id="v-download">
@@ -2264,6 +2267,7 @@ try {
 const TOKEN = "__TOKEN__";
 const $ = s => document.querySelector(s);
 const html = document.documentElement;
+const cssUrl = u => String(u ?? "").replace(/["'()\\\s]/g, c => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")); // una dirección dentro de url(...) sin poder cerrar la cadena
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const icon = (id, s = 18) => `<svg width="${s}" height="${s}"><use href="#${id}"/></svg>`;
 const fmtDur = s => { s = Math.round(s || 0); if (!s) return ""; const h = s / 3600 | 0, m = (s / 60 | 0) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
@@ -3855,7 +3859,7 @@ async function loadLyrics() {
   const h = hashHue(t.title);
   lyr.style.setProperty("--c1", `hsl(${h % 360} 70% 45%)`); lyr.style.setProperty("--c2", `hsl(${(h + 70) % 360} 75% 32%)`);
   const cv = coverPref(t), bg = $("#lyrBg"); bg.classList.toggle("ph", !cv);
-  bg.querySelectorAll("i").forEach((el, i) => { if (i < 2) el.style.backgroundImage = cv ? `url("${cv}")` : ""; });
+  bg.querySelectorAll("i").forEach((el, i) => { if (i < 2) el.style.backgroundImage = cv ? `url("${cssUrl(cv)}")` : ""; });
   lyr.style.setProperty("--lyr", lyrColor(null, t.title));
   artColor(cv).then(c => { if (c && tkey(P.cur) === k) lyr.style.setProperty("--lyr", lyrColor(c, t.title)); });
   LY.k = k; LY.lines = []; LY.idx = -2; LY.free = 0; LY.y = 0; $("#lyrBack").classList.add("hide");
@@ -3874,8 +3878,8 @@ async function loadLyrics() {
     // Duración estimada de cada línea cantada (para el relleno palabra por palabra)
     LY.est = lines.map((l, i) => { const gap = (lines[i + 1]?.t ?? l.t + 6) - l.t; return Math.max(0.6, Math.min(gap * 0.95, 0.9 + (l.text || "").length * 0.075)); });
     list.innerHTML = lines.map((l, i) => l.text
-      ? `<div class="ll" data-i="${i}" data-t="${l.t}">${l.text.split(/(\s+)/).map(w => /\S/.test(w) ? `<span class="w">${esc(w)}</span>` : w).join("")}</div>`
-      : `<div class="ll dots" data-i="${i}" data-t="${l.t}"><span></span><span></span><span></span></div>`).join("")
+      ? `<div class="ll" data-i="${i}" data-t="${Number(l.t) || 0}">${l.text.split(/(\s+)/).map(w => /\S/.test(w) ? `<span class="w">${esc(w)}</span>` : w).join("")}</div>`
+      : `<div class="ll dots" data-i="${i}" data-t="${Number(l.t) || 0}"><span></span><span></span><span></span></div>`).join("")
       + `<div class="lyr-end">${L.source ? "Letra: " + esc(L.source) : ""}</div>`;
     LY.els = [...list.querySelectorAll(".ll")];
     requestAnimationFrame(() => { lyrTick(true); lyrLoop(); });
@@ -4117,7 +4121,7 @@ function plDl(c) {
 }
 const dlBadge = c => plDl(c) ? `<span class="dlbadge">${icon("i-check", 11)}Descargada</span>` : "";
 function cardHTMLm(c) {
-  return `<div class="mcard" data-kind="${c.kind}" data-id="${esc(c.id)}">${dlBadge(c)}${artHTML(c, 0, c.kind === "artist", 34)}
+  return `<div class="mcard" data-kind="${esc(c.kind)}" data-id="${esc(c.id)}">${dlBadge(c)}${artHTML(c, 0, c.kind === "artist", 34)}
     <div class="t">${esc(c.title)}</div><div class="s">${esc(c.sub || "")}</div>
     ${c.kind !== "artist" ? `<button class="playfab" data-tip="Reproducir">${icon("i-play", 20)}</button>` : ""}</div>`;
 }
@@ -4708,7 +4712,7 @@ function homeHTML(d) {
   history_.forEach(t => { const a = cleanArtist(t.artist); if (t.artistId && a && !seenA.has(t.artistId) && arts.length < 14) { seenA.add(t.artistId); arts.push({ kind: "artist", id: t.artistId, title: a, thumb: t.thumb || "", sub: "Artista" }); } });
   return `<div class="hm-head"><div class="m-title">${greeting()}</div><button class="sel-top" id="hPl">${icon("i-list", 15)}Playlists</button></div>
     ${d.auth ? "" : loginCard()}
-    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${t.kind}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${dlBadge(t)}${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "myartists" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#6d28d9,#c026d3)">${collageHTML(COL.artists) || icon("i-user", 24)}</div>` : t.kind === "offline" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#334155,#64748b)">${icon("i-dl", 24)}</div>` : t.kind === "myalbums" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#0ea5e9,#6366f1)">${collageHTML(COL.albums) || icon("i-disc", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
+    <div class="tiles" style="margin-top:${d.auth ? 0 : 18}px">${tiles.map((t, i) => `<div class="tile" data-kind="${esc(t.kind)}" data-id="${esc(t.id)}" style="animation-delay:${i * 40}ms">${dlBadge(t)}${t.kind === "likes" || t.kind === "liked" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,var(--acc1),var(--acc2))">${t.kind === "likes" && collageHTML(COL.likes.items.map(x => x.item)) || icon("i-heart", 24)}</div>` : t.kind === "local" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#1f9d6b,#38d9a9)">${icon("i-dl", 24)}</div>` : t.kind === "myartists" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#6d28d9,#c026d3)">${collageHTML(COL.artists) || icon("i-user", 24)}</div>` : t.kind === "offline" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#334155,#64748b)">${icon("i-dl", 24)}</div>` : t.kind === "myalbums" ? `<div class="art" style="width:60px;height:60px;background:linear-gradient(135deg,#0ea5e9,#6366f1)">${collageHTML(COL.albums) || icon("i-disc", 24)}</div>` : t.kind === "newpl" ? `<div class="art" style="width:60px;height:60px;background:var(--glass3)">${icon("i-plus", 24)}</div>` : t.kind === "onxpl" && collageHTML(t.col) ? `<div class="art" style="width:60px;height:60px">${collageHTML(t.col)}</div>` : artHTML(t, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</span>${t.kind === "newpl" ? "" : `<button class="playfab" data-tip="Reproducir">${icon("i-play", 16)}</button>`}</div>`).join("")}</div>
     ${mob ? "" : recentSearchesHTML()}
     ${offBanner}
     ${dlSongs.length && (offline() || mob) ? rowSec(offline() ? "Tus descargadas" : "Descargadas", dlSongs) : ""}
@@ -5242,7 +5246,7 @@ function channelBody() {
     list = pl.length ? `<div class="vgrid">${pl.map((p, i) => `<div class="pl-card" data-pl="${esc(p.id)}" data-pt="${esc(p.title)}" style="animation-delay:${Math.min(i, 14) * 30}ms"><div class="thumb">${p.thumb ? `<img src="${esc(p.thumb)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ""}${p.count ? `<div class="pc">${p.count}<br>videos</div>` : ""}</div><div class="vt">${esc(p.title)}</div></div>`).join("")}</div>` : (VV.chBusy ? "" : `<div class="m-empty"><div class="ic">${icon("i-list", 30)}</div>Este canal no tiene playlists públicas.</div>`);
   } else list = vgrid(d.videos, VV.chBusy ? "" : "Este canal no tiene videos públicos.");
   const more = (VV.chTab === "playlists" ? d.plMore : d.more) ? `<div style="text-align:center;margin:22px 0"><button class="btn btn-g" id="chMore">${VV.chBusy ? `<span class="spin"></span>` : ""}Cargar más</button></div>` : (VV.chBusy ? `<div style="text-align:center;margin:22px 0"><span class="spin"></span></div>` : "");
-  return `<div class="ch-ban" ${d.banner ? `style="background-image:url('${esc(d.banner)}')"` : ""}></div>
+  return `<div class="ch-ban" ${d.banner ? `style="background-image:url('${esc(cssUrl(d.banner))}')"` : ""}></div>
     <div class="ch-hd"><div class="ch-av"><span>${esc(ini)}</span>${d.avatar ? `<img src="${esc(d.avatar)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : ""}</div>
       <div class="ch-tx"><h2>${esc(d.title || VV.chHint || "Canal")}</h2><small>${[d.handle, d.subs ? fmtCount(d.subs) + " suscriptores" : ""].filter(Boolean).map(esc).join(" · ")}</small></div>
       <button class="btn ${sv ? "btn-g" : "btn-acc"} btn-sm" id="chSave">${icon(sv ? "i-check" : "i-heart", 15)}${sv ? "Guardado" : "Guardar canal"}</button></div>
@@ -5824,7 +5828,7 @@ if (html.classList.contains("mobile")) {
       mp.dataset.k = tkey(t);
       $("#mpArt").innerHTML = artHTML(t, 0, false, 64);
       $("#mpT").textContent = t.title || ""; $("#mpA").textContent = t.artist || (t.path ? "Archivo local" : ""); $("#mpA").dataset.aid = t.artistId || ""; $("#mpA").classList.toggle("link", !!t.artistId);
-      const src = coverSrc(t); $("#mpBg").style.backgroundImage = src ? `url("${src}")` : "none";
+      const src = coverSrc(t); $("#mpBg").style.backgroundImage = src ? `url("${cssUrl(src)}")` : "none";
       mp.style.setProperty("--cv", src ? `url("${src}")` : "none");   // respaldo para que la portada siempre llene el cuadro
       if (html.dataset.mp === "canvas") {   // Escena: botones con el color de la portada
         const k = mp.dataset.k;
@@ -6345,6 +6349,8 @@ function refreshHomeReco() { try { if (M.page === "home" && aView === "music") {
         // GitHub limita la API (o la red del WebView falló): se consulta desde el motor de ONX por la página pública
         const j = await mapi("appupd", AND ? { repo: REPO } : { repo: REPO, os: OSK }); tag = j.tag; url = j.url; body = j.notes; sha = j.sha || "";
       }
+      const okUrl = u => /^https:\/\/(github\.com\/BryanZzzz1\/ONX\/releases\/download\/|objects\.githubusercontent\.com\/)/.test(String(u || ""));
+      if (url && !okUrl(url)) url = "";
       if (url && newer(tag, cur) && (AND || sha)) {
         found = { tag, url, sha };
         $("#appUpdTxt").textContent = "Instalar versión " + tag.replace(/^v/i, "");

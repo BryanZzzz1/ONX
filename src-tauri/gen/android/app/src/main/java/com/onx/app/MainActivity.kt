@@ -22,6 +22,12 @@ class MainActivity : TauriActivity() {
   @Volatile private var bgPlay = false
   @Volatile private var loginHint = ""
   @Volatile private var authUrl = ""
+  /** Cuándo la app abrió el inicio de sesión de Google: sin uno reciente, onx://auth se ignora (así ninguna página ni app puede dejar una sesión ajena). */
+  @Volatile private var authPending = 0L
+  private fun authHostOk(u: String): Boolean = try {
+    val p = android.net.Uri.parse(u); val h = p.host ?: ""
+    p.scheme == "https" && (h == "accounts.google.com" || h.endsWith(".supabase.co"))
+  } catch (_: Throwable) { false }
 
   /** Funciones nativas que la interfaz (web) puede pedir: window.OnxAndroid.* */
   inner class Bridge {
@@ -103,6 +109,8 @@ class MainActivity : TauriActivity() {
     /** Actualización: baja el APK nuevo (avisando el avance a la página) y abre el instalador de Android. */
     @JavascriptInterface
     fun update(url: String) {
+      // Solo los archivos publicados de ONX en GitHub (la comprobación de la página no basta: este puente lo puede llamar cualquier script)
+      if (!url.startsWith("https://github.com/BryanZzzz1/ONX/releases/download/")) return
       // Sin permiso para instalar: se pide primero y, al volver a la app, la descarga e instalación siguen solas
       if (android.os.Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
         pendingUpdate = url
@@ -176,6 +184,8 @@ class MainActivity : TauriActivity() {
     /** «Entrar con Google»: se abre en el navegador y vuelve a la app por onx://auth */
     @JavascriptInterface
     fun google(url: String) {
+      if (!authHostOk(url)) return
+      authPending = System.currentTimeMillis()
       runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Throwable) {} }
     }
 
@@ -195,7 +205,7 @@ class MainActivity : TauriActivity() {
 
     /** Un solo inicio de sesión de Google: conecta YouTube y entra a la cuenta ONX (url = autorización de Supabase). */
     @JavascriptInterface
-    fun loginBoth(url: String) { authUrl = url; login() }
+    fun loginBoth(url: String) { if (!authHostOk(url)) return; authUrl = url; login() }
   }
 
   /** Alto de las barras del sistema en px de CSS (la web se dibuja debajo de ellas). */
@@ -221,6 +231,9 @@ class MainActivity : TauriActivity() {
   private fun deliverAuth(i: Intent?) {
     val d = i?.data ?: return
     if (d.scheme != "onx" || d.host != "auth") return
+    // Solo se acepta si la app abrió el inicio de sesión hace menos de 3 minutos (y una sola vez)
+    if (System.currentTimeMillis() - authPending > 180_000L) return
+    authPending = 0L
     val frag = d.fragment ?: d.query ?: ""
     val q = org.json.JSONObject.quote(frag)
     web?.postDelayed({ web?.evaluateJavascript("window.onxAuth && window.onxAuth($q)", null) }, 400)

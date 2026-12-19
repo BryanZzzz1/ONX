@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Respaldo automático (Android 11 e inferior): todo menos la sesión de YouTube -->
 <full-backup-content>
+    <exclude domain="root" path="app_webview"/>
     <exclude domain="file" path=".onx/cookies.txt"/>
     <exclude domain="file" path=".onx/auth_ok.json"/>
 </full-backup-content>

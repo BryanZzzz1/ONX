@@ -25,6 +25,12 @@ pub fn app_dir() -> PathBuf {
         }
     }
     let _ = std::fs::create_dir_all(&d);
+    // Carpeta de la sesión y los ajustes: solo para el dueño (en Linux/macOS)
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::set_permissions(&d, std::fs::Permissions::from_mode(0o700));
+    }
     d
 }
 
