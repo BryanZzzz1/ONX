@@ -70,6 +70,7 @@ DESK
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 echo "ONX instalado. Abrelo desde el menu de aplicaciones o con:  onx"
 echo "Necesita GTK3 y WebKitGTK 4.1 (Ubuntu/Debian: libwebkit2gtk-4.1-0 | Arch/Omarchy: webkit2gtk-4.1 | Fedora: webkit2gtk4.1)."
+echo "Para que suene el audio y el video hacen falta los codecs de GStreamer (Ubuntu/Debian: gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav | Arch/Omarchy: gst-plugins-good gst-plugins-bad gst-libav | Fedora: gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-libav)."
 INST
 chmod +x "$STAGE/install.sh"
 cat > "$STAGE/desinstalar.sh" <<'UNINST'
