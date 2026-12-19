@@ -109,7 +109,8 @@ Section: sound
 Priority: optional
 Architecture: amd64
 Installed-Size: $SIZE
-Depends: libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37, xdg-utils
+Depends: libgtk-3-0, libwebkit2gtk-4.1-0 | libwebkit2gtk-4.0-37, xdg-utils, gstreamer1.0-plugins-good, gstreamer1.0-libav, polkitd | policykit-1
+Recommends: gstreamer1.0-plugins-bad, gstreamer1.0-gl, gstreamer1.0-pulseaudio | gstreamer1.0-pipewire
 Maintainer: ONX <onx@users.noreply.github.com>
 Description: ONX - videos, musica y descargas de YouTube
  Reproduce y descarga videos y musica de YouTube. Incluye yt-dlp, ffmpeg y deno.
