@@ -253,7 +253,7 @@ code{font-family:Consolas,monospace;font-size:12px;background:rgba(255,255,255,.
 .nav.active svg{color:var(--acc2)}
 .nav .badge{margin-left:auto;background:var(--accent);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px}
 /* Barra lateral plegable (escritorio): solo iconos; el botón está arriba del menú */
-#advanced{transition:grid-template-columns .35s var(--ease)}
+/* Plegar/desplegar es inmediato: animar el ancho obligaba a recalcular todo el contenido en cada fotograma (parpadeo al hacer clic varias veces) */
 #advanced.sidec{grid-template-columns:68px 1fr}
 .side-bot{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:0 0 4px 4px}
 html:not(.mobile) #advanced.sidec .side-bot{align-items:center;padding-left:0}
@@ -268,6 +268,7 @@ html.mobile .dl-float,html.mobile .side-bot{display:none!important}
 .side-tgl:hover{color:#fff}
 .side-tgl svg{transition:transform .3s var(--ease)}
 html.mobile .side-tgl{display:none!important}
+html.sidetog .side *,html.sidetog .nav-ind{transition:none!important}
 html:not(.mobile) #advanced.sidec .side .nav{font-size:0;gap:0;justify-content:center;padding:0}
 html:not(.mobile) #advanced.sidec .side .nav .badge{position:absolute;top:2px;right:2px;margin:0;font-size:10px;padding:0 5px}
 .side hr{border:0;border-top:1px solid var(--stroke);margin:10px 4px}
@@ -5658,9 +5659,13 @@ yv.addEventListener("timeupdate", () => {
     adv.classList.toggle("sidec", c);
     tg.dataset.tip = c ? "Desplegar menú" : "Plegar menú";
     document.querySelectorAll(".side .nav").forEach(n => { if (c) n.dataset.tip = n.textContent.replace(/\d+$/, "").trim(); else delete n.dataset.tip; });
-    setTimeout(() => { try { moveNav(); } catch {} }, 380);
+    try { moveNav(); } catch {}
   };
-  tg.onclick = () => { LS.set("sidec", !LS.get("sidec", false)); apply(); };
+  let togT = 0;
+  tg.onclick = () => {
+    html.classList.add("sidetog"); clearTimeout(togT); togT = setTimeout(() => html.classList.remove("sidetog"), 120);
+    LS.set("sidec", !LS.get("sidec", false)); apply();
+  };
   apply();
 }
 // Modo ambiente: la luz del video se proyecta alrededor del reproductor
