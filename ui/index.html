@@ -249,6 +249,17 @@ code{font-family:Consolas,monospace;font-size:12px;background:rgba(255,255,255,.
 .nav.active{color:#fff}
 .nav.active svg{color:var(--acc2)}
 .nav .badge{margin-left:auto;background:var(--accent);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px}
+/* Barra lateral plegable (escritorio): solo iconos, con botón para desplegar y plegar */
+#advanced{transition:grid-template-columns .35s var(--ease)}
+#advanced.coll{grid-template-columns:68px 1fr}
+.side-tgl{display:none;margin-top:auto;align-items:center;gap:14px;height:42px;padding:0 14px;border-radius:12px;color:var(--dim);font-weight:600;width:100%;transition:color .2s,background .2s}
+html:not(.mobile) .side-tgl{display:flex}
+.side-tgl:hover{color:#fff;background:var(--glass3)}
+.side-tgl svg{flex:none;transform:rotate(180deg);transition:transform .35s var(--ease)}
+#advanced.coll .side-tgl svg{transform:none}
+html:not(.mobile) #advanced.coll .side .nav,html:not(.mobile) #advanced.coll .side-tgl{font-size:0;gap:0;justify-content:center;padding:0}
+html:not(.mobile) #advanced.coll .side .nav .badge{position:absolute;top:2px;right:2px;margin:0;font-size:10px;padding:0 5px}
+html:not(.mobile) #advanced.coll .side{padding-left:12px;padding-right:12px}
 .side hr{border:0;border-top:1px solid var(--stroke);margin:10px 4px}
 .side .foot{margin-top:auto;font-size:11px;color:var(--dim);padding:8px 14px;line-height:1.6}
 .amain{overflow:auto;padding:10px 26px 40px 10px;min-height:0}
@@ -627,6 +638,22 @@ body.has-track .pbar{display:grid}
 
 /* ================= VIDEOS ================= */
 .vhead{display:flex;align-items:center;gap:10px;padding:4px 0 14px;flex-wrap:wrap}
+.ch-ban{height:150px;border-radius:18px;background:var(--accent) center/cover;margin-bottom:-38px;position:relative;overflow:hidden}
+.ch-ban::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,.45))}
+.ch-hd{display:flex;gap:16px;align-items:flex-end;padding:0 18px 14px;position:relative}
+.ch-av{width:84px;height:84px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-size:32px;font-weight:800;color:var(--onacc);border:4px solid var(--bg1);position:relative;overflow:hidden;flex:none}
+.ch-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ch-tx{min-width:0;flex:1;padding-bottom:4px}.ch-tx h2{margin:0;font-size:24px;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-tx small{color:var(--muted);font-size:13px}
+.ch-desc{margin:0 18px 14px;color:var(--muted);font-size:13px;line-height:1.55;max-height:3.1em;overflow:hidden;cursor:pointer;white-space:pre-wrap}.ch-desc.open{max-height:none}
+.vm.chl,.chl{cursor:pointer}.vm.chl:hover,.yt-ch .chl:hover b{text-decoration:underline}
+.pl-card{cursor:pointer;animation:fadeUp .3s both}.pl-card .thumb{aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--glass2);position:relative}
+.pl-card .thumb img{width:100%;height:100%;object-fit:cover}.pl-card .pc{position:absolute;right:0;top:0;bottom:0;width:38%;background:rgba(0,0,0,.65);display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;text-align:center}
+.pl-card .vt{margin-top:9px;font-weight:700;font-size:14px}
+.ch-tile{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--glass2);cursor:pointer;transition:background .2s}.ch-tile:hover{background:var(--glass3)}
+.ch-tile .ch-av{width:46px;height:46px;font-size:18px;border:0}.ch-tile b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch-tile small{color:var(--muted);font-size:12px}
+.ch-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+html.mobile .ch-ban{height:110px}html.mobile .ch-hd{flex-wrap:wrap}html.mobile .ch-av{width:68px;height:68px;font-size:26px}html.mobile .ch-tx h2{font-size:20px}
 .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px 16px}
 .vcard{cursor:pointer;border-radius:14px;padding:6px;transition:background .2s,transform .3s var(--spring);animation:zin .45s var(--ease) backwards}
 .vcard:hover{background:var(--glass);transform:translateY(-3px)}
@@ -645,6 +672,11 @@ body.has-track .pbar{display:grid}
 .vbox-wrap{position:relative}
 .ambient-c{position:absolute;inset:-6%;width:112%;height:112%;filter:blur(70px) saturate(1.8);opacity:.75;z-index:0;transition:opacity 1s;pointer-events:none}
 .no-amb .ambient-c{opacity:0}
+/* Modo ambiente en toda la app: la luz de lo que suena (video o portada) tiñe el fondo de cualquier pantalla */
+#appAmb{position:absolute;inset:-12%;width:124%;height:124%;filter:blur(80px) saturate(1.9);opacity:0;transition:opacity 1.4s ease}
+body.amb-live #appAmb{opacity:.62}
+body.amb-live .blob{opacity:.18!important;transition:opacity 1.4s}
+html.mobile #appAmb{filter:blur(50px) saturate(1.8)}
 .vbox{position:relative;z-index:1;aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden;box-shadow:0 30px 80px -30px rgba(0,0,0,.9)}
 .vbox video{width:100%;height:100%;display:block;background:#000}
 .vbox:fullscreen{border-radius:0}
@@ -1279,6 +1311,17 @@ html.mobile #navYt{display:none!important}
 html.mobile .vmini{background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.06))!important;backdrop-filter:blur(26px) saturate(1.6);-webkit-backdrop-filter:blur(26px) saturate(1.6);border:1px solid rgba(255,255,255,.22);padding:5px;border-radius:20px!important;box-shadow:0 16px 40px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.28)!important}
 html.mobile .vmini .vm-slot{border-radius:14px;overflow:hidden}
 html.mobile .vmini .vm-bar{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+/* Mini reproductor (móvil), mismo diseño que el de escritorio: video arriba a todo el ancho, abajo título + artista con pausa y ampliar; la X va dentro del video, en la esquina */
+html.mobile .vmini{width:min(252px,66vw)!important;padding:0!important;border-radius:18px!important;background:rgba(20,16,30,.94)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 18px 44px -12px rgba(0,0,0,.8)!important;overflow:hidden}
+html.mobile .vmini .vm-slot{border-radius:0!important}
+html.mobile .vmini .vm-bar{padding:9px 6px 9px 13px!important;gap:2px!important;background:transparent!important}
+html.mobile .vmini .vm-t b{font-size:13px!important}
+html.mobile .vmini .vm-t span{display:block!important;font-size:11.5px!important}
+html.mobile .vmini .vm-bar .icon-btn{width:34px!important;height:34px!important}
+html.mobile .vmini .vm-bar .icon-btn svg{width:17px!important;height:17px!important}
+html.mobile #vmPlay{display:grid!important}
+html.mobile .vmini #vmX{position:absolute;top:8px;right:8px;width:30px!important;height:30px!important;border-radius:50%;background:rgba(0,0,0,.5)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:2;display:grid;place-items:center}
+html.mobile .vmini #vmX svg{width:15px!important;height:15px!important}
 #lyrScroll{touch-action:none}
 #lyrScroll.plain{touch-action:pan-y;overflow-y:auto;overscroll-behavior:contain}
 /* Evitar el zoom con los dedos (pellizco y doble toque) */
@@ -1779,7 +1822,7 @@ html.mobile .tsheet-box{transition:transform .5s cubic-bezier(.2,.9,.25,1.06)}
 @media (prefers-reduced-motion:reduce){.modal,.us-card,.tsheet.open .tsheet-box>*,.pal-grid .sw-card{animation:none!important}}
 html.mobile #v-settings .set-bar{margin:0 0 6px;padding:4px 0 8px;background:none}
 /* Escritorio: Ajustes aprovecha todo el ancho (tarjetas en cuadrícula que se adaptan al tamaño de la ventana) */
-html:not(.mobile) #v-settings #setHome{max-width:1180px}
+html:not(.mobile) #v-settings #setHome{max-width:none}
 html:not(.mobile) .set-prof{padding:26px 30px;gap:22px}
 html:not(.mobile) .set-av{width:84px;height:84px;font-size:34px}
 html:not(.mobile) .set-pt b{font-size:22px}
@@ -1790,7 +1833,11 @@ html:not(.mobile) .set-row:hover{transform:translateY(-3px);background:rgba(255,
 html:not(.mobile) .set-ic{width:46px;height:46px;border-radius:15px}
 html:not(.mobile) .set-tx b{font-size:16.5px}
 html:not(.mobile) #v-settings .set-bar{margin-bottom:6px}
-html:not(.mobile) #v-settings #setPanels{max-width:1180px}
+html:not(.mobile) #v-settings #setPanels{max-width:none}
+/* En pantallas grandes Ajustes se escala para llenar el ancho (sin franja vacía a la derecha) */
+@media (min-width:1500px){html:not(.mobile) #v-settings{zoom:1.15}}
+@media (min-width:1900px){html:not(.mobile) #v-settings{zoom:1.3}}
+@media (min-width:2400px){html:not(.mobile) #v-settings{zoom:1.55}}
 </style>
 </head>
 <body>
@@ -1855,7 +1902,7 @@ html:not(.mobile) #v-settings #setPanels{max-width:1180px}
 <!-- ============ PANTALLA DE CARGA ============ -->
 <div id="splash"><div class="sp"><svg class="logo"><use href="#logo"/></svg><b>ONX</b><div class="sp-bar"><i></i></div><small id="spMsg"></small></div></div>
 
-<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+<div class="bg"><canvas id="appAmb" width="48" height="27"></canvas><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
 <div class="rz n" data-rz="n"></div><div class="rz s" data-rz="s"></div><div class="rz e" data-rz="e"></div><div class="rz w" data-rz="w"></div>
 <div class="rz ne" data-rz="ne"></div><div class="rz nw" data-rz="nw"></div><div class="rz se" data-rz="se"></div><div class="rz sw" data-rz="sw"></div>
 
@@ -1916,6 +1963,7 @@ html:not(.mobile) #v-settings #setPanels{max-width:1180px}
       <button class="nav hide" data-view="watch" id="navWatch"><svg width="21" height="21"><use href="#i-playo"/></svg>Reproduciendo</button>
       <hr>
       <button class="nav" data-view="settings"><svg width="21" height="21"><use href="#i-gear"/></svg>Ajustes</button>
+      <button class="side-tgl" id="sideTgl" type="button"><svg width="20" height="20"><use href="#i-chev"/></svg>Plegar menú</button>
     </nav>
     <main class="amain" id="amain">
       <section class="view active" id="v-download">
@@ -5053,14 +5101,17 @@ function vcardHTML(v, lid, i, delay) {
   return `<div class="vcard" data-vl="${lid}" data-i="${i}" style="animation-delay:${Math.min(delay ?? i, 16) * 30}ms">
     <div class="thumb"><div class="ph">${icon("i-playo", 36)}</div>${v.thumb ? `<img src="${esc(v.thumb)}" referrerpolicy="no-referrer" loading="lazy" decoding="async" onerror="this.remove()">` : ""}
       ${v.live ? `<span class="live">EN VIVO</span>` : v.duration ? `<span class="dur">${fmtDur(v.duration)}</span>` : ""}${pr > 2 ? `<div class="vprog"><i style="width:${pr}%"></i></div>` : ""}</div>
-    <div class="vt">${esc(v.title)}</div><div class="vm">${esc(v.channel || "")}${v.views ? " · " + fmtViews(v.views) : ""}</div></div>`;
+    <div class="vt">${esc(v.title)}</div><div class="vm${v.channelId ? " chl" : ""}" ${v.channelId ? `data-vch="${esc(v.channelId)}" data-vcn="${esc(v.channel || "")}"` : ""}>${esc(v.channel || "")}${v.views ? " · " + fmtViews(v.views) : ""}</div></div>`;
 }
 function vgrid(list, emptyMsg) {
   if (!list || !list.length) return `<div class="m-empty"><div class="ic">${icon("i-playo", 30)}</div>${emptyMsg || "No hay videos."}</div>`;
   const lid = "V" + (++vseq); vlists[lid] = list;
   return `<div class="vgrid">${list.map((v, i) => vcardHTML(v, lid, i)).join("")}</div>`;
 }
+$("#ytCh").addEventListener("click", () => { const id = $("#ytCh").dataset.ych; if (id) openChannel(id, { title: VP.cur?.channel }); });
 document.addEventListener("click", e => {
+  const ch = e.target.closest("[data-vch]");
+  if (ch && ch.closest(".vcard,.rel")) { e.stopPropagation(); e.preventDefault(); openChannel(ch.dataset.vch, { title: ch.dataset.vcn }); return; }
   const c = e.target.closest(".vcard,.rel"); if (!c || !c.dataset.vl) return;
   const list = vlists[c.dataset.vl], i = +c.dataset.i;
   openVideo(list[i], c.closest("#ytQueue") ? { queue: list, qi: i } : {});
@@ -5068,14 +5119,75 @@ document.addEventListener("click", e => {
 
 function openVideosPage(p) {
   if (html.dataset.mode === "simple") { setMode("advanced"); setTimeout(() => openVideosPage(p), 320); return; }
+  if (aView !== "videos") showView("videos");   // si Videos aún está vacío, showView abre «Inicio»: se aplica la página pedida después
   Object.assign(VV, { data: null, err: "", ...p });
-  if (aView !== "videos") showView("videos");
   renderVideos(); loadVideos();
+}
+/* ---- Canales y listas de YouTube ---- */
+const vchans = () => LS.get("vchans", []) || [];
+const chSaved = id => vchans().some(c => c.id === id);
+const chAvatar = id => (LS.get("vchav", {}) || {})[id] || vchans().find(c => c.id === id)?.avatar || "";
+function chRemember(d) {
+  if (!d?.id || !d.avatar) return;
+  const m = LS.get("vchav", {}) || {}; m[d.id] = d.avatar;
+  const k = Object.keys(m); if (k.length > 120) delete m[k[0]];
+  LS.set("vchav", m);
+  const l = vchans(), c = l.find(x => x.id === d.id);
+  if (c) { c.avatar = d.avatar; c.name = d.title || c.name; c.handle = d.handle || c.handle; LS.set("vchans", l); }
+}
+function chToggleSave() {
+  const d = VV.ch; if (!d?.id) return;
+  const l = vchans(), i = l.findIndex(c => c.id === d.id);
+  if (i >= 0) { l.splice(i, 1); toast("Canal quitado de tus canales"); }
+  else { l.unshift({ id: d.id, name: d.title || VV.chHint || "Canal", avatar: d.avatar || "", handle: d.handle || "" }); toast("Canal guardado en «Canales»"); }
+  LS.set("vchans", l); renderVideos();
+}
+function openChannel(id, hint) {
+  if (!id) return;
+  VV.ch = null; VV.chTab = "videos"; VV.chHint = hint?.title || "";
+  openVideosPage({ page: "channel", q: id });
+}
+function openVPlaylist(id, title) { VV.plTitle = title || ""; openVideosPage({ page: "vpl", q: id }); }
+async function chLoadMore() {
+  const d = VV.ch; if (!d || VV.chBusy) return;
+  VV.chBusy = true; renderVideos();
+  try {
+    const key = VV.chTab === "playlists" ? "playlists" : "videos";
+    const r = await mapi("vchannel", { id: d.id || VV.q, tab: VV.chTab, offset: (d[key] || []).length });
+    d[key] = (d[key] || []).concat(r[key] || []); d.more = r.more;
+  } catch (e) { toast(e.message, true); }
+  VV.chBusy = false; renderVideos();
+}
+async function chTab(tab) {
+  VV.chTab = tab; const d = VV.ch;
+  if (tab === "playlists" && d && !d.plLoaded) {
+    VV.chBusy = true; renderVideos();
+    try { const r = await mapi("vchannel", { id: d.id || VV.q, tab }); d.playlists = r.playlists || []; d.plMore = r.more; d.plLoaded = true; } catch (e) { toast(e.message, true); }
+    VV.chBusy = false;
+  }
+  renderVideos();
+}
+function channelBody() {
+  const d = VV.ch || {}, ini = (d.title || VV.chHint || "?").trim().charAt(0).toUpperCase(), sv = chSaved(d.id);
+  const tabs = `<div class="m-chips" style="margin:0 0 16px"><button class="chip ${VV.chTab === "videos" ? "on" : ""}" data-cht="videos">${icon("i-playo", 14)}Videos</button><button class="chip ${VV.chTab === "playlists" ? "on" : ""}" data-cht="playlists">${icon("i-list", 14)}Playlists</button></div>`;
+  let list = "";
+  if (VV.chTab === "playlists") {
+    const pl = d.playlists || [];
+    list = pl.length ? `<div class="vgrid">${pl.map((p, i) => `<div class="pl-card" data-pl="${esc(p.id)}" data-pt="${esc(p.title)}" style="animation-delay:${Math.min(i, 14) * 30}ms"><div class="thumb">${p.thumb ? `<img src="${esc(p.thumb)}" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove()">` : ""}${p.count ? `<div class="pc">${p.count}<br>videos</div>` : ""}</div><div class="vt">${esc(p.title)}</div></div>`).join("")}</div>` : (VV.chBusy ? "" : `<div class="m-empty"><div class="ic">${icon("i-list", 30)}</div>Este canal no tiene playlists públicas.</div>`);
+  } else list = vgrid(d.videos, VV.chBusy ? "" : "Este canal no tiene videos públicos.");
+  const more = (VV.chTab === "playlists" ? d.plMore : d.more) ? `<div style="text-align:center;margin:22px 0"><button class="btn btn-g" id="chMore">${VV.chBusy ? `<span class="spin"></span>` : ""}Cargar más</button></div>` : (VV.chBusy ? `<div style="text-align:center;margin:22px 0"><span class="spin"></span></div>` : "");
+  return `<div class="ch-ban" ${d.banner ? `style="background-image:url('${esc(d.banner)}')"` : ""}></div>
+    <div class="ch-hd"><div class="ch-av"><span>${esc(ini)}</span>${d.avatar ? `<img src="${esc(d.avatar)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : ""}</div>
+      <div class="ch-tx"><h2>${esc(d.title || VV.chHint || "Canal")}</h2><small>${[d.handle, d.subs ? fmtCount(d.subs) + " suscriptores" : ""].filter(Boolean).map(esc).join(" · ")}</small></div>
+      <button class="btn ${sv ? "btn-g" : "btn-acc"} btn-sm" id="chSave">${icon(sv ? "i-check" : "i-heart", 15)}${sv ? "Guardado" : "Guardar canal"}</button></div>
+    ${d.desc ? `<div class="ch-desc" id="chDesc">${esc(d.desc)}</div>` : ""}${tabs}${list}${more}`;
 }
 async function loadVideos() {
   const my = VV.page + "|" + VV.q;
   try {
     let d;
+    if (VV.page === "channel") { d = await mapi("vchannel", { id: VV.q, tab: "videos" }); if (VV.page + "|" + VV.q !== my) return; VV.ch = d; chRemember(d); VV.data = d; renderVideos(); return; }
+    if (VV.page === "vpl") { d = await mapi("vplaylist", { id: VV.q }); if (VV.page + "|" + VV.q !== my) return; VV.data = d; renderVideos(); return; }
     if (VV.page === "home") d = VV.home || (VV.home = await mapi("vhome", { seeds: vhist.slice(0, 3).map(v => v.id) }));
     else if (VV.page === "search") d = await mapi("vsearch", { q: VV.q });
     else d = {};
@@ -5087,11 +5199,20 @@ async function loadVideos() {
 function renderVideos() {
   const root = $("#vRoot"); if (!root) return;
   const chips = [["home", "Inicio", "i-home"], ["history", "Historial", "i-recent"], ["likes", "Me gusta", "i-heart"], ["playlists", "Playlists", "i-list"]]
-    .map(([k, l, ic]) => `<button class="chip ${VV.page === k ? "on" : ""}" data-vp="${k}">${icon(ic, 14)}${l}</button>`).join("");
+    .concat([["channels", "Canales", "i-user"]]).map(([k, l, ic]) => `<button class="chip ${VV.page === k || (k === "channels" && VV.page === "channel") ? "on" : ""}" data-vp="${k}">${icon(ic, 14)}${l}</button>`).join("");
   let body = "";
-  const loading = ["home", "search"].includes(VV.page) && !VV.data && !VV.err;
+  const loading = ["home", "search", "channel", "vpl"].includes(VV.page) && !VV.data && !VV.err;
   if (VV.err) body = /iniciar sesión|bot/i.test(VV.err) ? loginCard(VV.err) : `<div class="m-empty"><div class="ic" style="color:var(--bad)">${icon("i-warn", 30)}</div><h3>No se pudo cargar</h3>${esc(VV.err)}<div class="actions" style="justify-content:center"><button class="btn btn-g btn-sm" id="vRetry">Reintentar</button></div></div>`;
   else if (loading) body = `<div class="vgrid">${Array.from({ length: 8 }, () => `<div><div class="sk" style="aspect-ratio:16/9"></div><div class="sk" style="height:16px;margin-top:10px;width:85%"></div><div class="sk" style="height:12px;margin-top:8px;width:50%"></div></div>`).join("")}</div>`;
+  else if (VV.page === "channel") body = channelBody();
+  else if (VV.page === "vpl") {
+    const d = VV.data || {};
+    body = `<div class="m-title" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span style="min-width:0">${esc(d.title || VV.plTitle || "Lista")}</span><button class="btn btn-acc btn-sm" id="plAll" style="margin-left:auto">${icon("i-playo", 15)}Reproducir todo</button></div>
+      <div class="sub" style="margin:-8px 0 16px">${d.channel ? `<span class="chl" ${d.channelId ? `data-ych="${esc(d.channelId)}"` : ""}>${esc(d.channel)}</span> · ` : ""}${d.count || (d.videos || []).length} videos</div>` + vgrid(d.videos, "Esta lista no tiene videos disponibles.");
+  } else if (VV.page === "channels") {
+    const l = vchans();
+    body = `<div class="m-title">Canales que te gustan</div>` + (l.length ? `<div class="ch-tiles">${l.map(c => `<div class="ch-tile" data-ych="${esc(c.id)}" data-cn="${esc(c.name)}"><div class="ch-av"><span>${esc((c.name || "?").trim().charAt(0).toUpperCase())}</span>${c.avatar ? `<img src="${esc(c.avatar)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : ""}</div><div style="min-width:0"><b>${esc(c.name)}</b><small>${esc(c.handle || "Canal de YouTube")}</small></div></div>`).join("")}</div>` : `<div class="m-empty"><div class="ic">${icon("i-user", 30)}</div>Aún no guardas canales.<br>Abre el canal de cualquier video (toca su nombre) y pulsa «Guardar canal».</div>`);
+  }
   else if (VV.page === "home") {
     const cont = vhist.filter(v => { const p = vprogOf(v.id); return p > 20 && v.duration && p < v.duration * 0.93; }).slice(0, 8);
     body = (cont.length ? `<div class="m-sec" style="margin-top:0"><h4>Seguir viendo</h4>${vgrid(cont)}</div>` : "") +
@@ -5117,6 +5238,13 @@ function renderVideos() {
   if (b("vRefresh")) b("vRefresh").onclick = () => { VV.home = null; openVideosPage({ page: "home" }); };
   if (b("vClearH")) b("vClearH").onclick = () => { vhist = []; LS.set("vhist", vhist); renderVideos(); };
   if (b("vNewPl")) b("vNewPl").onclick = newPlaylist;
+  root.querySelectorAll("[data-cht]").forEach(c => c.onclick = () => chTab(c.dataset.cht));
+  root.querySelectorAll("[data-pl]").forEach(c => c.onclick = () => openVPlaylist(c.dataset.pl, c.dataset.pt));
+  root.querySelectorAll("[data-ych]").forEach(c => c.onclick = () => openChannel(c.dataset.ych, { title: c.dataset.cn || c.textContent }));
+  if (b("chSave")) b("chSave").onclick = chToggleSave;
+  if (b("chMore")) b("chMore").onclick = chLoadMore;
+  if (b("chDesc")) b("chDesc").onclick = () => b("chDesc").classList.toggle("open");
+  if (b("plAll")) b("plAll").onclick = () => { const l = VV.data?.videos || []; if (l.length) openVideo(l[0], { queue: l, qi: 0 }); };
   hideTip();
 }
 
@@ -5404,9 +5532,43 @@ yv.addEventListener("timeupdate", () => {
   }
   if (Date.now() - vSaveT > 4000 && VP.cur) { vSaveT = Date.now(); LS.set("vprog." + VP.cur.id, Math.floor(t)); }
 });
+/* Barra lateral: plegar a solo iconos / desplegar (se recuerda) */
+{
+  const adv = $("#advanced"), tg = $("#sideTgl");
+  const apply = () => {
+    const c = !!LS.get("sidec", false);
+    adv.classList.toggle("coll", c);
+    tg.lastChild.textContent = c ? "" : "Plegar menú";
+    tg.querySelector("svg").style.transform = "";
+    document.querySelectorAll(".side .nav").forEach(n => { if (c) n.dataset.tip = n.textContent.replace(/\d+$/, "").trim(); else delete n.dataset.tip; });
+    tg.dataset.tip = c ? "Desplegar menú" : "";
+    setTimeout(() => { try { moveNav(); } catch {} window.dispatchEvent(new Event("resize")); }, 380);
+  };
+  tg.onclick = () => { LS.set("sidec", !LS.get("sidec", false)); apply(); };
+  apply();
+}
 // Modo ambiente: la luz del video se proyecta alrededor del reproductor
 const ambCtx = $("#ytAmb").getContext("2d");
 setInterval(() => { if (VP.ambient && !document.documentElement.classList.contains("mobile") && aView === "yt" && !yv.paused && yv.readyState >= 2) { try { ambCtx.drawImage(yv, 0, 0, 48, 27); } catch {} } }, 140);
+{
+  // Fondo ambiente de toda la app: usa el video que se reproduce (escritorio) o la portada de la canción
+  const ac = $("#appAmb"), actx = ac.getContext("2d"), cov = new Image(); let covUrl = "", covOk = false, lastLive = false;
+  cov.onload = () => { covOk = true; }; cov.onerror = () => { covOk = false; };
+  setInterval(() => {
+    let live = false;
+    try {
+      const mob = document.documentElement.classList.contains("mobile");
+      if (VP.ambient && !document.hidden) {
+        if (!mob && VP.cur && !yv.paused && yv.readyState >= 2) { actx.drawImage(yv, 0, 0, 48, 27); live = true; }
+        else if (P.cur && !P.audio.paused && P.cur.thumb) {
+          if (covUrl !== P.cur.thumb) { covUrl = P.cur.thumb; covOk = false; cov.referrerPolicy = "no-referrer"; cov.src = covUrl; }
+          if (covOk) { actx.drawImage(cov, 0, 0, 48, 27); live = true; }
+        }
+      }
+    } catch {}
+    if (live !== lastLive) { lastLive = live; document.body.classList.toggle("amb-live", live); }
+  }, 160);
+}
 
 function videoEnded() {
   if (VP.cur) LS.set("vprog." + VP.cur.id, 0);
@@ -5428,7 +5590,9 @@ function clearNext() { clearInterval(VP.nextT); VP.nextT = null; $("#ytNext")?.r
 function ytHeader() {
   const v = VP.cur, i = VP.info || {};
   $("#ytTitle").textContent = v.title || "Cargando…";
-  $("#ytCh").innerHTML = `<div class="av2">${esc((v.channel || "?").trim()[0] || "?")}</div><div style="min-width:0"><b>${esc(v.channel || "")}</b><span class="sub" style="margin:0;font-size:12px">${i.views ? fmtViews(i.views) : ""}${i.date ? " · " + i.date.slice(6, 8) + "/" + i.date.slice(4, 6) + "/" + i.date.slice(0, 4) : ""}</span></div>`;
+  const chId = i.channelId || v.channelId || "";
+  $("#ytCh").innerHTML = `<div class="av2" style="position:relative;overflow:hidden">${esc((v.channel || "?").trim()[0] || "?")}${chAvatar(chId) ? `<img src="${esc(chAvatar(chId))}" referrerpolicy="no-referrer" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" onerror="this.remove()">` : ""}</div><div style="min-width:0"><b>${esc(v.channel || "")}</b><span class="sub" style="margin:0;font-size:12px">${i.views ? fmtViews(i.views) : ""}${i.date ? " · " + i.date.slice(6, 8) + "/" + i.date.slice(4, 6) + "/" + i.date.slice(0, 4) : ""}</span></div>`;
+  $("#ytCh").dataset.ych = chId; $("#ytCh").classList.toggle("chl", !!chId); $("#ytCh").dataset.tip = chId ? "Ver el canal" : "";
   ["#ytLike", "#ytSave", "#ytDl"].forEach(x => $(x).classList.toggle("hide", !!v.local));
   $("#ytLike").dataset.likek = ikey(v); $("#ytLike").classList.toggle("on", isLiked(v));
   $("#ytLike").querySelector("span").textContent = i.likes ? fmtCount(i.likes) : "Me gusta";

@@ -2354,6 +2354,7 @@ def c_vinfo(a):
     th.join(1.5)
     return {
         "id": vid, "title": info.get("title"), "channel": info.get("channel") or info.get("uploader"), "channelId": info.get("channel_id"),
+        "channelHandle": info.get("uploader_id"), "channelSubs": info.get("channel_follower_count"),
         "views": info.get("view_count"), "likes": info.get("like_count"), "date": info.get("upload_date"),
         "description": (info.get("description") or "")[:5000], "duration": info.get("duration"),
         "thumb": f"https://i.ytimg.com/vi/{vid}/maxresdefault.jpg",
@@ -2362,6 +2363,84 @@ def c_vinfo(a):
         "audio": _register(audio["url"], audio.get("http_headers")) if audio else None, "atype": atype,
         "live": info.get("live_status") == "is_live", "sponsor": sb.get("s", []),
     }
+
+
+_vch_cache = {}   # canal -> (hora, datos)
+
+
+def _vch_pick(thumbs, kind):
+    """Avatar (cuadrado) o banner (ancho) de entre las miniaturas que trae yt-dlp para un canal."""
+    best, bs = "", -1
+    for t in thumbs or []:
+        u, tid = t.get("url") or "", str(t.get("id") or "")
+        if not u:
+            continue
+        w, h = int(t.get("width") or 0), int(t.get("height") or 0)
+        if kind == "avatar":
+            ok = tid.startswith("avatar") or (w and h and abs(w - h) <= 2)
+        else:
+            ok = tid.startswith("banner") or (w and h and w >= 3 * h)
+        if ok and max(w, h) >= bs:
+            best, bs = u, max(w, h)
+    return best
+
+
+def c_vchannel(a):
+    """Canal de YouTube: datos del canal + sus videos o sus listas. id = UC… o @usuario; tab = videos | playlists."""
+    cid = (a.get("id") or "").strip()
+    if not cid or not re.match(r"^(UC[\w-]{20,}|@[\w.\-]{2,})$", cid):
+        raise UserError("No encontré ese canal.")
+    tab = "playlists" if a.get("tab") == "playlists" else "videos"
+    off = max(0, int(a.get("offset") or 0))
+    n = 30
+    key = f"{cid}|{tab}|{off}"
+    hit = _vch_cache.get(key)
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
+    base = f"https://www.youtube.com/channel/{cid}" if cid.startswith("UC") else f"https://www.youtube.com/{cid}"
+    info = _ydl(f"{base}/{tab}", {"extract_flat": "in_playlist", "playlist_items": f"{off + 1}-{off + n}"})
+    th = info.get("thumbnails") or []
+    ch_id = info.get("channel_id") or (cid if cid.startswith("UC") else "")
+    ch_name = info.get("channel") or info.get("uploader") or re.sub(r"\s*-\s*(Videos|Playlists|Listas|Vídeos)$", "", info.get("title") or "")
+    out = {"id": ch_id or cid, "title": ch_name, "handle": info.get("uploader_id") or (cid if cid.startswith("@") else ""),
+           "avatar": _vch_pick(th, "avatar"), "banner": _vch_pick(th, "banner"), "subs": info.get("channel_follower_count"),
+           "desc": (info.get("description") or "")[:1200], "tab": tab, "offset": off, "videos": [], "playlists": []}
+    ents = info.get("entries") or []
+    if tab == "videos":
+        for e in ents:
+            c = vcard(e)
+            if c:
+                c["channel"] = c["channel"] or ch_name
+                c["channelId"] = c["channelId"] or ch_id
+                out["videos"].append(c)
+    else:
+        for e in ents:
+            pid = e.get("id") or ""
+            if not pid.startswith(("PL", "OL", "UU", "FL", "LL")) or not e.get("title"):
+                continue
+            tt = e.get("thumbnails") or []
+            out["playlists"].append({"kind": "vplaylist", "id": pid, "title": e["title"], "thumb": (tt[-1].get("url") if tt else "") or "",
+                                     "count": e.get("playlist_count") or e.get("n_entries"), "channel": ch_name, "channelId": ch_id})
+    out["more"] = len(ents) >= n
+    if out["title"]:
+        _vch_cache[key] = (time.time(), out)
+    return out
+
+
+def c_vplaylist(a):
+    """Videos de una lista de reproducción de YouTube."""
+    pid = (a.get("id") or "").strip()
+    if not re.match(r"^[\w-]{10,64}$", pid):
+        raise UserError("No encontré esa lista.")
+    hit = _vch_cache.get("pl|" + pid)
+    if hit and time.time() - hit[0] < 600:
+        return hit[1]
+    info = _ydl(f"https://www.youtube.com/playlist?list={pid}", {"extract_flat": "in_playlist", "playlistend": 200})
+    vids = [c for c in (vcard(e) for e in (info.get("entries") or [])) if c]
+    out = {"id": pid, "title": info.get("title") or "Lista", "channel": info.get("channel") or info.get("uploader") or "",
+           "channelId": info.get("channel_id") or "", "videos": vids, "count": info.get("playlist_count") or len(vids)}
+    _vch_cache["pl|" + pid] = (time.time(), out)
+    return out
 
 
 _vprog = {}  # id -> {"pct":…, "stage":…}
@@ -3170,7 +3249,7 @@ def c_dl_cancel(a):
 
 
 COMMANDS = {
-    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo,
+    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo, "vchannel": c_vchannel, "vplaylist": c_vplaylist,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
     "appupd": c_appupd, "winupd": c_winupd, "winupd_state": c_winupd_state, "check": c_check, "covers": c_covers, "spimport": c_spimport, "spmatch": c_spmatch, "liked": c_liked, "library": c_library, "libextra": c_libextra, "accounts": c_accounts, "setaccount": c_setaccount, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }
