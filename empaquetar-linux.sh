@@ -17,7 +17,7 @@ cp "$ROOT/src-tauri/icons/icon.png" "$STAGE/onx.png"
 cp "$ROOT/LICENSE" "$STAGE/licencias/ONX-LICENSE.txt"
 
 echo "== Python incluido"
-PYURL=$(gh release view --repo astral-sh/python-build-standalone --json assets --jq '[.assets[].url | select(test("cpython-3\\.12\\.[0-9]+\\+[0-9]+-x86_64-unknown-linux-gnu-install_only\\.tar\\.gz$"))][0]')
+PYURL=$(gh release view --repo astral-sh/python-build-standalone --json assets --jq '[.assets[].url | select(test("cpython-3\\.12\\.[0-9]+(\\+|%2B)[0-9]+-x86_64-unknown-linux-gnu-install_only\\.tar\\.gz$"))][0]')
 curl -fsSL "$PYURL" -o "$OUT/py.tgz"
 tar -xzf "$OUT/py.tgz" -C "$STAGE/bin/python" --strip-components=1
 "$STAGE/bin/python/bin/python3" -m pip install --no-cache-dir --upgrade --target "$STAGE/bin/music" ytmusicapi "yt-dlp[default]" mutagen requests
