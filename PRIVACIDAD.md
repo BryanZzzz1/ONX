@@ -15,7 +15,10 @@ Si eliges «Entrar con Google», ONX solo recibe tu **correo y tu nombre de perf
 En Supabase (supabase.com), con reglas de seguridad por usuario: cada persona solo puede leer y modificar sus propios datos.
 
 ## Lo que no hacemos
-No vendemos ni compartimos tus datos, no mostramos anuncios y no usamos telemetría propia.
+No vendemos ni compartimos tus datos y no mostramos anuncios.
+
+## Informes de errores (opcional)
+ONX pregunta una vez si quieres enviar errores técnicos de forma anónima; por defecto está **apagado** y lo cambias en Ajustes cuando quieras. Si lo activas (o pulsas «Reportar» en un aviso de error), se envía a Supabase: plataforma, versión de ONX y del sistema, el área donde falló (música, video, descargas…), un mensaje técnico ya limpiado y un identificador aleatorio de la instalación. Antes de enviar se quitan direcciones web, correos, cookies, rutas con tu nombre de usuario y títulos. No se envían canciones, búsquedas, historial, cuenta ni cookies. Solo el responsable del proyecto puede leer esos informes.
 
 ## Borrar tus datos
 Puedes cerrar sesión en Ajustes en cualquier momento. Para borrar tu cuenta y sus datos de la nube, abre un *issue* con tu pedido (ver Contacto).

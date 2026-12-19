@@ -1373,7 +1373,7 @@ html.mobile .vbox .vrow{margin-top:0;min-height:30px}
 html.mobile .vbox.ctl-on::after{background:rgba(0,0,0,.18)}
 html.mobile .vmini .vtop,html.mobile .vmini .vmid,html.mobile .vmini .vskip{display:none!important}
 #ytSheet{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(5,4,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:zin .3s var(--ease)}
-#updSheet{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(5,4,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:zin .3s var(--ease)}
+#updSheet,#errSheet{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(5,4,10,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:zin .3s var(--ease)}
 .us-card{width:min(86vw,340px);padding:22px;border-radius:24px;text-align:center;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(26px) saturate(1.5);-webkit-backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 24px 60px -16px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.25)}
 .us-ic{width:52px;height:52px;border-radius:16px;margin:0 auto 12px;display:grid;place-items:center;background:var(--accent);color:#fff}
 .us-card h3{font-size:18px;font-weight:800}.us-card p{margin:8px 0 16px;font-size:13px;color:var(--muted)}
@@ -2171,6 +2171,8 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
             <div class="tools" id="tools"></div>
             <div class="row"><button class="btn btn-g btn-sm" id="updBtn"><svg width="16" height="16"><use href="#i-dl"/></svg>Actualizar yt-dlp</button><span class="sub" style="margin:0;font-size:12px" id="updMsg"></span></div>
             <div class="row hide" id="appUpdRow" style="margin-top:10px"><button class="btn btn-g btn-sm" id="appUpdBtn"><svg width="16" height="16"><use href="#i-dl"/></svg><span id="appUpdTxt">Buscar actualización de ONX</span></button><span class="sub" style="margin:0;font-size:12px" id="appUpdMsg"></span></div>
+            <div class="row" style="margin-top:14px"><div class="toggle" id="setErrRep"><div class="sw"></div>Enviar errores técnicos de forma anónima</div></div>
+            <p class="sub" style="margin:4px 0 0;font-size:12px">Ayuda a corregir fallos. No se envían canciones, búsquedas, cuenta, cookies ni direcciones. Tú decides.</p>
             <div class="row" style="margin-top:10px"><button class="btn btn-g btn-sm" id="faqSet"><svg width="16" height="16"><use href="#i-help"/></svg>Preguntas frecuentes de playlists</button></div>
           </div>
         </div>
@@ -6811,6 +6813,83 @@ $("#libRestoreBtn").onclick = restoreSheet;
   inp.addEventListener("blur", () => setTimeout(() => { if (!inp.value.trim() && document.activeElement !== inp) open(false); }, 200));
   const fix = () => { if (inp.placeholder !== "Buscar") inp.placeholder = "Buscar"; };
   fix(); new MutationObserver(fix).observe(inp, { attributes: true, attributeFilter: ["placeholder"] });
+})();
+
+/* Informes de errores (opcional, apagado hasta que la persona acepte). Envía a Supabase un resumen técnico y anónimo:
+   plataforma, versión, área y un mensaje ya limpiado (sin direcciones, correos, cookies, rutas ni títulos). Ver docs/ERRORES-SUPABASE.md */
+(() => {
+  const EP = "https://ahmcphmioflpseixrrap.supabase.co/rest/v1/onx_errors", KEY = "sb_publishable_l7zoAHPdpOsTmOfAO7fsgg_h8PlUIAT";
+  const AND = !!window.OnxAndroid;
+  const plat = AND ? "android" : /Windows/i.test(navigator.userAgent) ? "windows" : /Linux|X11/i.test(navigator.userAgent) ? "linux" : "otro";
+  const osv = (navigator.userAgent.match(/Android [\d.]+|Windows NT [\d.]+|Linux [\w_]+/) || [""])[0].slice(0, 40);
+  const mode = () => LS.get("errrep", null);           // "on" | "off" | null (sin preguntar)
+  const dev = (() => { let d = LS.get("errdev", ""); if (!d) { d = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, "0")).join(""); LS.set("errdev", d); } return d; })();
+  const ver = () => String(window._onxVer || (AND && OnxAndroid.version ? OnxAndroid.version() : "") || "").slice(0, 20);
+  const clean = x => String(x == null ? "" : x)
+    .replace(/https?:\/\/\S+/gi, "<url>").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "<correo>")
+    .replace(/«[^»]*»/g, "«…»").replace(/"[^"]{3,}"/g, '"…"')
+    .replace(/(Bearer|Authorization:?|cookie:?|token=?)\s*\S+/gi, "$1 <oculto>")
+    .replace(/[A-Za-z]:\\Users\\[^\\\s]+/g, "~").replace(/\/(home|Users)\/[^/\s]+/g, "~").replace(/\/data\/(user|data)\/\d*\/?[\w.]*/g, "<app>")
+    .replace(/[A-Za-z0-9_\-]{24,}/g, "<id>").replace(/\s+/g, " ").trim().slice(0, 300);
+  const area = m => /reproduc|canci|audio|motor de m[uú]sica|letra/i.test(m) ? "musica" : /video/i.test(m) ? "video" : /descarg|bajar|playlist/i.test(m) ? "descargas"
+    : /sesi[oó]n|cookie|login|cuenta|google/i.test(m) ? "sesion" : /actualiz/i.test(m) ? "actualizacion" : "app";
+  const rows = () => LS.get("errq", []);
+  const entry = (raw, manual) => { const msg = clean(raw); return { area: area(String(raw)), code: msg.replace(/\d+/g, "#").slice(0, 70), message: msg, manual: !!manual }; };
+  const hourOk = () => { const h = Math.floor(Date.now() / 3600000), r = LS.get("errsent", { h, n: 0 }); if (r.h !== h) { r.h = h; r.n = 0; } return r; };
+  const body = es => es.map(e => ({ platform: plat, app_version: ver(), os: osv, area: e.area, code: e.code, message: e.message, count: Math.min(e.count || 1, 1000), device: dev, manual: !!e.manual }));
+  const post = es => fetch(EP, { method: "POST", keepalive: true, headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(body(es)) });
+  const seen = new Set();
+  const capture = (raw) => {
+    if (mode() !== "on" || !raw) return;
+    const e = entry(raw); if (!e.message || /^(cancelado|sin conexi)/i.test(e.message)) return;
+    const q = rows(), f = q.find(x => x.code === e.code && x.area === e.area);
+    if (f) f.count = (f.count || 1) + 1; else if (q.length < 30) q.push({ ...e, count: 1 });
+    LS.set("errq", q);
+  };
+  const flush = async () => {
+    if (mode() !== "on" || !navigator.onLine) return;
+    const q = rows(); if (!q.length) return;
+    const r = hourOk(); if (r.n >= 20) return;
+    const take = q.slice(0, 20 - r.n);
+    try { const res = await post(take); if (res.ok || res.status === 201) { r.n += take.length; LS.set("errsent", r); LS.set("errq", rows().filter(x => !take.some(t => t.code === x.code && t.area === x.area))); } } catch {}
+  };
+  // Toast de error: se captura y, si el envío automático está apagado, ofrece «Reportar» (envía solo ese error)
+  const _toast = toast;
+  toast = function (msg, err, key, opt) {
+    const t = _toast.apply(this, arguments);
+    try {
+      if (err && typeof msg === "string") {
+        capture(msg);
+        if (mode() !== "on" && t && !t.querySelector(".tbtn") && !t.querySelector(".rep-b")) {
+          const b = document.createElement("button"); b.className = "tbtn rep-b"; b.textContent = "Reportar"; b.style.pointerEvents = "auto";
+          b.onclick = async ev => { ev.stopPropagation(); b.disabled = true; b.textContent = "Enviando…"; try { const e = entry(msg, true); const res = await post([{ ...e, count: 1 }]); b.textContent = res.ok ? "Enviado ✓" : "No se pudo"; } catch { b.textContent = "No se pudo"; } };
+          t.appendChild(b);
+        }
+      }
+    } catch {}
+    return t;
+  };
+  window.addEventListener("error", e => { const m = String(e.message || ""); if (m && !/ResizeObserver|Script error/i.test(m)) capture(m); });
+  window.addEventListener("unhandledrejection", e => { const m = String(e.reason?.message || e.reason || ""); if (m && !/AbortError|NotAllowedError/i.test(m)) capture(m); });
+  setInterval(flush, 60000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+  setTimeout(flush, 15000);
+  // Interruptor en Ajustes
+  const tg = $("#setErrRep"), paint = () => tg.classList.toggle("on", mode() === "on");
+  tg.onclick = () => { LS.set("errrep", mode() === "on" ? "off" : "on"); paint(); if (mode() === "on") flush(); };
+  paint();
+  // Pregunta única (después de la bienvenida)
+  const ask = () => {
+    if (mode() !== null || document.getElementById("errSheet") || document.getElementById("updSheet") || document.querySelector(".onb.show")) return;
+    const d = document.createElement("div"); d.id = "errSheet";
+    d.innerHTML = `<div class="us-card"><div class="us-ic">${icon("i-help", 26)}</div><h3>Ayúdanos a mejorar ONX</h3>
+      <p>¿Quieres enviar de forma anónima los errores técnicos que ocurran? No se envían canciones, búsquedas, tu cuenta, cookies ni direcciones. Puedes cambiarlo cuando quieras en Ajustes.</p>
+      <div class="us-row"><button class="btn btn-g" id="erNo">No, gracias</button><button class="btn" id="erYes">Sí, enviar</button></div></div>`;
+    document.body.appendChild(d);
+    $("#erNo").onclick = () => { LS.set("errrep", "off"); d.remove(); paint(); };
+    $("#erYes").onclick = () => { LS.set("errrep", "on"); d.remove(); paint(); flush(); };
+  };
+  setTimeout(ask, 25000); setInterval(ask, 120000);
 })();
 } catch (e) { document.getElementById("spMsg").textContent = "Error al iniciar la interfaz: " + e; }
 </script>
