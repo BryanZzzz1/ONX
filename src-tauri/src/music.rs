@@ -31,7 +31,7 @@ pub struct Music {
 }
 
 /// Python a usar: el incluido con la app (bin\python) o, en desarrollo, el del sistema.
-fn python() -> (PathBuf, Option<PathBuf>) {
+pub(crate) fn python() -> (PathBuf, Option<PathBuf>) {
     if let Some(d) = util::exe_dir() {
         let exe = d.join("bin").join("python").join(if cfg!(windows) { "python.exe" } else { "bin/python3" });
         if exe.is_file() {

@@ -3222,7 +3222,7 @@ function renderSettings() {
     row("yt-dlp", !!t.ytdlp, t.ytdlp ? "Versión " + esc(t.ytdlp) + inc : "No encontrado. Reinstala la app.") +
     row("ffmpeg", t.ffmpeg, t.ffmpeg ? "Listo · une video+audio y convierte a MP3" + inc : "No encontrado: sin él no hay 1080p+ ni MP3") +
     row("Deno", t.deno, t.deno ? "Listo · motor JS que yt-dlp usa con YouTube" + inc : "No encontrado (algunos videos pueden fallar)", "warn") +
-    row("Navegador", !!t.browser, t.browser ? esc(t.browser) + " (para iniciar sesión)" : "No encontré Chrome/Edge/Brave", "warn");
+    row("Navegador", !!t.browser, t.browser ? esc(t.browser) + " (para iniciar sesión)" : "No encontré Chrome/Edge/Brave/Firefox", "warn");
   const U = state.updating || {};
   $("#updBtn").disabled = U.state === "running";
   $("#updMsg").innerHTML = U.state === "running" ? `<span style="display:inline-flex;gap:8px;align-items:center"><span class="spin"></span>Descargando la última versión…</span>` : U.state === "ok" ? `<span style="color:var(--ok)">✓ ${esc(U.msg)}</span>` : U.state === "error" ? `<span style="color:var(--bad)">${esc(U.msg)}</span>` : "Úsalo si YouTube empieza a fallar.";

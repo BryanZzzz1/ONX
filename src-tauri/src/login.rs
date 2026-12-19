@@ -1,6 +1,6 @@
 //! Inicio de sesión guiado:
 //! 1) cierra cualquier navegador viejo que use el perfil de ONX,
-//! 2) abre Chrome/Edge/Brave con un perfil aparte y DevTools activado (puerto elegido por el navegador),
+//! 2) abre Chrome/Edge/Brave (o Firefox en Linux, sin DevTools: lee cookies.sqlite del perfil) con un perfil aparte y DevTools activado (puerto elegido por el navegador),
 //! 3) el usuario inicia sesión; ONX detecta la sesión (o el usuario pulsa «Ya inicié sesión»),
 //! 4) guarda las cookies y cierra el navegador.
 
@@ -45,8 +45,162 @@ pub fn find_browser() -> Option<(String, PathBuf)> {
                 c.push((n, Path::new(d).join(n)));
             }
         }
+        for d in ["/usr/bin", "/usr/local/bin", "/snap/bin", "/usr/lib/firefox", "/usr/lib64/firefox", "/opt/firefox"] {
+            c.push(("firefox", Path::new(d).join("firefox")));
+        }
+        // ONX_BROWSER=firefox (o chromium, brave...) fuerza cuál usar si hay varios instalados
+        if let Ok(want) = std::env::var("ONX_BROWSER") {
+            let want = want.to_lowercase();
+            c.sort_by_key(|(n, _)| !n.contains(want.as_str()));
+        }
     }
     c.into_iter().find(|(_, p)| p.is_file()).map(|(n, p)| (n.to_string(), p))
+}
+
+pub fn is_firefox(name: &str) -> bool {
+    name == "firefox"
+}
+
+/// Carpeta del perfil según el navegador. Firefox de Ubuntu es un snap y no puede leer carpetas ocultas
+/// del home (~/.onx), así que su perfil va en ~/snap/firefox/common.
+fn profile_for(name: &str) -> PathBuf {
+    if !is_firefox(name) {
+        return util::profile_dir();
+    }
+    #[cfg(unix)]
+    {
+        if Path::new("/snap/firefox").exists() {
+            if let Some(h) = std::env::var_os("HOME") {
+                return PathBuf::from(h).join("snap/firefox/common/onx_profile");
+            }
+        }
+    }
+    util::app_dir().join("firefox_profile")
+}
+
+fn profile_running(profile: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        return std::process::Command::new("pgrep")
+            .args(["-f", &format!("--profile {}", profile.display())])
+            .output()
+            .map(|o| !o.stdout.is_empty())
+            .unwrap_or(false);
+    }
+    #[allow(unreachable_code)]
+    {
+        let _ = profile;
+        false
+    }
+}
+
+/// Cierra Firefox "con amabilidad" (guarda las cookies) y, si no responde, a la fuerza.
+fn stop_firefox(profile: &Path) {
+    #[cfg(unix)]
+    {
+        let pat = format!("--profile {}", profile.display());
+        let _ = std::process::Command::new("pkill").args(["-TERM", "-f", &pat]).output();
+        let t = Instant::now();
+        while t.elapsed() < Duration::from_secs(10) && profile_running(profile) {
+            std::thread::sleep(Duration::from_millis(250));
+        }
+        let _ = std::process::Command::new("pkill").args(["-KILL", "-f", &pat]).output();
+        std::thread::sleep(Duration::from_millis(300));
+    }
+    for f in ["lock", ".parentlock"] {
+        let _ = std::fs::remove_file(profile.join(f));
+    }
+}
+
+/// Preferencias para que Firefox no muestre bienvenida ni avisos en el perfil de ONX.
+fn firefox_prefs(profile: &Path) {
+    let _ = std::fs::create_dir_all(profile);
+    let prefs = r#"user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
+user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
+user_pref("browser.tabs.warnOnClose", false);
+user_pref("network.cookie.lifetimePolicy", 0);
+user_pref("privacy.clearOnShutdown.cookies", false);
+user_pref("privacy.sanitize.sanitizeOnShutdown", false);
+"#;
+    let _ = std::fs::write(profile.join("user.js"), prefs);
+}
+
+/// Lee las cookies de YouTube/Google de cookies.sqlite del perfil (Firefox las guarda sin cifrar).
+/// Se copia la base (y su -wal) antes de abrirla, porque Firefox puede estar usándola.
+fn read_firefox_cookies(profile: &Path) -> Result<Vec<Value>, String> {
+    const SCRIPT: &str = r#"
+import sqlite3, shutil, sys, os, json, tempfile
+prof = sys.argv[1]
+src = os.path.join(prof, "cookies.sqlite")
+if not os.path.isfile(src):
+    print("[]"); sys.exit(0)
+d = tempfile.mkdtemp(prefix="onxck")
+try:
+    for suf in ("", "-wal", "-shm"):
+        if os.path.exists(src + suf):
+            shutil.copy2(src + suf, os.path.join(d, "cookies.sqlite" + suf))
+    con = sqlite3.connect(os.path.join(d, "cookies.sqlite"))
+    rows = con.execute("SELECT host,name,value,path,isSecure,expiry FROM moz_cookies WHERE host LIKE '%youtube.com' OR host LIKE '%google.com'").fetchall()
+    con.close()
+finally:
+    shutil.rmtree(d, ignore_errors=True)
+out = []
+for h, n, v, p, sec, e in rows:
+    e = int(e or 0)
+    if e > 100000000000: e //= 1000
+    out.append({"domain": h, "name": n, "value": v, "path": p, "secure": bool(sec), "expires": e})
+print(json.dumps(out))
+"#;
+    let (py, _) = crate::music::python();
+    let out = util::command(&py.to_string_lossy())
+        .args(["-c", SCRIPT])
+        .arg(profile)
+        .output()
+        .map_err(|e| format!("No pude ejecutar Python para leer las cookies de Firefox: {e}"))?;
+    if !out.status.success() {
+        return Err("No pude leer las cookies de Firefox.".into());
+    }
+    let v: Value = serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())?;
+    Ok(v.as_array().cloned().unwrap_or_default())
+}
+
+/// Firefox: abre el perfil sin ventana por el inicio de sesión "pasivo" (renueva/crea las cookies de YouTube),
+/// espera a que aparezcan, lo cierra bien y lee las cookies del disco.
+fn capture_firefox(path: &Path, profile: &Path) -> Result<Vec<Value>, String> {
+    firefox_prefs(profile);
+    stop_firefox(profile);
+    let passive = "https://accounts.google.com/ServiceLogin?service=youtube&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2F";
+    let mut child = util::command(&path.to_string_lossy())
+        .args(["--headless", "--no-remote", "--new-instance", "--profile"])
+        .arg(profile)
+        .arg(passive)
+        .spawn()
+        .map_err(|e| format!("No pude abrir Firefox: {e}"))?;
+    let t0 = Instant::now();
+    while t0.elapsed() < Duration::from_secs(30) {
+        std::thread::sleep(Duration::from_millis(1500));
+        if let Ok(c) = read_firefox_cookies(profile) {
+            if youtube_ready(&c) {
+                std::thread::sleep(Duration::from_millis(2500)); // que terminen de crearse todas
+                break;
+            }
+        }
+    }
+    stop_firefox(profile);
+    let _ = child.kill();
+    let _ = child.wait();
+    read_firefox_cookies(profile)
+}
+
+fn capture(name: &str, path: &Path, profile: &Path) -> Result<Vec<Value>, String> {
+    if is_firefox(name) {
+        capture_firefox(path, profile)
+    } else {
+        capture_headless(path, profile)
+    }
 }
 
 /// Cierra navegadores que estén usando el perfil de ONX (de intentos anteriores).
@@ -165,6 +319,11 @@ fn get_cookies(ws: &str) -> Result<Vec<Value>, String> {
 
 /// Cierra el navegador "con amabilidad" (como al cerrar la ventana) para que guarde las cookies en disco.
 fn close_gracefully(child: &mut std::process::Child, profile: &Path) {
+    if profile.to_string_lossy().contains("onx_profile") || profile.to_string_lossy().contains("firefox_profile") {
+        stop_firefox(profile);
+        let _ = child.kill();
+        return;
+    }
     #[cfg(windows)]
     {
         let _ = util::command("taskkill").args(["/PID", &child.id().to_string(), "/T"]).output();
@@ -266,13 +425,14 @@ fn capture_headless(path: &Path, profile: &Path) -> Result<Vec<Value>, String> {
 /// tiene DevTools remoto activado. Por eso la ventana donde inicias sesión es un navegador normal,
 /// sin ningún control; las cookies se leen después, en segundo plano, cuando ya no hace falta iniciar sesión.
 pub fn run(ctl: &Control, status: impl Fn(&str, &str)) -> Result<usize, String> {
-    let (name, path) = find_browser().ok_or("No encontré Chrome, Edge ni Brave instalados.")?;
-    let profile = util::profile_dir();
+    let (name, path) = find_browser().ok_or("No encontré Chrome, Edge, Brave ni Firefox instalados.")?;
+    let ff = is_firefox(&name);
+    let profile = profile_for(&name);
     let _ = std::fs::create_dir_all(&profile);
 
     // 0) ¿El perfil ya tiene sesión? Entonces se captura directo, sin abrir ventanas.
     status("opening", "Revisando si ya tienes una sesión guardada…");
-    if let Ok(c) = capture_headless(&path, &profile) {
+    if let Ok(c) = capture(&name, &path, &profile) {
         if youtube_ready(&c) {
             status("capturing", "Sesión encontrada. Guardando cookies…");
             return save_netscape(&c, &util::cookies_path()).map_err(|e| e.to_string());
@@ -285,11 +445,21 @@ pub fn run(ctl: &Control, status: impl Fn(&str, &str)) -> Result<usize, String> 
     // 1) Navegador normal (sin DevTools) para que inicies sesión tú.
     status("opening", &format!("Abriendo {name}…"));
     kill_profile_browsers(&profile);
-    let mut child = std::process::Command::new(&path)
-        .arg(format!("--user-data-dir={}", profile.display()))
-        .args(["--no-first-run", "--no-default-browser-check", "--new-window", LOGIN_URL])
-        .spawn()
-        .map_err(|e| format!("No pude abrir {name}: {e}"))?;
+    let mut child = if ff {
+        firefox_prefs(&profile);
+        stop_firefox(&profile);
+        std::process::Command::new(&path)
+            .args(["--no-remote", "--new-instance", "--profile"])
+            .arg(&profile)
+            .arg(LOGIN_URL)
+            .spawn()
+    } else {
+        std::process::Command::new(&path)
+            .arg(format!("--user-data-dir={}", profile.display()))
+            .args(["--no-first-run", "--no-default-browser-check", "--new-window", LOGIN_URL])
+            .spawn()
+    }
+    .map_err(|e| format!("No pude abrir {name}: {e}"))?;
     status(
         "waiting",
         &format!("Inicia sesión con tu cuenta en la ventana de {name}. Cuando veas YouTube con tu cuenta, cierra esa ventana o pulsa «Ya inicié sesión»."),
@@ -307,7 +477,10 @@ pub fn run(ctl: &Control, status: impl Fn(&str, &str)) -> Result<usize, String> 
             break;
         }
         if let Ok(Some(_)) = child.try_wait() {
-            break; // el usuario cerró la ventana
+            // Firefox (sobre todo el snap) puede lanzar un proceso intermedio que termina antes que la ventana
+            if !(ff && profile_running(&profile)) {
+                break; // el usuario cerró la ventana
+            }
         }
         if start.elapsed() > Duration::from_secs(20 * 60) {
             close_gracefully(&mut child, &profile);
@@ -319,7 +492,7 @@ pub fn run(ctl: &Control, status: impl Fn(&str, &str)) -> Result<usize, String> 
 
     // 2) Leer las cookies en segundo plano.
     status("capturing", "Capturando cookies…");
-    let cookies = capture_headless(&path, &profile)?;
+    let cookies = capture(&name, &path, &profile)?;
     if !youtube_ready(&cookies) {
         return Err(if google_ready(&cookies) {
             "Entraste a Google pero YouTube no confirmó la sesión. Reintenta y espera a ver YouTube con tu cuenta antes de cerrar.".into()
@@ -339,14 +512,14 @@ pub fn refresh_lock() -> PathBuf {
 /// Google acorta la vida de las cookies exportadas (a las pocas horas dejan de servir); el perfil, en cambio,
 /// conserva la sesión: al abrirlo unos segundos en segundo plano el navegador las renueva y aquí se vuelven a guardar.
 pub fn refresh_silent() -> Result<usize, String> {
-    let (_name, path) = find_browser().ok_or("No encontré Chrome, Edge ni Brave instalados.")?;
-    let profile = util::profile_dir();
+    let (name, path) = find_browser().ok_or("No encontré Chrome, Edge, Brave ni Firefox instalados.")?;
+    let profile = profile_for(&name);
     if !profile.is_dir() {
         return Err("Todavía no hay una sesión iniciada en este equipo.".into());
     }
     let _ = std::fs::write(refresh_lock(), util::now().to_string());
     let res = (|| {
-        let c = capture_headless(&path, &profile)?;
+        let c = capture(&name, &path, &profile)?;
         if !youtube_ready(&c) {
             return Err("El perfil ya no tiene la sesión iniciada: hay que volver a entrar con tu cuenta.".to_string());
         }
