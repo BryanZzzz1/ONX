@@ -994,12 +994,24 @@ def _warm():
     _ytdlp_ready.set()
 
 
+def _drop_empty(out):
+    """Borra archivos vacíos de intentos anteriores: si no, yt-dlp los da por «ya descargados» y el reproductor recibe 0 bytes."""
+    import glob
+    for f in glob.glob(glob.escape(out).replace("%(ext)s", "*")) if "%(ext)s" in out else glob.glob(glob.escape(out)):
+        try:
+            if os.path.isfile(f) and os.path.getsize(f) < 4096 and not f.endswith((".part", ".ytdl")):
+                os.remove(f)
+        except OSError:
+            pass
+
+
 def c_fetch(a):
     """Baja el audio de una canción a la caché. args: url, out (plantilla con %(ext)s)."""
     import shutil
     import tempfile
     import yt_dlp
     url, out = a["url"], a["out"]
+    _drop_empty(out)
     mv = re.search(r"[?&]v=([\w-]{11})(?:&|$)", url)
     if mv:   # motor propio: ~0,1 s para resolver y la descarga por tramos; si falla, sigue yt-dlp como antes
         try:
@@ -1050,6 +1062,13 @@ def c_fetch(a):
                 os.remove(tmp_cookies)
             except OSError:
                 pass
+    try:
+        if not path or os.path.getsize(path) < 4096:
+            if path:
+                os.remove(path)
+            raise UserError("La descarga quedó vacía. Reintenta.")
+    except OSError:
+        pass
     return {"path": path}
 
 

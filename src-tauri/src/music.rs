@@ -277,8 +277,17 @@ fn cached_q(dir: &Path, id: &str, q: &str) -> Option<PathBuf> {
 
 fn cached(dir: &Path, key: &str) -> Option<PathBuf> {
     std::fs::read_dir(dir).ok()?.flatten().map(|e| e.path()).find(|p| {
-        p.file_stem().map(|s| s.to_string_lossy() == key).unwrap_or(false)
-            && p.extension().map(|e| !matches!(e.to_string_lossy().as_ref(), "part" | "ytdl" | "tmp")).unwrap_or(false)
+        let ok = p.file_stem().map(|s| s.to_string_lossy() == key).unwrap_or(false)
+            && p.extension().map(|e| !matches!(e.to_string_lossy().as_ref(), "part" | "ytdl" | "tmp")).unwrap_or(false);
+        if !ok {
+            return false;
+        }
+        // Un archivo vacío o diminuto es una descarga que se cortó: no vale, se borra para que se vuelva a bajar
+        if std::fs::metadata(p).map(|m| m.len() < 4096).unwrap_or(true) {
+            let _ = std::fs::remove_file(p);
+            return false;
+        }
+        true
     })
 }
 
