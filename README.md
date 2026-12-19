@@ -4,7 +4,7 @@
 
 # ONX
 
-**Descarga, escucha y mira YouTube desde una sola app: Windows y Android.**
+**Descarga, escucha y mira YouTube desde una sola app: Windows, Linux y Android.**
 
 <br>
 
@@ -15,12 +15,13 @@
 ![Android](https://img.shields.io/badge/Android-11%2B-3ddc84?style=flat-square&logo=android&logoColor=white)
 ![Tauri](https://img.shields.io/badge/Tauri-2-24c8db?style=flat-square&logo=tauri&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows11&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-Ubuntu%20%7C%20Debian%20%7C%20Arch-fcc624?style=flat-square&logo=linux&logoColor=black)
 ![WebView2](https://img.shields.io/badge/WebView2-ventana-0078d4?style=flat-square&logo=microsoftedge&logoColor=white)
 ![yt-dlp](https://img.shields.io/badge/yt--dlp-descargas-ff0000?style=flat-square&logo=youtube&logoColor=white)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-conversi%C3%B3n-007808?style=flat-square&logo=ffmpeg&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776ab?style=flat-square&logo=python&logoColor=white)
 
-**[Descargar](#-descargar) · [Qué hace](#-qué-hace) · [La aplicación](#-la-aplicación) · [Windows](#-windows) · [Android](#-android) · [Privacidad](#-privacidad) · [Tecnología](#-tecnología) · [Compilar](#-compilar-desde-el-código-fuente) · [Roadmap](#-roadmap) · [Licencia](#️-licencia-y-créditos)**
+**[Descargar](#-descargar) · [Qué hace](#-qué-hace) · [La aplicación](#-la-aplicación) · [Windows](#-windows) · [Linux](#-linux) · [Android](#-android) · [Privacidad](#-privacidad) · [Tecnología](#-tecnología) · [Compilar](#-compilar-desde-el-código-fuente) · [Roadmap](#-roadmap) · [Licencia](#️-licencia-y-créditos)**
 
 <br>
 
@@ -28,7 +29,7 @@
 
 ---
 
-ONX es una aplicación para **Windows** y **Android** escrita en **Rust** con **Tauri 2**. Reúne en una interfaz tipo *glassmorph*
+ONX es una aplicación para **Windows**, **Linux** y **Android** escrita en **Rust** con **Tauri 2**. Reúne en una interfaz tipo *glassmorph*
 un **descargador** en máxima calidad, un **reproductor de música** al estilo Spotify apoyado en YouTube Music
 (con letras sincronizadas) y un **reproductor de videos** con recomendaciones, SponsorBlock y sin anuncios.
 Las cookies y la configuración se guardan solo en tu dispositivo.
@@ -40,10 +41,14 @@ Las cookies y la configuración se guardan solo en tu dispositivo.
 
 Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/latest) de GitHub (ONX no está en Google Play ni en la Microsoft Store).
 
-| Plataforma | Archivo | Requisitos | Guía |
-|---|---|---|---|
-| 🖥️ **Windows** | `ONX-Setup.exe` | Windows 10 u 11 de 64 bits | [Instalar en Windows](#-windows) |
-| 📱 **Android** | `ONX-<versión>-android-arm64.apk` | Android 11 o superior, 64 bits (`arm64-v8a`) | [Instalar en Android](#-android) |
+| Plataforma | Versión | Archivo | Requisitos | Guía |
+|---|---|---|---|---|
+| 🖥️ **Windows** | **3.1.89** | `ONX-<versión>-Setup.exe` | Windows 10 u 11 de 64 bits | [Instalar en Windows](#-windows) |
+| 🐧 **Linux** (Ubuntu, Debian, Mint…) | **3.1.89** | `ONX-<versión>-linux-amd64.deb` | x86_64 · WebKitGTK 4.1 y GStreamer (el `.deb` los instala) | [Instalar en Linux](#-linux) |
+| 🐧 **Linux** (Arch, Omarchy, Fedora…) | **3.1.89** | `ONX-<versión>-linux-x86_64.tar.gz` | x86_64 · `webkit2gtk-4.1` y códecs de GStreamer | [Instalar en Linux](#-linux) |
+| 📱 **Android** | **3.1.89** | `ONX-<versión>-android-arm64.apk` | Android 11 o superior, 64 bits (`arm64-v8a`) | [Instalar en Android](#-android) |
+
+> La versión actual de las tres plataformas es la **3.1.89**. En cada *release* solo aparecen los archivos de las plataformas que cambiaron; la app de cada sistema busca sola la versión más nueva que trae su archivo.
 
 ## ✨ Qué hace
 
@@ -55,9 +60,10 @@ Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/l
 | 🎬 **Videos** | Inicio con recomendaciones, búsqueda, modo cine y modo ambiente, calidad instantánea (Auto / 1080p / 720p / …) con respaldo automático de sonido, mini reproductor flotante, pantalla completa real y **SponsorBlock**. |
 | 📚 **Biblioteca** | Agrupada por fecha, artista, playlist o A–Z. Playlists propias y categorías de «Me gusta». Una sola barra de búsqueda por pestaña. |
 | 📱 **Android** | Interfaz móvil, música y video en segundo plano con notificación, modo sin conexión automático, importar playlists de YouTube Music, Spotify (datos públicos) o CSV, y actualizaciones dentro de la app. [Ver detalle](#-android). |
+| 🐧 **Linux** | Paquete `.deb` y `.tar.gz` con todo incluido, inicio de sesión con Chrome, Chromium, Edge, Brave o Firefox y actualización desde Ajustes. |
 | 🖥️ **Integración con Windows** | Bandeja del sistema, teclas multimedia, botones en la vista previa de la barra de tareas y mini reproductor. |
 | 🎨 **Tu estilo** | Modo simple y avanzado, temas animados y paleta personalizada. |
-| 🔒 **Privado** | Sin nube ni telemetría propia. El servidor interno solo escucha en `127.0.0.1` con un token. El inicio de sesión de YouTube captura cookies que **solo se guardan en tu dispositivo**. |
+| 🔒 **Privado** | Sin nube ni telemetría por defecto (los informes de errores son opcionales y anónimos). El servidor interno solo escucha en `127.0.0.1` con un token. El inicio de sesión de YouTube captura cookies que **solo se guardan en tu dispositivo**. |
 
 ## 💻 La aplicación
 
@@ -113,6 +119,35 @@ Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/l
 
 Los datos de la app están en `%USERPROFILE%\.onx\` (configuración, cookies, caché y `engine.log`).
 
+## 🐧 Linux
+
+Versión de escritorio para **x86_64**, con la misma base de código y el mismo motor de música que Windows. Trae incluidos **yt-dlp, FFmpeg, Deno y Python con ytmusicapi**.
+
+### Instalar
+
+**Ubuntu, Debian, Linux Mint y derivadas** — descarga `ONX-<versión>-linux-amd64.deb` desde la [última *release*](https://github.com/BryanZzzz1/ONX/releases/latest) e instálalo (esto también trae WebKitGTK y los códecs de GStreamer):
+
+```
+sudo apt install ./ONX-<versión>-linux-amd64.deb
+```
+
+**Arch, Omarchy, Fedora y otras** — descarga `ONX-<versión>-linux-x86_64.tar.gz`, descomprímelo y ejecuta el instalador (instala para tu usuario, sin permisos de administrador):
+
+```
+tar xzf ONX-<versión>-linux-x86_64.tar.gz
+cd ONX && ./install.sh
+```
+
+Necesitas `webkit2gtk-4.1` y los códecs de GStreamer (en Arch/Omarchy: `webkit2gtk-4.1 gst-plugins-good gst-plugins-bad gst-libav`; en Fedora: `webkit2gtk4.1 gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-libav`). Sin los códecs la ventana abre pero el audio y el video no suenan («La operación no es soportada»).
+
+Para quitarlo: `sudo apt remove onx` (`.deb`) o `~/.local/opt/ONX/desinstalar.sh` (`.tar.gz`). Los datos están en `~/.onx/`.
+
+### Qué hay que saber
+
+- **Inicio de sesión:** usa Chrome, Chromium, Edge o Brave si están instalados y, si no, **Firefox** (con un perfil propio de ONX; en Ubuntu, donde Firefox es un *snap*, el perfil queda en `~/snap/firefox/common`). Se puede forzar uno con `ONX_BROWSER=firefox`.
+- **Actualizar:** *Ajustes → Herramientas y actualizaciones* baja solo el programa (unos 9 MB), comprueba su huella SHA-256 y se reinicia. Con el `.deb` pide la contraseña de administrador porque `/opt/onx` es del sistema.
+- **Limitaciones actuales:** solo x86_64; no hay icono en la bandeja del sistema (al cerrar la ventana la app se cierra); no hay AppImage ni Flatpak. Se ha probado en una máquina virtual con Ubuntu: el resto de distribuciones solo se comprueba que compile y empaquete.
+
 ## 📱 Android
 
 ONX funciona en **Android** con la misma base de código (**Tauri 2**) y el mismo motor de música, que corre dentro de la app con [Chaquopy](https://chaquo.com/chaquopy/) (Python 3.12).
@@ -165,10 +200,11 @@ En este repo el APK se compila y firma en local con `build-android.ps1` y `firma
 
 ## 🔒 Privacidad
 
-- No hay telemetría propia ni cuentas obligatorias: la configuración, la caché, las descargas y las cookies de YouTube quedan **en tu dispositivo**.
+- No hay telemetría por defecto ni cuentas obligatorias: la configuración, la caché, las descargas y las cookies de YouTube quedan **en tu dispositivo**.
 - En Windows el servidor interno solo escucha en `127.0.0.1` y exige un token.
 - De Spotify solo se leen los datos públicos de la lista (título, artistas, duración); el audio siempre sale de YouTube Music.
 - La cuenta ONX (nube con Supabase) existe en el código pero está **apagada**; el inicio de sesión es con YouTube.
+- **Informes de errores (opcional):** ONX pregunta una vez si quieres enviar errores técnicos de forma anónima; viene **apagado** y se cambia en *Ajustes*. Antes de enviar se quitan direcciones, correos, cookies, rutas y títulos (ver [`docs/ERRORES-SUPABASE.md`](docs/ERRORES-SUPABASE.md)).
 
 Más detalle en [`PRIVACIDAD.md`](PRIVACIDAD.md).
 
@@ -177,7 +213,7 @@ Más detalle en [`PRIVACIDAD.md`](PRIVACIDAD.md).
 | Pieza | Para qué |
 |---|---|
 | ![Rust](https://img.shields.io/badge/-Rust-dea584?logo=rust&logoColor=black) | Núcleo, ventana, servidor local y gestión de descargas. |
-| ![Tauri](https://img.shields.io/badge/-Tauri%202-24c8db?logo=tauri&logoColor=white) | Ventana (WebView2 en Windows, WebView en Android) con la interfaz HTML incrustada. |
+| ![Tauri](https://img.shields.io/badge/-Tauri%202-24c8db?logo=tauri&logoColor=white) | Ventana (WebView2 en Windows, WebKitGTK en Linux, WebView en Android) con la interfaz HTML incrustada. |
 | ![yt-dlp](https://img.shields.io/badge/-yt--dlp-ff0000?logo=youtube&logoColor=white) | Análisis, descarga y *streaming* de video y audio. |
 | ![Python](https://img.shields.io/badge/-ytmusicapi-3776ab?logo=python&logoColor=white) | Motor de música: YouTube Music, letras, proxy de video y SponsorBlock. |
 | ![FFmpeg](https://img.shields.io/badge/-FFmpeg-007808?logo=ffmpeg&logoColor=white) | Unir, convertir e incrustar carátulas y metadatos. |
@@ -195,6 +231,8 @@ Estado actual: **v3.1.89**. El detalle y las prioridades están en [`ROADMAP.md`
 - [x] Compilación automática en GitHub Actions
 - [x] Migración a **Tauri 2**
 - [x] **Android**: APK con música y video en segundo plano y actualizador integrado
+- [x] **Linux** (x86_64): `.deb` y `.tar.gz` con todo incluido, compilados en GitHub Actions, con actualizador integrado e inicio de sesión con Firefox (v3.1.87 a v3.1.89)
+- [x] Informes de errores opcionales y anónimos (v3.1.89)
 - [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.89)
 - [x] Modo sin conexión, calidad WiFi/datos y canciones descargadas reconocidas en el móvil
 - [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.89), descargas verificadas, modo sin conexión automático y sección «Administrar música»
@@ -210,7 +248,7 @@ Estado actual: **v3.1.89**. El detalle y las prioridades están en [`ROADMAP.md`
 - [ ] Ecualizador, normalización de volumen y temporizador de apagado
 
 **🚀 v4.0 · Multiplataforma**
-- [ ] Linux y macOS (Apple Silicon) e iOS
+- [ ] Linux: AppImage/Flatpak, ARM64, bandeja del sistema y pruebas en más distribuciones · macOS (Apple Silicon) e iOS
 - [ ] Android: modo imagen en imagen, descargas en segundo plano y compilación del APK en GitHub Actions (hoy se compila y firma en local con `build-android.ps1` y `firmar-apk.ps1`)
 
 **🏁 v5.0 · Estable**
@@ -222,6 +260,10 @@ Estado actual: **v3.1.89**. El detalle y las prioridades están en [`ROADMAP.md`
 
 En Windows ejecuta `build.bat` (instala Rust si falta) y obtendrás `ONX.exe`. El proyecto es una app de **Tauri 2** (`src-tauri/`); si la ruta de la carpeta tiene espacios, `build.bat` compila en `%LOCALAPPDATA%\onx-target`.
 GitHub Actions también lo compila en cada *push*: pestaña **Actions** → artefacto `ONX-windows`.
+
+### Linux
+
+Se compila en GitHub Actions (`.github/workflows/linux.yml`, Ubuntu 22.04) y se empaqueta con `empaquetar-linux.sh <versión>`: genera el `.deb`, el `.tar.gz`, el archivo de actualización `linux-app` y su huella. Necesita `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` y `libsoup-3.0-dev`; el flujo también prueba que el motor de música incluido arranca.
 
 ### Instalador completo
 
@@ -245,6 +287,7 @@ src-tauri/src/music.rs     lanza y habla con el motor de música
 src-tauri/src/music.py     motor: ytmusicapi, motor propio de YouTube, yt-dlp, letras, proxy de video, SponsorBlock
 src-tauri/src/login.rs     inicio de sesión en un navegador aparte y captura de cookies
 src-tauri/src/tray.rs      bandeja del sistema (Win32)
+empaquetar-linux.sh        empaqueta Linux: .deb, .tar.gz e instalador
 src-tauri/src/taskbar.rs   botones en la vista previa de la barra de tareas (Win32)
 src-tauri/src/util.rs      configuración, herramientas incluidas, actualizador de yt-dlp
 src-tauri/gen/android/     proyecto Android: MainActivity, servicio de reproducción, notificación
@@ -280,4 +323,5 @@ y [wry](https://github.com/tauri-apps/wry).
 Versión **3.1.89**. Si encuentras un problema, abre un [*issue*](https://github.com/BryanZzzz1/ONX/issues) e indica:
 
 - **Windows:** tu versión de Windows y, si puedes, el contenido de `%USERPROFILE%\.onx\engine.log`.
+- **Linux:** tu distribución, cómo la instalaste (`.deb` o `.tar.gz`) y las últimas líneas de `~/.onx/engine.log`.
 - **Android:** modelo del teléfono, versión de Android y qué canción, video o playlist falló.

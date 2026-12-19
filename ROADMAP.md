@@ -1,6 +1,6 @@
 # 🧭 Roadmap de ONX
 
-Estado actual: **v3.1.89** (Windows 10/11 64 bits y Android 11+). Este documento lista lo que viene y en qué orden.
+Estado actual: **v3.1.89** (Windows 10/11 64 bits, Linux x86_64 y Android 11+; las tres en la misma versión). Este documento lista lo que viene y en qué orden.
 Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcado como hecho está garantizado.
 
 ## ✅ Hecho (v3.x)
@@ -19,6 +19,9 @@ Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcad
 - [x] **Motor propio de reproducción** (v3.1.43–3.1.89): audio y video con consulta directa a YouTube (~0,1–0,7 s en vez de 10–30 s), descarga por tramos, calidad real visible, búsqueda y «Mix» de videos sin yt-dlp; yt-dlp queda de respaldo
 - [x] Descargas verificadas al terminar (tamaño, MP4 completo, duración) y corrección de canciones que traían la versión de video
 - [x] Avisos de actualización automáticos (al abrir, al volver y al recuperar red)
+- [x] **Linux** (v3.1.87–3.1.89): `.deb` (Ubuntu/Debian) y `.tar.gz` con instalador (Arch/Omarchy/Fedora), compilados en GitHub Actions con prueba del motor; inicio de sesión con Firefox y Chromium/Chrome/Edge/Brave; actualización desde la app; el `.deb` instala WebKitGTK y GStreamer
+- [x] Archivos de caché de música vacíos o cortados se descartan y se vuelven a bajar (v3.1.89)
+- [x] **Informes de errores** opcionales y anónimos a Supabase (apagados por defecto, botón «Reportar», datos limpiados antes de enviar y reporte general en SQL; v3.1.89)
 - [x] Cuentas ONX con Supabase (sincronización) implementadas, pero **apagadas** desde v3.1.35 (`ACCOUNTS_ON = false`)
 
 ## 🔧 v3.2 · Estabilizar
@@ -33,7 +36,8 @@ Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcad
 - [ ] Actualizador integrado: avisos de ONX ya hechos; falta actualizar yt-dlp sin reinstalar
 - [ ] Pruebas en Windows 10 limpio y en equipos sin WebView2
 - [ ] Mejor manejo de errores de YouTube (cambios del sitio, límites, videos con restricción de edad)
-- [ ] Registro de errores más claro y botón «Copiar diagnóstico» para reportar problemas
+- [ ] Registro de errores más claro y botón «Copiar diagnóstico» (los informes automáticos ya están; falta una página para ver el reporte general)
+- [ ] **Linux:** probar en más distribuciones reales (Fedora, Arch, Omarchy), bandeja del sistema, redimensionar la ventana sin marco y comprobar el cierre con varios navegadores
 - [ ] Pruebas automáticas en CI además de la compilación
 
 ## 🎯 v3.3 · Comodidad
@@ -52,7 +56,7 @@ Migrar a **Tauri 2** para tener una misma base de código en todas las plataform
 
 - [x] Port de la interfaz y del servidor local a Tauri 2 (manteniendo el diseño y el modo simple/avanzado)
 - [x] **Windows** (sigue siendo la plataforma principal)
-- [ ] **Linux** (AppImage / .deb)
+- [x] **Linux** x86_64 (`.deb` y `.tar.gz`); pendiente: AppImage/Flatpak, ARM64 y más pruebas
 - [ ] **macOS** (Apple Silicon)
 - [x] **Android** (APK distribuido por GitHub, no por Google Play; pendiente: PiP, descargas en primer plano y CI del APK)
 - [ ] **iOS** (por definir según las restricciones de Apple)
@@ -61,7 +65,7 @@ Migrar a **Tauri 2** para tener una misma base de código en todas las plataform
 ## 🏁 v5.0 · Estable
 
 - [ ] Ejecutables firmados en todas las plataformas
-- [ ] Pruebas superadas en Windows, Linux y macOS
+- [ ] Pruebas superadas en Windows, Linux y macOS (hoy Linux solo se ha probado en una máquina virtual con Ubuntu)
 - [ ] Guía de contribución y plantillas de *issues*
 - [ ] Documentación de usuario
 
