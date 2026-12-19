@@ -255,8 +255,16 @@ code{font-family:Consolas,monospace;font-size:12px;background:rgba(255,255,255,.
 /* Barra lateral plegable (escritorio): solo iconos; el botón está arriba del menú */
 #advanced{transition:grid-template-columns .35s var(--ease)}
 #advanced.sidec{grid-template-columns:68px 1fr}
-.side-tgl{width:40px;height:40px;min-height:0;margin:auto 0 4px 4px;align-self:flex-start;color:var(--muted)}
-html:not(.mobile) #advanced.sidec .side-tgl{align-self:center;margin-left:0}
+.side-bot{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:0 0 4px 4px}
+html:not(.mobile) #advanced.sidec .side-bot{align-items:center;padding-left:0}
+.side-tgl{width:40px;height:40px;min-height:0;color:var(--muted)}
+.dl-float{position:relative;width:40px;height:40px;min-height:0;color:#fff;background:rgba(var(--accRGB),.22);border:1px solid var(--acc1);animation:dlfin .35s var(--spring)}
+.dl-float.hide{display:none}
+.dl-float.busy svg{animation:dlbounce 1s ease-in-out infinite}
+.dl-float.on{background:rgba(var(--accRGB),.4)}
+.dl-float .dl-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:var(--accent);font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px;color:var(--onacc)}
+@keyframes dlfin{from{opacity:0;transform:translateY(10px) scale(.8)}}
+html.mobile .dl-float,html.mobile .side-bot{display:none!important}
 .side-tgl:hover{color:#fff}
 .side-tgl svg{transition:transform .3s var(--ease)}
 html.mobile .side-tgl{display:none!important}
@@ -2028,18 +2036,21 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
   <section id="advanced" class="adv-only">
     <nav class="side">
       <div class="nav-ind" id="navInd"></div>
-      <button class="nav active" data-view="download"><svg width="21" height="21"><use href="#i-dl"/></svg>Descargar<span class="badge hide" id="aBadge">0</span></button>
-      <button class="nav" data-view="music"><svg width="21" height="21"><use href="#i-music"/></svg>Música</button>
+      <button class="nav" data-view="download" style="display:none"><svg width="21" height="21"><use href="#i-dl"/></svg>Descargar<span class="badge hide" id="aBadge">0</span></button>
       <button class="nav" data-view="videos"><svg width="21" height="21"><use href="#i-playo"/></svg>Videos</button>
+      <button class="nav" data-view="music"><svg width="21" height="21"><use href="#i-music"/></svg>Música</button>
       <button class="nav hide" data-view="yt" id="navYt"><svg width="21" height="21"><use href="#i-film"/></svg>Viendo</button>
       <button class="nav" data-view="library"><svg width="21" height="21"><use href="#i-lib"/></svg>Biblioteca</button>
       <button class="nav hide" data-view="watch" id="navWatch"><svg width="21" height="21"><use href="#i-playo"/></svg>Reproduciendo</button>
       <hr>
       <button class="nav" data-view="settings"><svg width="21" height="21"><use href="#i-gear"/></svg>Ajustes</button>
-      <button class="icon-btn adv-only side-tgl" id="sideTgl" data-tip="Plegar menú" type="button"><svg width="19" height="19"><use href="#i-sidebar"/></svg></button>
+      <div class="side-bot">
+        <button class="icon-btn dl-float hide" id="dlFloat" data-tip="Descargas" type="button"><svg width="19" height="19"><use href="#i-dl"/></svg><span class="dl-badge" id="dlFloatBadge">0</span></button>
+        <button class="icon-btn adv-only side-tgl" id="sideTgl" data-tip="Plegar menú" type="button"><svg width="19" height="19"><use href="#i-sidebar"/></svg></button>
+      </div>
     </nav>
     <main class="amain" id="amain">
-      <section class="view active" id="v-download">
+      <section class="view" id="v-download">
         <div id="aArea"></div>
         <h3>Descargas <button class="btn btn-g btn-sm" id="clearBtn" style="margin-left:auto">Limpiar terminadas</button></h3>
         <div class="queue" id="aQueue"></div>
@@ -2885,6 +2896,7 @@ function renderBottom() {
   const active = state.jobs.filter(j => ACTIVE.includes(j.status) && !inBatch(j)).length + (batchLeft() ? 1 : 0);
   const b = $("#sBadge"); b.textContent = active; b.classList.toggle("hide", !active);
   const ab = $("#aBadge"); ab.textContent = active; ab.classList.toggle("hide", !active);
+  dlfSync();
   const audio = tab === "audio";
   $("#ddQTxt").textContent = audio ? "Mejor audio" : an.quality === "best" ? "Auto" : an.quality + "p" + (QNAME(+an.quality) ? " " + QNAME(+an.quality) : "");
   $("#ddFTxt").textContent = audio ? "MP3 · 320 kbps" : (state.config.container || "mp4").toUpperCase();
@@ -2954,17 +2966,25 @@ function renderJobs(container, jobs, compact, prefix) {
 
 /* ================= MODO AVANZADO ================= */
 let aView = "download";
-const VIEW_ORDER = ["download", "music", "videos", "yt", "library", "watch", "settings"];
+const VIEW_ORDER = ["download", "videos", "music", "yt", "library", "watch", "settings"];
 function moveNav() {
   const a = document.querySelector(".nav.active"), ind = $("#navInd");
   if (!a || !a.offsetHeight) return;
   ind.style.top = a.offsetTop + "px";
 }
+/* Escritorio: botón de descargas abajo del menú; solo aparece mientras se baja algo (o mientras se está en esa vista) */
+function dlfSync() {
+  const f = $("#dlFloat"); if (!f) return;
+  const n = parseInt($("#aBadge").textContent) || 0;
+  f.classList.toggle("hide", !n && aView !== "download");
+  f.classList.toggle("busy", n > 0); f.classList.toggle("on", aView === "download");
+  $("#dlFloatBadge").textContent = n; $("#dlFloatBadge").classList.toggle("hide", !n);
+}
 function showView(v) {
   if (SEL.on) selStop();
   if (v === aView && html.classList.contains("mobile")) { $("#amain").scrollTo({ top: 0, behavior: "smooth" }); return; } // misma pestaña: no se recarga
   const dir = VIEW_ORDER.indexOf(v) - VIEW_ORDER.indexOf(aView);
-  aView = v; html.dataset.view = v;
+  aView = v; html.dataset.view = v; dlfSync();
   const sec = $("#v-" + v); sec.classList.remove("from-r", "from-l"); if (dir) sec.classList.add(dir > 0 ? "from-r" : "from-l");
   document.querySelectorAll(".nav").forEach(n => n.classList.toggle("active", n.dataset.view === v || (v === "yt" && n.dataset.view === "videos")));
   document.querySelectorAll(".view").forEach(s => s.classList.toggle("active", s.id === "v-" + v));
@@ -6026,6 +6046,14 @@ if (html.classList.contains("mobile")) {
   document.querySelector(`.nav[data-view="${LS.get("lastView", "music")}"]`)?.click() || document.querySelector('.nav[data-view="music"]')?.click(); // se vuelve a donde estabas
 })();
 
+/* Escritorio: el botón de descargas abre la vista de descargas; al arrancar se vuelve a donde estabas (Videos por defecto) */
+(() => {
+  if (document.documentElement.classList.contains("mobile")) return;
+  $("#dlFloat").onclick = () => document.querySelector('.nav[data-view="download"]').click();
+  const v = LS.get("lastView", "videos");
+  (document.querySelector(`.nav[data-view="${v}"]`) || document.querySelector('.nav[data-view="videos"]')).click();
+})();
+
 /* Móvil: el logo de ONX lleva al menú principal (Música · Inicio) */
 (() => {
   if (!document.documentElement.classList.contains("mobile")) return;
@@ -6226,11 +6254,11 @@ document.addEventListener("pointerup", e => { const b = e.target.closest && e.ta
    ====================================================================== */
 const SET_CATS = [
   ["account", "i-user", "Cuenta y sesión", "Tu sesión de YouTube y las cookies"],
-  ["look", "i-contrast", "Apariencia y diseño", "Paleta, animación del fondo, menú y reproductor"],
-  ["music", "i-music", "Música y reproducción", "Calidad, radio, modo sin conexión y caché"],
-  ["taste", "i-heart", "Tus gustos", "Artistas y géneros para tus recomendaciones"],
+  ["look", "i-contrast", "Apariencia y diseño", "Tema, animación y menú"],
+  ["music", "i-music", "Música y reproducción", "Calidad, radio y sin conexión"],
+  ["taste", "i-heart", "Tus gustos", "Artistas y géneros favoritos"],
   ["dl", "i-dl", "Descargas y almacenamiento", "Carpeta, formato y música guardada"],
-  ["app", "i-set", "Herramientas y actualizaciones", "yt-dlp, ffmpeg y la versión de ONX"],
+  ["app", "i-set", "Herramientas y actualizaciones", "yt-dlp, ffmpeg y versión de ONX"],
 ];
 let setCat = "";
 function setOpen(c, fromPop) {
