@@ -63,7 +63,9 @@ impl Music {
             .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
         if let Some(site) = site {
             // Python incluido: aislarlo de cualquier Python instalado en el sistema
-            cmd.env("PYTHONPATH", site).env("PYTHONHOME", py.parent().unwrap_or(Path::new(".")))
+            // Windows: python.exe está en la raíz del Python incluido. Linux/macOS: está en <raíz>/bin/python3.
+            let home = if cfg!(windows) { py.parent() } else { py.parent().and_then(|b| b.parent()) };
+            cmd.env("PYTHONPATH", site).env("PYTHONHOME", home.unwrap_or(Path::new(".")))
                 .env_remove("PYTHONSTARTUP").env("PYTHONNOUSERSITE", "1");
         }
         let mut child = cmd.spawn().map_err(|e| format!("No pude iniciar el motor de música: {e}"))?;

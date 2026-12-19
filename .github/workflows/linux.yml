@@ -28,6 +28,18 @@ jobs:
           chmod +x empaquetar-linux.sh
           VER=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
           ./empaquetar-linux.sh "$VER"
+      - name: Prueba del motor incluido (como lo arranca la app)
+        run: |
+          S="$PWD/dist/linux/ONX"
+          "$S/bin/yt-dlp/yt-dlp" --version
+          "$S/bin/ffmpeg/ffmpeg" -version | head -1
+          "$S/bin/deno/deno" --version | head -1
+          mkdir -p /tmp/onxt
+          echo '{"id":1,"cmd":"status","args":{}}' | env -i HOME=/tmp/onxt PATH="$S/bin/yt-dlp:$S/bin/ffmpeg:$S/bin/deno:/usr/bin:/bin" \
+            PYTHONHOME="$S/bin/python" PYTHONPATH="$S/bin/music" PYTHONNOUSERSITE=1 PYTHONIOENCODING=utf-8 \
+            ONX_COOKIES=/tmp/onxt/cookies.txt ONX_VCACHE=/tmp/onxt/vc ONX_LOG=/tmp/onxt/engine.log \
+            timeout 90 "$S/bin/python/bin/python3" -u -s -X utf8 src-tauri/src/music.py | tee /tmp/onxt/out.txt
+          grep -q '"ok": *true' /tmp/onxt/out.txt
       - uses: actions/upload-artifact@v4
         with:
           name: ONX-linux
