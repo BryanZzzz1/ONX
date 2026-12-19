@@ -1,0 +1,36 @@
+# Compila ONX para Linux (x86_64) en GitHub: .deb (Ubuntu/Debian/Mint...) y .tar.gz con instalador (Arch/Omarchy/Fedora...).
+# Se lanza al subir la rama linux-build (la version sale de Cargo.toml).
+name: build-linux
+on:
+  push:
+    branches: [linux-build]
+  workflow_dispatch:
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencias del sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev patchelf pkg-config build-essential xz-utils unzip
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Compilar
+        working-directory: src-tauri
+        run: cargo build --release --bin onx
+      - name: Empaquetar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          chmod +x empaquetar-linux.sh
+          VER=$(grep -m1 '^version' src-tauri/Cargo.toml | cut -d'"' -f2)
+          ./empaquetar-linux.sh "$VER"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ONX-linux
+          path: |
+            dist/ONX-*-linux*
+          compression-level: 0
