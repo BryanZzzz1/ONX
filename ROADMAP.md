@@ -1,6 +1,6 @@
 # 🧭 Roadmap de ONX
 
-Estado actual: **v3.1.90** (Windows 10/11 64 bits, Linux x86_64 y Android 11+; las tres en la misma versión). Este documento lista lo que viene y en qué orden.
+Estado actual: **v3.1.91** en Windows 10/11 64 bits y Linux x86_64; **Android 11+** en la v3.1.90. Este documento lista lo que viene y en qué orden.
 Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcado como hecho está garantizado.
 
 ## ✅ Hecho (v3.x)
@@ -8,7 +8,7 @@ Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcad
 - [x] Descargador de video (hasta 4K/8K) y audio MP3 con carátula y metadatos; playlists completas
 - [x] Reproductor de música con YouTube Music: artistas, álbumes, playlists, «Me gusta», radio y recomendaciones
 - [x] Letras sincronizadas palabra por palabra, a pantalla completa y también en canciones descargadas
-- [x] Reproductor de videos con recomendaciones, SponsorBlock, modo cine/ambiente y calidad instantánea
+- [x] Reproductor de videos con recomendaciones, SponsorBlock, modo ambiente y calidad instantánea
 - [x] Mini reproductor flotante, bandeja del sistema, teclas multimedia y botones en la barra de tareas
 - [x] Biblioteca agrupada por fecha, artista, playlist o A–Z; una barra de búsqueda por pestaña
 - [x] Instalador con todas las herramientas incluidas (yt-dlp, FFmpeg, Deno, Python + ytmusicapi)
@@ -16,20 +16,21 @@ Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcad
 - [x] Migración a Tauri 2 y **Android** (APK por GitHub Releases; música y video en segundo plano, actualizador integrado, QuickJS)
 - [x] Importar de YouTube Music: playlists, «Me gusta», artistas y álbumes; playlists por link
 - [x] Modo sin conexión **automático**, calidad WiFi/datos, canciones descargadas reconocidas, selección múltiple y sección «Administrar música»
-- [x] **Motor propio de reproducción** (v3.1.43–3.1.90): audio y video con consulta directa a YouTube (~0,1–0,7 s en vez de 10–30 s), descarga por tramos, calidad real visible, búsqueda y «Mix» de videos sin yt-dlp; yt-dlp queda de respaldo
+- [x] **Motor propio de reproducción** (v3.1.43–3.1.91): audio y video con consulta directa a YouTube (~0,1–0,7 s en vez de 10–30 s), descarga por tramos, calidad real visible, búsqueda y «Mix» de videos sin yt-dlp; yt-dlp queda de respaldo
 - [x] Descargas verificadas al terminar (tamaño, MP4 completo, duración) y corrección de canciones que traían la versión de video
 - [x] Avisos de actualización automáticos (al abrir, al volver y al recuperar red)
-- [x] **Linux** (v3.1.87–3.1.90): `.deb` (Ubuntu/Debian) y `.tar.gz` con instalador (Arch/Omarchy/Fedora), compilados en GitHub Actions con prueba del motor; inicio de sesión con Firefox y Chromium/Chrome/Edge/Brave; actualización desde la app; el `.deb` instala WebKitGTK y GStreamer
-- [x] Archivos de caché de música vacíos o cortados se descartan y se vuelven a bajar (v3.1.90)
-- [x] **Informes de errores** opcionales y anónimos a Supabase (apagados por defecto, botón «Reportar», datos limpiados antes de enviar y reporte general en SQL; v3.1.90)
+- [x] **Linux** (v3.1.87–3.1.91): `.deb` (Ubuntu/Debian) y `.tar.gz` con instalador (Arch/Omarchy/Fedora), compilados en GitHub Actions con prueba del motor; inicio de sesión con Firefox y Chromium/Chrome/Edge/Brave; actualización desde la app; el `.deb` instala WebKitGTK y GStreamer
+- [x] Archivos de caché de música vacíos o cortados se descartan y se vuelven a bajar (v3.1.89)
+- [x] **Informes de errores** opcionales y anónimos a Supabase (apagados por defecto, botón «Reportar», datos limpiados antes de enviar y reporte general en SQL; v3.1.89)
+- [x] Se quitaron el **modo simple** (Windows y Linux) y el **modo cine** de Videos: la app usa siempre la interfaz completa; «Viendo» se unificó con «Videos» y el botón de plegar pasó arriba del menú; Descargar en un video abre un menú sin pausarlo (v3.1.91, Windows y Linux)
 - [x] Cuentas ONX con Supabase (sincronización) implementadas, pero **apagadas** desde v3.1.35 (`ACCOUNTS_ON = false`)
 
 ## 🔧 v3.2 · Estabilizar
 
-- [ ] **Pendientes tras el uso real (v3.1.90):** corregir los errores que salgan con la app en uso; probar en el teléfono lo que solo se verificó en la PC (reproducción HLS de respaldo, insignias y diálogos, lag con video)
+- [ ] **Pendientes tras el uso real (v3.1.91):** corregir los errores que salgan con la app en uso; probar en el teléfono lo que solo se verificó en la PC (reproducción HLS de respaldo, insignias y diálogos, lag con video)
 - [x] «Recomendados para ti» del inicio de Videos ahora usa el motor propio con tu sesión (sin lanzar yt-dlp, que queda solo de respaldo)
 - [ ] Medir el lag con video en el teléfono; si persiste, reemplazar más usos de yt-dlp
-- [ ] Confirmar la causa por la que a veces no aparecía el aviso de actualización (hay respaldo desde la 3.1.90)
+- [ ] Confirmar la causa por la que a veces no aparecía el aviso de actualización (hay respaldo desde la 3.1.89)
 - [ ] Fase 1 del plan InnerTube: búsqueda y páginas de YouTube Music propias en lugar de `ytmusicapi`, y capa de proveedores (ver `docs/INNERTUBE-ESTUDIO.md`)
 
 - [ ] Firma de código del instalador y del `.exe` (evitar el aviso de SmartScreen)
@@ -58,7 +59,7 @@ Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcad
 
 Migrar a **Tauri 2** para tener una misma base de código en todas las plataformas.
 
-- [x] Port de la interfaz y del servidor local a Tauri 2 (manteniendo el diseño y el modo simple/avanzado)
+- [x] Port de la interfaz y del servidor local a Tauri 2 (manteniendo el diseño)
 - [x] **Windows** (sigue siendo la plataforma principal)
 - [x] **Linux** x86_64 (`.deb` y `.tar.gz`); pendiente: AppImage/Flatpak, ARM64 y más pruebas
 - [ ] **macOS** (Apple Silicon)

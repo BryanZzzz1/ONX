@@ -335,7 +335,7 @@ fn handle(app: &Arc<App>, mut req: Request) {
         (Method::Get, "/") => {
             let cfg = app.cfg.lock().unwrap().clone();
             let theme = json!({"theme": cfg.theme, "custom": cfg.custom_theme, "anim": cfg.anim}).to_string();
-            let html = INDEX.replace("__TOKEN__", &app.token).replace("__MODE__", &cfg.mode).replace("__THEMECFG__", &theme);
+            let html = INDEX.replace("__TOKEN__", &app.token).replace("__MODE__", "advanced").replace("__THEMECFG__", &theme);
             let _ = req.respond(Response::from_string(html).with_header(header("Content-Type", "text/html; charset=utf-8")).with_header(header("Cache-Control", "no-store")));
         }
         (Method::Get, "/hls.js") => {

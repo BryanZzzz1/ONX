@@ -72,7 +72,7 @@ impl Default for Config {
             folder: default_folder().to_string_lossy().into_owned(),
             cookies: if cookies_path().is_file() { "session".into() } else { "none".into() },
             container: "mp4".into(),
-            mode: "simple".into(),
+            mode: "advanced".into(),
             theme: "midnight".into(),
             tray: "playing".into(),
             custom_theme: serde_json::json!({"acc1": "#ff2a55", "acc2": "#7b2ff7", "bA": "#ff2a55", "bB": "#5a22b8", "bC": "#00d4ff"}),

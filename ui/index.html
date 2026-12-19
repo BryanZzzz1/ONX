@@ -249,10 +249,11 @@ code{font-family:Consolas,monospace;font-size:12px;background:rgba(255,255,255,.
 .nav.active{color:#fff}
 .nav.active svg{color:var(--acc2)}
 .nav .badge{margin-left:auto;background:var(--accent);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:1px 7px}
-/* Barra lateral plegable (escritorio): solo iconos; el botón está arriba, junto al logo */
+/* Barra lateral plegable (escritorio): solo iconos; el botón está arriba del menú */
 #advanced{transition:grid-template-columns .35s var(--ease)}
 #advanced.sidec{grid-template-columns:68px 1fr}
-.side-tgl{width:34px;height:34px;min-height:0;margin-left:-2px;color:var(--muted)}
+.side-tgl{width:40px;height:40px;min-height:0;margin:0 0 8px 4px;align-self:flex-start;color:var(--muted)}
+html:not(.mobile) #advanced.sidec .side-tgl{align-self:center;margin-left:0}
 .side-tgl:hover{color:#fff}
 .side-tgl svg{transition:transform .3s var(--ease)}
 html.mobile .side-tgl{display:none!important}
@@ -1032,7 +1033,7 @@ html.mobile .yt-title{font-size:18px;margin-top:12px}
 html.mobile .yt-bar{gap:8px}
 html.mobile .yt-ch{flex:1 0 100%;margin:0}
 html.mobile .pill{height:40px;white-space:nowrap}
-html.mobile #ytAmbB,html.mobile #ytCine{display:none}
+html.mobile #ytAmbB{display:none}
 html.mobile .yt-side{margin-top:6px}
 /* Hoja de descargas */
 html.mobile .tsheet-box.big{max-height:78vh;display:flex;flex-direction:column}
@@ -1061,7 +1062,7 @@ html.mobile .win,html.mobile body{background:var(--bg1,#0b0a10)}
 /* video: reproductor más chico con esquinas redondas y solo título, me gusta y guardar */
 html.mobile #v-yt .vbox-wrap{margin:4px 2px 0;position:relative;top:auto;background:none}
 html.mobile #v-yt .vbox{border-radius:20px;box-shadow:0 18px 40px -16px rgba(0,0,0,.8)}
-html.mobile .yt-desc,html.mobile #ytAmbB,html.mobile #ytCine{display:none!important}
+html.mobile .yt-desc,html.mobile #ytAmbB{display:none!important}
 /* Canal del video (móvil): fila tocable arriba de los botones, abre la página del canal */
 html.mobile .yt-bar{flex-wrap:wrap!important}
 html.mobile .yt-ch{display:flex!important;align-items:center;gap:12px;flex:1 0 100%!important;margin:0 0 2px!important;padding:9px 12px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
@@ -1319,7 +1320,7 @@ html.mobile .side{background:rgba(255,255,255,.075)!important;backdrop-filter:bl
 html.mobile .pbar{background:linear-gradient(100deg,rgba(var(--accRGB),.2),rgba(255,255,255,.07) 62%)!important;backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;border:1px solid rgba(255,255,255,.2)!important;box-shadow:0 14px 38px -14px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.22)!important}
 html.mobile .side .nav.active{background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 0 0 1px rgba(255,255,255,.1)}
 html.mobile .vmini .vm-bar{background:rgba(255,255,255,.1);backdrop-filter:blur(24px) saturate(1.6);-webkit-backdrop-filter:blur(24px) saturate(1.6)}
-html.mobile #navYt{display:none!important}
+#navYt{display:none!important}   /* «Viendo» ya no es un botón aparte: «Videos» alterna entre la lista y el video abierto */
 /* Mini reproductor de video: cristal */
 html.mobile .vmini{background:linear-gradient(145deg,rgba(255,255,255,.2),rgba(255,255,255,.06))!important;backdrop-filter:blur(26px) saturate(1.6);-webkit-backdrop-filter:blur(26px) saturate(1.6);border:1px solid rgba(255,255,255,.22);padding:5px;border-radius:20px!important;box-shadow:0 16px 40px -12px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.28)!important}
 html.mobile .vmini .vm-slot{border-radius:14px;overflow:hidden}
@@ -1979,8 +1980,7 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
 <div class="win" id="win">
   <!-- ============ BARRA DE TÍTULO PROPIA ============ -->
   <header class="titlebar" id="titlebar" data-drag>
-    <div class="brand" data-drag><span class="logo-w"><svg class="logo"><use href="#logo"/></svg><svg class="lo-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0b0b12" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" d="M5.5 9.8a9.6 9.6 0 0 1 4-2.3M18.5 9.8a9.6 9.6 0 0 0-3-1.9M8.3 13a5.6 5.6 0 0 1 2-1.2M15.7 13a5.6 5.6 0 0 0-1.4-1.1M12 16.4h.01M4.5 4.5l15 15"/></svg></span><div data-drag>ONX</div>
-    <button class="icon-btn adv-only side-tgl" id="sideTgl" data-tip="Plegar menú" type="button"><svg width="19" height="19"><use href="#i-sidebar"/></svg></button></div>
+    <div class="brand" data-drag><span class="logo-w"><svg class="logo"><use href="#logo"/></svg><svg class="lo-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#0b0b12" stroke="currentColor" stroke-width="1.6"/><path fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" d="M5.5 9.8a9.6 9.6 0 0 1 4-2.3M18.5 9.8a9.6 9.6 0 0 0-3-1.9M8.3 13a5.6 5.6 0 0 1 2-1.2M15.7 13a5.6 5.6 0 0 0-1.4-1.1M12 16.4h.01M4.5 4.5l15 15"/></svg></span><div data-drag>ONX</div></div>
     <div class="seg glass simple-only" id="tabs">
       <span class="ind"></span>
       <button class="on" data-tab="video">Video</button>
@@ -1997,7 +1997,6 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
     <button class="dl-top" id="dlTop" aria-label="Descargas"><svg width="22" height="22"><use href="#i-dl"/></svg><span class="dl-badge hide" id="dlTopBadge">0</span></button>
     <button class="session-chip adv-only" id="sessionChip" data-tip="Sin sesión"><div class="av"><svg width="15" height="15"><use href="#i-key"/></svg></div></button>
     <button class="tb-btn glass" id="helpBtn" data-tip="Ayuda y preguntas frecuentes"><svg width="18" height="18"><use href="#i-help"/></svg></button>
-    <button class="tb-btn glass" id="modeBtn" data-tip="Cambiar a modo avanzado"><svg width="18" height="18"><use href="#i-sliders" id="modeIc"/></svg></button>
     <div class="wc">
       <button id="wMin" data-tip="Minimizar"><svg width="18" height="18"><use href="#i-min"/></svg></button>
       <button id="wMax" class="adv-only" data-tip="Maximizar"><svg width="16" height="16"><use href="#i-max" id="wMaxIc"/></svg></button>
@@ -2026,6 +2025,7 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
   <section id="advanced" class="adv-only">
     <nav class="side">
       <div class="nav-ind" id="navInd"></div>
+      <button class="icon-btn adv-only side-tgl" id="sideTgl" data-tip="Plegar menú" type="button"><svg width="19" height="19"><use href="#i-sidebar"/></svg></button>
       <button class="nav active" data-view="download"><svg width="21" height="21"><use href="#i-dl"/></svg>Descargar<span class="badge hide" id="aBadge">0</span></button>
       <button class="nav" data-view="music"><svg width="21" height="21"><use href="#i-music"/></svg>Música</button>
       <button class="nav" data-view="videos"><svg width="21" height="21"><use href="#i-playo"/></svg>Videos</button>
@@ -2073,7 +2073,6 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
               <button class="pill" id="ytSave"><svg width="16" height="16"><use href="#i-plus"/></svg>Guardar</button>
               <button class="pill" id="ytDl"><svg width="16" height="16"><use href="#i-dl"/></svg>Descargar</button>
               <button class="pill" id="ytAmbB" data-tip="Modo ambiente"><svg width="16" height="16"><use href="#i-contrast"/></svg>Ambiente</button>
-              <button class="pill" id="ytCine" data-tip="Modo cine (T)"><svg width="16" height="16"><use href="#i-film"/></svg>Cine</button>
             </div>
             <div class="yt-desc" id="ytDesc"></div>
           </div>
@@ -2542,13 +2541,9 @@ let state = { config: {}, jobs: [], tools: {}, login: {} };
 let lib = [];
 
 /* ---------- Tema y modo ---------- */
-function modeUi() {
-  const adv = html.dataset.mode === "advanced";
-  $("#modeIc").setAttribute("href", adv ? "#i-compact" : "#i-sliders");
-  $("#modeBtn").dataset.tip = adv ? "Cambiar a modo simple" : "Cambiar a modo avanzado";
-}
+function modeUi() {}   // el modo simple se quitó: la app siempre usa la interfaz completa
 function setMode(m) {
-  if (html.dataset.mode === m) return;
+  if (m !== "advanced" || html.dataset.mode === m) return;
   hidePop(); hideTip();
   const win = $("#win");
   win.classList.add("switching");           // fundido corto mientras la ventana cambia de tamaño
@@ -2561,8 +2556,7 @@ function setMode(m) {
     setTimeout(() => win.classList.remove("switching"), 90);
   }, 170);
 }
-$("#modeBtn").onclick = () => setMode(html.dataset.mode === "simple" ? "advanced" : "simple");
-modeUi();
+document.documentElement.dataset.mode = "advanced";   // por si la configuración vieja traía «simple»
 
 const HELP_STEPS = [
   ["Copia el link", "de un video o playlist de YouTube y presiona <b>Ctrl+V</b> en cualquier parte (o usa <b>+ Link</b>)."],
@@ -2571,7 +2565,7 @@ const HELP_STEPS = [
   ["Disfruta", "Reprodúcelo en la app, ábrelo en la carpeta o encuéntralo en <b>Recientes</b> / <b>Biblioteca</b>."],
 ];
 const HELP_FAQ = [
-  ["i-key", "YouTube dice «confirma que no eres un bot»", "Pasa a <b>modo avanzado → Ajustes → Iniciar sesión</b>. Se abre tu navegador con un perfil aparte; inicia sesión y ONX guarda las cookies solo. Si vuelve a pasar, usa <b>Renovar sesión</b>."],
+  ["i-key", "YouTube dice «confirma que no eres un bot»", "Ve a <b>Ajustes → Cuenta y sesión → Iniciar sesión</b>. Se abre tu navegador con un perfil aparte; inicia sesión y ONX guarda las cookies solo. Si vuelve a pasar, usa <b>Renovar sesión</b>."],
   ["i-box", "¿Qué formato me conviene?", "<b>MP4</b> es el más compatible y se reproduce dentro de la app. <b>WebM</b> es el original de YouTube. <b>MKV</b> sirve para todo, pero puede no verse en el reproductor integrado."],
   ["i-list", "¿Cómo bajo una playlist entera?", "Pega el link de la playlist y activa <b>Bajar la playlist completa</b>. Se guarda en una subcarpeta con su nombre y en la Biblioteca aparece agrupada."],
   ["i-folder", "¿Dónde quedan mis descargas?", "En la carpeta que eliges en <b>Ajustes → Carpeta de descargas</b>. Puedes abrirla desde ahí o con el ícono de carpeta de cada video."],
@@ -2982,8 +2976,8 @@ function showView(v) {
   try { window._vidOn && window._vidOn(); } catch {}
 }
 document.querySelectorAll(".nav").forEach(n => n.onclick = () => {
-  // «Videos» y «Viendo» son la misma pestaña: con un video abierto alterna entre el reproductor y la lista
-  if (n.dataset.view === "videos" && html.classList.contains("mobile") && VP.cur) { showView(aView === "yt" ? "videos" : "yt"); return; }
+  // «Videos» y «Viendo» son la misma pestaña: con un video abierto, «Videos» alterna entre el reproductor y la lista (en todas las plataformas)
+  if (n.dataset.view === "videos" && VP.cur) { showView(aView === "yt" ? "videos" : "yt"); return; }
   showView(n.dataset.view);
 });
 /* Una sola barra arriba: hace lo que corresponde a la pestaña abierta (links siempre funcionan). */
@@ -5128,7 +5122,7 @@ function onbHTML() {
   return `<div class="big-ic">${icon("i-check", 30)}</div><h2>¡Todo listo!</h2><p class="lead">Algunos trucos para aprovechar ONX:</p>
     <div class="tipsl"><div style="animation-delay:.08s">${icon("i-link", 18)}<span><b>Ctrl+V</b> en cualquier parte pega un link y lo analiza.</span></div>
     <div style="animation-delay:.16s">${icon("i-music", 18)}<span>En <b>Música</b> busca y escucha; al cerrar la ventana sigue sonando en la bandeja.</span></div>
-    <div style="animation-delay:.24s">${icon("i-playo", 18)}<span>En <b>Videos</b> mira YouTube sin anuncios, con modo cine y ambiente.</span></div>
+    <div style="animation-delay:.24s">${icon("i-playo", 18)}<span>En <b>Videos</b> mira YouTube sin anuncios, con modo ambiente.</span></div>
     <div style="animation-delay:.32s">${icon("i-heart", 18)}<span>Guarda en <b>Me gusta</b> con categorías y crea tus playlists.</span></div></div>`;
 }
 function renderOnb() {
@@ -5159,7 +5153,7 @@ function finishOnb() { $("#onb").classList.remove("show"); api("/api/config", { 
    ====================================================================== */
 const VP = {
   cur: null, info: null, queue: null, qi: -1, related: [], dual: false, speed: 1, want: false,
-  autoplay: LS.get("vautoplay", true), ambient: LS.get("vambient", true), cinema: LS.get("vcinema", false),
+  autoplay: LS.get("vautoplay", true), ambient: LS.get("vambient", true), cinema: false,
   sponsor: LS.get("vsponsor", true), quality: LS.get("vq2", 0) /* 0 = Auto */, vol: LS.get("vvol", 1), nextT: null,
 };
 let vhist = LS.get("vhist", []);
@@ -5666,7 +5660,7 @@ function ytHeader() {
   ["#ytLike", "#ytSave", "#ytDl"].forEach(x => $(x).classList.toggle("hide", !!v.local));
   $("#ytLike").dataset.likek = ikey(v); $("#ytLike").classList.toggle("on", isLiked(v));
   $("#ytLike").querySelector("span").textContent = i.likes ? fmtCount(i.likes) : "Me gusta";
-  $("#ytCine").classList.toggle("on", VP.cinema); $("#ytAmbB").classList.toggle("on", VP.ambient);
+  $("#ytAmbB").classList.toggle("on", VP.ambient);
   const d = $("#ytDesc");
   d.classList.toggle("hide", !i.description && !i.chapters?.length);
   d.innerHTML = `<div class="meta">${i.views ? fmtViews(i.views) : ""}</div><div class="txt">${esc(i.description || "")}</div>` +
@@ -5766,8 +5760,19 @@ $("#ytQ").onclick = () => {
 $("#ytSp").onclick = () => popover($("#ytSp"), [{ hd: "Velocidad" }, ...[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map(v => ({ v, label: v === 1 ? "Normal" : v + "x", on: VP.speed === v }))], o => { VP.speed = o.v; yv.playbackRate = o.v; ya.playbackRate = o.v; vctlUI(); });
 $("#ytLike").onclick = e => VP.cur && heart(e.currentTarget, VP.cur);
 $("#ytSave").onclick = e => VP.cur && addToPlaylistMenu(e.currentTarget, [VP.cur]);
-$("#ytDl").onclick = () => { if (!VP.cur) return; vpause(); showView("download"); $("#aUrl").value = "https://www.youtube.com/watch?v=" + VP.cur.id; analyze($("#aUrl").value); };
-$("#ytCine").onclick = () => { VP.cinema = !VP.cinema; LS.set("vcinema", VP.cinema); $("#ytWrap").classList.toggle("cinema", VP.cinema); ytHeader(); autoUpgrade(); };
+// Escritorio: menú desplegable bajo el botón; el video sigue reproduciéndose (en móvil lo reemplaza una hoja de calidades más abajo)
+$("#ytDl").onclick = () => {
+  const cur = VP.cur; if (!cur) return;
+  popover($("#ytDl"), [{ hd: "Descargar este video" },
+    { v: "best", icon: "i-film", label: "Máxima calidad" }, { v: "1080", icon: "i-film", label: "1080p · Full HD" },
+    { v: "720", icon: "i-film", label: "720p · HD" }, { v: "480", icon: "i-film", label: "480p · Ocupa menos" },
+    { v: "audio", icon: "i-music", label: "Solo audio · MP3" }], async o => {
+    try {
+      await api("/api/download", { url: "https://www.youtube.com/watch?v=" + cur.id, quality: o.v, playlist: false, meta: { title: cur.title, thumbnail: cur.thumb || cur.thumbnail || "" } });
+      toast("Descarga iniciada · " + o.label); poll();
+    } catch (er) { errModal("No se pudo iniciar la descarga", er.message); }
+  });
+};
 $("#ytAmbB").onclick = () => { VP.ambient = !VP.ambient; LS.set("vambient", VP.ambient); $("#ytBoxWrap").classList.toggle("no-amb", !VP.ambient); ytHeader(); };
 $("#ytAuto").onclick = () => { VP.autoplay = !VP.autoplay; LS.set("vautoplay", VP.autoplay); renderSide(); };
 $("#ytDesc").addEventListener("click", e => { const c = e.target.closest("[data-t]"); if (c) { e.stopPropagation(); seekTo(+c.dataset.t); vplay(); return; } $("#ytDesc").classList.toggle("open"); });
@@ -5778,7 +5783,7 @@ document.addEventListener("keydown", e => {
   else if (k === "j") seekTo(yv.currentTime - 10); else if (k === "l") seekTo(yv.currentTime + 10);
   else if (k === "arrowleft") seekTo(yv.currentTime - 5); else if (k === "arrowright") seekTo(yv.currentTime + 5);
   else if (k === "arrowup" || k === "arrowdown") { VP.vol = Math.max(0, Math.min(1, VP.vol + (k === "arrowup" ? .05 : -.05))); (VP.dual ? ya : yv).volume = VP.vol; LS.set("vvol", VP.vol); vctlUI(); }
-  else if (k === "f") toggleFs(); else if (k === "t") $("#ytCine").click(); else if (k === "m") $("#ytVolB").click();
+  else if (k === "f") toggleFs(); else if (k === "m") $("#ytVolB").click();
   else if (k === "n" && e.shiftKey) $("#ytNextB").click();
   else if (/^[0-9]$/.test(k)) seekTo((VP.info.duration || 0) * (+k / 10));
   else used = false;

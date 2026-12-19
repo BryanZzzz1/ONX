@@ -391,7 +391,7 @@ async fn ipc(window: WebviewWindow, msg: String) {
 }
 
 pub fn run(app: Arc<server::App>, url: String) {
-    let advanced = app.cfg.lock().unwrap().mode == "advanced";
+    let advanced = true;   // el modo simple se quitó: la ventana siempre es la completa
     let shell = Shell {
         app: app.clone(),
         url: url.clone(),
