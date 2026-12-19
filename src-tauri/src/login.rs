@@ -149,7 +149,13 @@ pub fn save_netscape(cookies: &[Value], path: &Path) -> std::io::Result<usize> {
         ));
         n += 1;
     }
-    std::fs::write(path, out)?;
+    // Se escribe en un archivo aparte y se cambia de nombre: así el motor nunca lee un archivo a medias
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, &out)?;
+    if std::fs::rename(&tmp, path).is_err() {
+        std::fs::write(path, out)?;
+        let _ = std::fs::remove_file(&tmp);
+    }
     Ok(n)
 }
 
@@ -322,4 +328,30 @@ pub fn run(ctl: &Control, status: impl Fn(&str, &str)) -> Result<usize, String> 
         });
     }
     save_netscape(&cookies, &util::cookies_path()).map_err(|e| e.to_string())
+}
+
+/// Archivo que avisa al motor de música que la sesión se está renovando (espera a que termine antes de usar las cookies).
+pub fn refresh_lock() -> PathBuf {
+    util::app_dir().join("session_refresh.lock")
+}
+
+/// Renueva las cookies SIN ventanas, desde el perfil del navegador de ONX donde ya iniciaste sesión.
+/// Google acorta la vida de las cookies exportadas (a las pocas horas dejan de servir); el perfil, en cambio,
+/// conserva la sesión: al abrirlo unos segundos en segundo plano el navegador las renueva y aquí se vuelven a guardar.
+pub fn refresh_silent() -> Result<usize, String> {
+    let (_name, path) = find_browser().ok_or("No encontré Chrome, Edge ni Brave instalados.")?;
+    let profile = util::profile_dir();
+    if !profile.is_dir() {
+        return Err("Todavía no hay una sesión iniciada en este equipo.".into());
+    }
+    let _ = std::fs::write(refresh_lock(), util::now().to_string());
+    let res = (|| {
+        let c = capture_headless(&path, &profile)?;
+        if !youtube_ready(&c) {
+            return Err("El perfil ya no tiene la sesión iniciada: hay que volver a entrar con tu cuenta.".to_string());
+        }
+        save_netscape(&c, &util::cookies_path()).map_err(|e| e.to_string())
+    })();
+    let _ = std::fs::remove_file(refresh_lock());
+    res
 }

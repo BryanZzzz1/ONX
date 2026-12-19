@@ -26,6 +26,10 @@ pub struct App {
     pub tools: Mutex<Value>,
     pub updating: Mutex<Value>,
     pub music: music::Music,
+    /// Renovación silenciosa de la sesión de YouTube en curso (Windows).
+    pub refreshing: std::sync::atomic::AtomicBool,
+    /// Pedido de renovar ya (lo manda la interfaz cuando YouTube rechaza la sesión).
+    pub refresh_now: std::sync::atomic::AtomicBool,
 }
 
 fn detect_tools(app: &App) {
@@ -48,6 +52,47 @@ fn detect_tools(app: &App) {
             "ready": true,
         });
         *app.tool.lock().unwrap() = tool;
+    }
+}
+
+/// Mantiene viva la sesión de YouTube en Windows: al abrir ONX, cada rato y cuando YouTube la rechaza, la renueva sola
+/// desde el perfil del navegador de ONX (sin ventanas), para que no haya que «recargar la sesión» a mano.
+#[cfg(not(target_os = "android"))]
+fn session_keeper(app: Arc<App>) {
+    use std::sync::atomic::Ordering::Relaxed;
+    const MAX_AGE: u64 = 50 * 60;   // las cookies exportadas duran pocas horas: se renuevan antes de que mueran
+    let mut fail_until = 0u64;
+    std::thread::sleep(std::time::Duration::from_millis(800));
+    loop {
+        let wait = (|| -> u64 {
+            let cp = util::cookies_path();
+            let Ok(meta) = std::fs::metadata(&cp) else { return 120 };   // sin sesión: no hay nada que renovar
+            if app.login.lock().unwrap()["state"] == "running" { return 30; }   // el usuario está iniciando sesión
+            let age = meta.modified().ok().and_then(|m| m.elapsed().ok()).map(|d| d.as_secs()).unwrap_or(u64::MAX);
+            let forced = app.refresh_now.load(Relaxed);
+            let now = util::now();
+            if !forced && now < fail_until { return 120; }
+            // el motor de música avisa si YouTube ya no reconoce las cookies
+            let dead = !forced && age > 120 && app.music.call_t("status", json!({}), 20).map(|v| v["cookies"] == true && v["auth"] == false && v["net"] != true).unwrap_or(false);
+            if !(forced || dead || age > MAX_AGE) { return 120; }
+            app.refresh_now.store(false, Relaxed);
+            app.refreshing.store(true, Relaxed);
+            let res = login::refresh_silent();
+            app.refreshing.store(false, Relaxed);
+            match res {
+                Ok(_) => {
+                    fail_until = 0;
+                    let mut cfg = app.cfg.lock().unwrap();
+                    if cfg.cookies != "session" { cfg.cookies = "session".into(); cfg.save(); }
+                }
+                Err(e) => { fail_until = now + 1800; eprintln!("sesión: no se pudo renovar sola: {e}"); }
+            }
+            120
+        })();
+        for _ in 0..wait {
+            if app.refresh_now.load(Relaxed) { break; }
+            std::thread::sleep(std::time::Duration::from_secs(1));
+        }
     }
 }
 
@@ -136,7 +181,14 @@ pub fn start() -> (Arc<App>, String) {
         tools: Mutex::new(json!({"ready": false})),
         updating: Mutex::new(json!({"state": "idle"})),
         music: Default::default(),
+        refreshing: Default::default(),
+        refresh_now: Default::default(),
     });
+    #[cfg(not(target_os = "android"))]
+    {
+        let a = app.clone();
+        std::thread::spawn(move || session_keeper(a));
+    }
     // Detectar yt-dlp en segundo plano (puede tardar un poco con python -m)
     {
         let app = app.clone();
@@ -297,6 +349,8 @@ fn handle(app: &Arc<App>, mut req: Request) {
             send_json(req, 200, json!({
                 "jobs": jobs, "config": cfg,
                 "session": util::cookies_path().is_file(),
+                "session_ts": std::fs::metadata(util::cookies_path()).ok().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0),
+                "refreshing": app.refreshing.load(std::sync::atomic::Ordering::Relaxed),
                 "login": app.login.lock().unwrap().clone(),
                 "tools": app.tools.lock().unwrap().clone(),
                 "updating": app.updating.lock().unwrap().clone(),
@@ -428,6 +482,11 @@ fn handle(app: &Arc<App>, mut req: Request) {
                     Err(e) => json!({"state": "error", "msg": e}),
                 };
             });
+            send_json(req, 200, json!({}));
+        }
+        (Method::Post, "/api/session/refresh") => {
+            // La interfaz pide renovar la sesión ya (YouTube la rechazó)
+            app.refresh_now.store(true, std::sync::atomic::Ordering::Relaxed);
             send_json(req, 200, json!({}));
         }
         (Method::Post, "/api/login_done") => {

@@ -108,9 +108,23 @@ def _acc_page():
         return ""
 
 
+def _wait_refresh():
+    """Si ONX está renovando la sesión en segundo plano (Windows), se espera a que termine: así no hay un error al abrir la app."""
+    if not COOKIES:
+        return
+    lock = os.path.join(os.path.dirname(COOKIES), "session_refresh.lock")
+    t0 = time.time()
+    try:
+        while os.path.exists(lock) and time.time() - t0 < 45 and time.time() - os.path.getmtime(lock) < 90:
+            time.sleep(0.4)
+    except OSError:
+        pass
+
+
 def yt():
     """Instancia de YTMusic; se recrea si cambió el archivo de cookies (nuevo login)."""
     global _yt, _yt_auth, _yt_mtime
+    _wait_refresh()
     mtime = os.path.getmtime(COOKIES) if COOKIES and os.path.isfile(COOKIES) else None
     _af = _acc_file()
     if mtime is not None and _af and os.path.isfile(_af):
@@ -147,7 +161,7 @@ def yt():
                         return _yt
                 # Si este mismo archivo de cookies ya fue reconocido antes, un fallo suelto de la comprobación no tira la sesión:
                 # se sigue con ella y, si de verdad caducó, las llamadas reales avisan (y entonces sí se pide iniciar sesión)
-                if ok.get("t") and ok["t"] >= (os.path.getmtime(COOKIES) if os.path.isfile(COOKIES) else 1e18) - 1:
+                if ok.get("t") and time.time() - ok["t"] < 600 and ok["t"] >= (os.path.getmtime(COOKIES) if os.path.isfile(COOKIES) else 1e18) - 1:
                     headers["x-goog-authuser"] = str(ok.get("au") or "0")
                     _yt, _yt_auth, _yt_auth_err = _make_ytm(dict(headers), ck, _acc_page()), True, ""
                     log("sesión: la comprobación falló pero estas cookies ya funcionaron; se mantiene la sesión")
@@ -3294,6 +3308,9 @@ def handle(msg):
             text = "Se cortó la conexión con YouTube. Toca «Reintentar»; si sigue pasando, revisa tu internet."
         elif "401" in text or "403" in text:
             text = "YouTube Music rechazó la sesión. Renueva la sesión en Ajustes."
+            global _yt_auth, _yt_retry
+            if COOKIES and _yt_auth:
+                _yt_auth, _yt_retry = False, 0   # se vuelve a comprobar en la próxima llamada
         log(f"{cmd} EXCEPCIÓN {time.time() - t0:.1f}s: {traceback.format_exc()[-1500:]}")
         send({"id": rid, "ok": False, "error": text, "trace": traceback.format_exc()[-1500:]})
 

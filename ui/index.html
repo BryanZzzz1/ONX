@@ -336,6 +336,23 @@ h3{font-size:16px;font-weight:700;margin:24px 0 12px;display:flex;align-items:ce
 .av{width:28px;height:28px;border-radius:9px;transition:transform .3s var(--spring);background:var(--glass3);display:grid;place-items:center;position:relative}
 .av::after{content:"";position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;background:var(--dim);border:2px solid var(--bg1)}
 .session-chip.on .av{background:var(--accent)}.session-chip.on .av::after{background:var(--ok)}
+.session-chip .av.has{overflow:visible;background:var(--glass3)}.session-chip .av img{position:absolute;inset:0;width:100%;height:100%;border-radius:9px;object-fit:cover}
+.session-chip .av b{font-size:13px;font-weight:800;color:#fff}
+.session-chip.busy .av::after{background:var(--acc2);animation:pulse 1s ease-in-out infinite}
+.acc-pop{padding:0;width:300px;overflow:hidden}
+.acc-pop .ap-hd{display:flex;gap:12px;align-items:center;padding:16px 16px 12px}
+.acc-pop .ap-av{width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;position:relative;flex:none;overflow:hidden}
+.acc-pop .ap-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.acc-pop .ap-tx{min-width:0}.acc-pop .ap-tx b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-pop .ap-tx small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-pop .ap-st{margin:0 16px 8px;font-size:12px;color:var(--muted);display:flex;gap:7px;align-items:center}
+.acc-pop .ap-st i{width:8px;height:8px;border-radius:50%;background:var(--dim)}.acc-pop .ap-st.ok i{background:var(--ok)}
+.acc-pop .ap-l{border-top:1px solid var(--stroke);padding:6px}
+/* Ventanas y paneles se agrandan en pantallas grandes (pantalla completa) */
+.modal{max-height:92vh;overflow:auto}
+@media (min-width:1500px){html:not(.mobile) .modal{zoom:1.18}html:not(.mobile) .sheetx .tsheet-box{zoom:1.18}html:not(.mobile) .acc-pop{zoom:1.12}}
+@media (min-width:1900px){html:not(.mobile) .modal{zoom:1.35}html:not(.mobile) .sheetx .tsheet-box{zoom:1.35}html:not(.mobile) .acc-pop{zoom:1.25}}
+@media (min-width:2400px){html:not(.mobile) .modal{zoom:1.6}html:not(.mobile) .sheetx .tsheet-box{zoom:1.6}html:not(.mobile) .acc-pop{zoom:1.45}}
 
 /* ================= MÚSICA ================= */
 .art{position:relative;border-radius:8px;overflow:hidden;flex:none;background:var(--c1,#2a2233);display:grid;place-items:center;color:rgba(255,255,255,.75)}
@@ -3101,7 +3118,9 @@ function renderSettings() {
   const on = !!state.session && c.cookies === "session";
   $("#accRow").style.display = state.session ? "" : "none";
   $("#sessionChip").classList.toggle("on", on);
-  $("#sessionChip").dataset.tip = L.state === "running" ? "Iniciando sesión…" : on ? "Sesión de YouTube activa" : cs.startsWith("browser:") ? "Usando cookies de " + cs.slice(8) : "Sin sesión · clic para iniciar";
+  $("#sessionChip").classList.toggle("busy", !!state.refreshing);
+  try { sessionChipRender(); } catch {}
+  $("#sessionChip").dataset.tip = L.state === "running" ? "Iniciando sesión…" : on ? "Sesión de YouTube activa" + (YTP.name ? " · " + YTP.name : "") : cs.startsWith("browser:") ? "Usando cookies de " + cs.slice(8) : "Sin sesión · clic para iniciar";
 }
 const TRAY_OPTS = [["playing", "Bandeja si suena música"], ["always", "Siempre a la bandeja"], ["never", "Cerrar ONX"]];
 function renderMusicSettings() {
@@ -3125,7 +3144,37 @@ $("#openFolder").onclick = () => api("/api/open", {});
 $("#loginBtn").onclick = () => openLogin({ autostart: true });
 $("#logoutBtn").onclick = async () => { await api("/api/logout", {}); toast("Sesión borrada"); poll(); };
 $("#updBtn").onclick = () => api("/api/update_ytdlp", {}).then(poll).catch(e => errModal("Actualizar yt-dlp", e.message));
-$("#sessionChip").onclick = () => openLogin({});
+/* Icono de la barra: con sesión muestra la foto de la cuenta elegida y abre su menú; sin sesión, la llave abre el inicio de sesión */
+function sessionChipRender() {
+  const c = $("#sessionChip"), av = c.querySelector(".av"), on = !!state.session && state.config?.cookies === "session";
+  const key = on ? "1" + (YTP.thumb || "") + (YTP.name || "") : "0";
+  if (av.dataset.k === key) return; av.dataset.k = key;
+  if (!on) { av.className = "av"; av.innerHTML = `<svg width="15" height="15"><use href="#i-key"/></svg>`; return; }
+  av.className = "av has";
+  const ini = (YTP.name || "Y").trim().charAt(0).toUpperCase();
+  av.innerHTML = `<b>${esc(ini)}</b>` + (YTP.thumb ? `<img src="${esc(YTP.thumb)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : "");
+}
+$("#sessionChip").onclick = () => {
+  if (!(state.session && state.config?.cookies === "session")) return openLogin({});
+  const p = $("#pop");
+  if (p.classList.contains("show") && p.classList.contains("acc-pop")) return hidePop();
+  const ini = (YTP.name || "Y").trim().charAt(0).toUpperCase();
+  p.className = "popover show acc-pop";
+  p.innerHTML = `<div class="ap-hd"><span class="ap-av">${esc(ini)}${YTP.thumb ? `<img src="${esc(YTP.thumb)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">` : ""}</span><span class="ap-tx"><b>${esc(YTP.name || "Cuenta de YouTube")}</b><small>${esc(YTP.byline || "YouTube Music")}</small></span></div>
+    <div class="ap-st ok"><i></i>${state.refreshing ? "Renovando la sesión…" : "Sesión activa"}</div>
+    <div class="ap-l"><button data-a="switch">${icon("i-user", 16)}Cambiar de cuenta o canal</button><button data-a="renew">${icon("i-key", 16)}Renovar sesión</button><button data-a="acc">${icon("i-sliders", 16)}Cuenta y sesión</button><button data-a="out" class="danger">${icon("i-x", 16)}Cerrar sesión</button></div>`;
+  const r = $("#sessionChip").getBoundingClientRect();
+  p.style.minWidth = "0"; p.style.left = Math.max(8, Math.min(r.left, innerWidth - p.offsetWidth - 8)) + "px"; p.style.top = (r.bottom + 6) + "px";
+  p.onclick = e => {
+    const b = e.target.closest("[data-a]"); if (!b) return; hidePop();
+    const a = b.dataset.a;
+    if (a === "switch") { document.querySelector(".nav[data-view=settings]")?.click(); setTimeout(() => { setOpen("account"); setTimeout(() => $("#accSwitch")?.click(), 150); }, 80); }
+    else if (a === "renew") openLogin({ autostart: true });
+    else if (a === "acc") { document.querySelector(".nav[data-view=settings]")?.click(); setTimeout(() => setOpen("account"), 80); }
+    else if (a === "out") { document.querySelector(".nav[data-view=settings]")?.click(); setTimeout(() => { setOpen("account"); setTimeout(() => $("#logoutBtn")?.click(), 150); }, 80); }
+  };
+  accountsRefresh(true).then(() => { if (p.classList.contains("acc-pop") && p.classList.contains("show")) { p.querySelector(".ap-tx b").textContent = YTP.name || "Cuenta de YouTube"; p.querySelector(".ap-tx small").textContent = YTP.byline || "YouTube Music"; } });
+};
 /* Cambiar de cuenta de YouTube (personal o canal de creador) */
 $("#accSwitch").onclick = async () => {
   const b = $("#accSwitch"); b.disabled = true;
@@ -3146,7 +3195,7 @@ $("#accSwitch").onclick = async () => {
 };
 
 /* ================= Polling ================= */
-let lastLogin = null, lastUpd = null, seenDone = new Set(), pollTimer, first = true, onbChecked = false;
+let lastSessTs = 0, lastLogin = null, lastUpd = null, seenDone = new Set(), pollTimer, first = true, onbChecked = false;
 let lastSig = "";
 async function poll() {
   clearTimeout(pollTimer);
@@ -3162,6 +3211,9 @@ async function poll() {
       renderZone(false); renderBottom();
       if (aView === "settings" || html.dataset.mode !== "advanced") renderSettings();
     }
+    if (state.session_ts && lastSessTs && state.session_ts !== lastSessTs && !(state.login?.state === "ok" && lastLogin !== null && lastLogin !== state.login.state + (state.login.msg || ""))) onSession();
+    lastSessTs = state.session_ts || lastSessTs;
+    try { sessionChipRender(); if (state.session && !YTP.name) accountsRefresh(); } catch {}
     const L = state.login?.state + (state.login?.msg || "");
     const loginOpen = $("#modal").classList.contains("login") && $("#modalBg").classList.contains("show");
     if (lastLogin !== null && L !== lastLogin && !loginOpen) { if (state.login.state === "ok") toast(state.login.msg); if (state.login.state === "error") toast(state.login.msg, true); }
@@ -4022,7 +4074,7 @@ async function loadMusic() {
           if (st && !st.auth && st.cookies) { await new Promise(r => setTimeout(r, 3500)); st = await mapi("status").catch(() => st); }   // hay cookies pero la comprobación falló: se reintenta antes de dar la sesión por perdida
           if (!st) { if (home()) homeSet({ auth: P.auth || !!hc?.auth, playlists: d.playlists }); return; }
           if (st.auth) { LS.set("ytbad", 0); P.auth = true; }
-          else if (st.cookies && (hc?.auth || P.auth)) { const n = (LS.get("ytbad", 0) || 0) + 1; LS.set("ytbad", n); P.auth = n < 3; }
+          else if (st.cookies && (hc?.auth || P.auth)) { const n = (LS.get("ytbad", 0) || 0) + 1; LS.set("ytbad", n); P.auth = n < 3; api("/api/session/refresh", {}).catch(() => {}); }
           else P.auth = false;
           if (home()) homeSet({ auth: P.auth, playlists: d.playlists });
           if (!lib.length) api("/api/library").then(l => { lib = l; if (home() && l.length) renderMusic(); }).catch(() => {});
