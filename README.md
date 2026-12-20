@@ -141,6 +141,27 @@ Necesitas `webkit2gtk-4.1` y los códecs de GStreamer (en Arch/Omarchy: `webkit2
 
 Para quitarlo: `sudo apt remove onx` (`.deb`) o `~/.local/opt/ONX/desinstalar.sh` (`.tar.gz`). Los datos están en `~/.onx/`.
 
+### Si algo no funciona (librerías del sistema)
+
+ONX trae su propio Python, yt-dlp, FFmpeg y Deno; **lo único que pone el sistema** es la ventana (WebKitGTK) y los códecs (GStreamer). Si la ventana no abre, o abre pero el audio o el video no suenan, instala o reinstala esas librerías según tu distribución:
+
+| Distribución | Comando |
+|---|---|
+| Ubuntu 22.04 o más nuevo, Debian 12, Linux Mint | `sudo apt install libwebkit2gtk-4.1-0 gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav gstreamer1.0-gl xdg-utils` |
+| Arch, Omarchy, Manjaro, EndeavourOS | `sudo pacman -S webkit2gtk-4.1 gst-plugins-good gst-plugins-bad gst-libav` |
+| Fedora | `sudo dnf install webkit2gtk4.1 gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-libav` (si `gstreamer1-libav` no aparece, activa antes el repositorio RPM Fusion) |
+| openSUSE | `sudo zypper install libwebkit2gtk-4_1-0 gstreamer-plugins-good gstreamer-plugins-bad gstreamer-plugins-libav` |
+
+Otros problemas conocidos:
+
+- **No suena nada, pero la ventana abre** (error «La operación no es soportada»): faltan los códecs de AAC. Comprueba con `gst-inspect-1.0 avdec_aac`; si dice que no existe, instala `gstreamer1.0-libav` (`gst-libav` en Arch).
+- **Sin salida de audio:** hace falta PulseAudio o PipeWire. En Ubuntu/Debian: `sudo apt install pipewire-pulse` (o `gstreamer1.0-pulseaudio`).
+- **Una canción concreta no suena y las demás sí:** puede haber quedado un archivo vacío en la caché. Bórralo con `find ~/.onx/music_cache -type f -size -4k -delete` y vuelve a intentarlo.
+- **Pantalla en blanco o ventana que se congela** (algunas tarjetas gráficas o máquinas virtuales): abre ONX con `WEBKIT_DISABLE_COMPOSITING_MODE=1 onx`.
+- **La actualización desde Ajustes no pide contraseña o falla** (instalación con `.deb`): instala PolicyKit con `sudo apt install polkitd pkexec` (o `policykit-1` en versiones antiguas).
+- **No inicia sesión:** instala Chrome, Chromium, Edge, Brave o Firefox; ONX lo usa solo para capturar la sesión. Se puede forzar uno con `ONX_BROWSER=firefox`.
+- **Ver qué falló:** el registro del motor está en `~/.onx/engine.log`; si abres un *issue*, adjunta las últimas líneas (sin cookies ni enlaces privados).
+
 ### Qué hay que saber
 
 - **Inicio de sesión:** usa Chrome, Chromium, Edge o Brave si están instalados y, si no, **Firefox** (con un perfil propio de ONX; en Ubuntu, donde Firefox es un *snap*, el perfil queda en `~/snap/firefox/common`). Se puede forzar uno con `ONX_BROWSER=firefox`.
