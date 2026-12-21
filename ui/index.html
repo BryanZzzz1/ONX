@@ -4232,13 +4232,17 @@ function shareMarker(t) {
     <div class="shm-row"><button class="btn btn-g" id="shmOidCopy">Copiar enlace</button><button class="btn btn-g" data-close>Cerrar</button></div>`, "shm");
   $("#shmOid").onclick = () => openLink(OID_APP_URL);
   $("#shmOidCopy").onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(OID_APP_URL).then(() => toast("Enlace copiado"), () => toast(OID_APP_URL)) : toast(OID_APP_URL));
+  const b64 = (b, cb) => { const r = new FileReader(); r.onload = () => cb(String(r.result).split(",")[1] || ""); r.readAsDataURL(b); };
+  const fname = String(t.title || "cancion").replace(/[^\w\-]+/g, "_").slice(0, 40);
   $("#shmSave").onclick = () => markerPng(t, b => {
     if (!b) return toast("No se pudo crear la imagen", true);
+    if (window.OnxAndroid && OnxAndroid.savePng) return b64(b, d => { const ok = OnxAndroid.savePng("ONX-" + fname, d); toast(ok ? "Imagen guardada en la galería (carpeta ONX)" : "No se pudo guardar la imagen", !ok); });
     const a = document.createElement("a"); a.href = URL.createObjectURL(b);
-    a.download = "ONX-" + String(t.title || "cancion").replace(/[^\w\-]+/g, "_").slice(0, 40) + ".png";
+    a.download = "ONX-" + fname + ".png";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   });
   $("#shmCopy").onclick = () => markerPng(t, b => {
+    if (b && window.OnxAndroid && OnxAndroid.sharePng) return b64(b, d => { if (!OnxAndroid.sharePng("ONX-" + fname, d)) toast("No se pudo preparar la imagen", true); });
     if (!b || !navigator.clipboard || !window.ClipboardItem) return toast("Este equipo no permite copiar la imagen; usa Guardar imagen", true);
     navigator.clipboard.write([new ClipboardItem({ "image/png": b })]).then(() => toast("Imagen copiada"), () => toast("No se pudo copiar; usa Guardar imagen", true));
   });

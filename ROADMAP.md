@@ -1,6 +1,6 @@
 # 🧭 Roadmap de ONX
 
-Estado actual: **v3.1.95** en Windows 10/11 64 bits y Linux x86_64; **Android 11+** en la v3.1.96. Este documento lista lo que viene y en qué orden.
+Estado actual: **v3.1.95** en Windows 10/11 64 bits y Linux x86_64; **Android 11+** en la v3.1.97. Este documento lista lo que viene y en qué orden.
 Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcado como hecho está garantizado.
 
 ## ✅ Hecho (v3.x)

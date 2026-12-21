@@ -107,6 +107,49 @@ class MainActivity : TauriActivity() {
     @JavascriptInterface
     fun takeShared(): String { val s = shared; shared = ""; return s }
 
+    /** PNG del marcador (base64) -> bytes, solo si de verdad es un PNG y no es enorme. */
+    private fun pngBytes(b64: String): ByteArray? = try {
+      if (b64.length > 6_000_000) null else {
+        val b = android.util.Base64.decode(b64, android.util.Base64.DEFAULT)
+        if (b.size > 8 && b[0] == 0x89.toByte() && b[1] == 'P'.code.toByte() && b[2] == 'N'.code.toByte() && b[3] == 'G'.code.toByte()) b else null
+      }
+    } catch (_: Throwable) { null }
+    private fun pngName(n: String): String = (n.replace(Regex("[^A-Za-z0-9_-]+"), "_").take(40).ifEmpty { "marcador" }) + ".png"
+
+    /** Guarda la imagen del marcador en la galería (Imágenes/ONX). */
+    @JavascriptInterface
+    fun savePng(name: String, b64: String): Boolean {
+    return try {
+      val b = pngBytes(b64) ?: return false
+      val v = android.content.ContentValues().apply {
+        put(android.provider.MediaStore.Images.Media.DISPLAY_NAME, pngName(name))
+        put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/png")
+        put(android.provider.MediaStore.Images.Media.RELATIVE_PATH, "Pictures/ONX")
+        put(android.provider.MediaStore.Images.Media.IS_PENDING, 1)
+      }
+      val r = contentResolver
+      val u = r.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v) ?: return false
+      r.openOutputStream(u)?.use { it.write(b) } ?: return false
+      v.clear(); v.put(android.provider.MediaStore.Images.Media.IS_PENDING, 0); r.update(u, v, null, null)
+      true
+    } catch (_: Throwable) { false }
+    }
+
+    /** Abre el menú de compartir de Android con la imagen del marcador (desde ahí se manda por mensaje o se copia). */
+    @JavascriptInterface
+    fun sharePng(name: String, b64: String): Boolean {
+    return try {
+      val b = pngBytes(b64) ?: return false
+      val d = java.io.File(cacheDir, "share").apply { mkdirs() }
+      d.listFiles()?.forEach { it.delete() }
+      val f = java.io.File(d, pngName(name)); f.writeBytes(b)
+      val u = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", f)
+      val i = Intent(Intent.ACTION_SEND).apply { type = "image/png"; putExtra(Intent.EXTRA_STREAM, u); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+      runOnUiThread { startActivity(Intent.createChooser(i, "Compartir marcador")) }
+      true
+    } catch (_: Throwable) { false }
+    }
+
     @JavascriptInterface
     fun version(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
 
