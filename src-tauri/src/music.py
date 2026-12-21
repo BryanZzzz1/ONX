@@ -798,6 +798,74 @@ def c_trackinfo(a):
         return {"track": None}
 
 
+_SHARE_API = "https://oid-marker.vercel.app/api/compartir"   # fijo: la interfaz nunca elige el servidor
+_RE_ID11 = re.compile(r"[A-Za-z0-9_-]{11}")
+
+
+def _share_err(r):
+    try:
+        msg = (r.json() or {}).get("error")
+    except Exception:  # noqa: BLE001
+        msg = None
+    return str(msg)[:200] if msg else "El servidor de enlaces no respondió bien. Intenta de nuevo."
+
+
+def c_sharecreate(a):
+    """Crea un enlace para compartir (canción, búsqueda o playlist) en el servidor de OID y devuelve {codigo, url}."""
+    import requests
+    tipo = a.get("tipo")
+    if tipo == "playlist":
+        ids = [i for i in (a.get("ids") or []) if isinstance(i, str) and _RE_ID11.fullmatch(i)][:200]
+        if not ids:
+            raise UserError("No hay canciones de YouTube para compartir.")
+        ts = a.get("ts")
+        body = {"tipo": "playlist", "n": str(a.get("n") or "Playlist")[:80], "ids": ids}
+        if isinstance(ts, list) and len(ts) == len(a.get("ids") or []):
+            # solo los títulos de los ids que quedaron (el servidor pide uno por id)
+            orig = a.get("ids") or []
+            body["ts"] = [str(ts[k] or "")[:120] for k, i in enumerate(orig) if isinstance(i, str) and _RE_ID11.fullmatch(i)][:200]
+            if len(body["ts"]) != len(ids):
+                del body["ts"]
+    elif tipo == "busqueda":
+        q = str(a.get("q") or "").strip()[:100]
+        if not q:
+            raise UserError("No hay nada que buscar.")
+        body = {"tipo": "busqueda", "q": q}
+    else:
+        raise UserError("No se puede compartir esto.")
+    try:
+        r = requests.post(_SHARE_API, json=body, timeout=15)
+    except Exception:  # noqa: BLE001
+        raise UserError("No hay conexión con el servidor de enlaces. Revisa tu internet.")
+    if r.status_code != 200:
+        raise UserError(_share_err(r))
+    j = r.json() or {}
+    c = j.get("codigo") or ""
+    if not _RE_ID11.fullmatch(c):
+        raise UserError("El servidor devolvió un enlace no válido.")
+    return {"codigo": c, "url": "https://oid-marker.vercel.app/c/" + c}
+
+
+def c_shareget(a):
+    """Lee lo que se compartió con un código (canción, búsqueda o playlist)."""
+    import requests
+    c = a.get("c") or ""
+    if not _RE_ID11.fullmatch(c):
+        raise UserError("El código del enlace no es válido.")
+    try:
+        r = requests.get(_SHARE_API, params={"c": c}, timeout=15)
+    except Exception:  # noqa: BLE001
+        raise UserError("No hay conexión con el servidor de enlaces. Revisa tu internet.")
+    if r.status_code == 404:
+        raise UserError("Este enlace ya no existe (duran 30 días).")
+    if r.status_code != 200:
+        raise UserError(_share_err(r))
+    j = r.json()
+    if not isinstance(j, dict):
+        raise UserError("El enlace no se pudo leer.")
+    return j
+
+
 def c_songfix(a):
     """Cuando el audio que suena no dura lo que dice la canción (otra versión): busca la que sí coincide."""
     title, artist, dur = a.get("title") or "", a.get("artist") or "", float(a.get("duration") or 0)
@@ -3419,7 +3487,7 @@ def c_dl_cancel(a):
 
 
 COMMANDS = {
-    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "trackinfo": c_trackinfo, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo, "vchannel": c_vchannel, "vplaylist": c_vplaylist,
+    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "trackinfo": c_trackinfo, "sharecreate": c_sharecreate, "shareget": c_shareget, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo, "vchannel": c_vchannel, "vplaylist": c_vplaylist,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
     "appupd": c_appupd, "winupd": c_winupd, "winupd_state": c_winupd_state, "check": c_check, "covers": c_covers, "spimport": c_spimport, "spmatch": c_spmatch, "liked": c_liked, "library": c_library, "libextra": c_libextra, "accounts": c_accounts, "setaccount": c_setaccount, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }

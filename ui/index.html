@@ -2307,12 +2307,12 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
 //    Los centros se calculan con esta recurrencia (φ0 = 0): r = 29 + b·φ · dφ = 14 / √(r² + b²) · centro = φ + dφ/2 · φ += dφ   (b = 11,5/(2π)).
 //    Cada rayita mide 10 unidades de largo (con las puntas redondas) y 8 de grosor. Rayita con tinta = 1.
 //  - Datos, en orden (92 bits):
-//      4 bits  = tipo (1010 = canción de ONX)
-//      64 bits = ID de YouTube: los 11 caracteres base64url decodificados a 8 bytes (big-endian)
-//      24 bits = los 24 bits bajos del CRC-32 (zlib) de 9 bytes: [tipo, ...los 8 bytes del ID]
+//      4 bits  = tipo: 1010 (10) = ID de una canción de YouTube; 1011 (11) = código de enlace (api/compartir: canción, búsqueda o playlist)
+//      64 bits = los 11 caracteres base64url (ID de YouTube o código de enlace) decodificados a 8 bytes (big-endian)
+//      24 bits = los 24 bits bajos del CRC-32 (zlib) de 9 bytes: [tipo, ...los 8 bytes]
 //  - Sin marca de orientación obligatoria: el lector prueba los 360 giros y valida con el CRC.
 //  - Centro: disco con "ONX ♪". Sobre el disco hay un triángulo arriba (solo adorno).
-var OID_M_TIPO = 10, OID_M_N = 92, OID_M_A = 29, OID_M_PASO = 11.5, OID_M_L = 14, OID_M_GROSOR = 8, OID_M_LARGO = 10;
+var OID_M_TIPO = 10, OID_M_TIPO_ENLACE = 11, OID_M_N = 92, OID_M_A = 29, OID_M_PASO = 11.5, OID_M_L = 14, OID_M_GROSOR = 8, OID_M_LARGO = 10;
 
 // Centros de las rayitas: [{a: ángulo (rad, horario desde arriba), r: radio}]
 function oidMusicaSlots() {
@@ -2352,17 +2352,18 @@ function oidBytesAId(bytes) {
 }
 
 // Los 100 bits del marcador.
-function oidMusicaBits(id) {
-  var bytes = oidIdABytes(id), crc = oidCrc32([OID_M_TIPO].concat(bytes));
-  var bits = OID_M_TIPO.toString(2).padStart(4, "0");
+function oidMusicaBits(id, tipo) {
+  tipo = tipo || OID_M_TIPO;
+  var bytes = oidIdABytes(id), crc = oidCrc32([tipo].concat(bytes));
+  var bits = tipo.toString(2).padStart(4, "0");
   bytes.forEach(function (b) { bits += b.toString(2).padStart(8, "0"); });
   bits += (crc & 0xFFFFFF).toString(2).padStart(24, "0");
   return bits.split("").map(Number);
 }
 
 function oidMusicaSvg(id, opc) {
-  opc = opc || {};
-  var tinta = opc.tinta || "#F4F4F1", fondo = opc.fondo || "#0A0A0B", bits = oidMusicaBits(id), s = "";
+  opc = opc || {};    // opc.tipo: 10 (canción, por defecto) u 11 (código de enlace)
+  var tinta = opc.tinta || "#F4F4F1", fondo = opc.fondo || "#0A0A0B", bits = oidMusicaBits(id, opc.tipo), s = "";
   s += '<circle cx="90" cy="90" r="88" fill="' + fondo + '"/><circle cx="90" cy="90" r="83" fill="none" stroke="' + tinta + '" stroke-width="1.6" stroke-opacity=".55"/>';
   var slots = oidMusicaSlots();
   // Surco: una pista tenue y continua que sigue la espiral por debajo de las rayitas (solo adorno: se ve como un disco de vinilo)
@@ -2380,6 +2381,8 @@ function oidMusicaSvg(id, opc) {
     '<text x="90" y="103" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" fill="' + fondo + '">&#9834;</text>';
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="100%" height="100%">' + s + "</svg>";
 }
+
+if (typeof module !== "undefined") module.exports = { oidMusicaBits: oidMusicaBits, oidMusicaSvg: oidMusicaSvg, oidIdABytes: oidIdABytes, oidBytesAId: oidBytesAId, oidMusicaSlots: oidMusicaSlots, oidCrc32: oidCrc32 };
 </script>
 <script>
 "use strict";
@@ -4196,20 +4199,88 @@ window.onxShared = async () => {
   let s = ""; try { s = (window.OnxAndroid && OnxAndroid.takeShared && OnxAndroid.takeShared()) || ""; } catch (e) {}
   const [kind, id] = s.split(":");
   if (!/^[A-Za-z0-9_-]{11}$/.test(id || "")) return;
-  if (kind !== "cancion") return toast("Los enlaces de playlists y búsquedas aún no se pueden abrir en esta versión", true);
+  openShared(kind === "cancion" ? "cancion" : "c", id);
+};
+/** Lo que llega de fuera (enlace, marcador) es dato no confiable: solo se aceptan estas formas exactas. */
+function parseSharedLink(s) {
+  s = String(s || "").trim(); let m;
+  if ((m = /^https:\/\/oid-marker\.vercel\.app\/c\/([A-Za-z0-9_-]{11})\/?(?:[?#].*)?$/.exec(s))) return { kind: "c", id: m[1] };
+  if ((m = /^onx:\/\/c\/([A-Za-z0-9_-]{11})\/?$/.exec(s))) return { kind: "c", id: m[1] };
+  if ((m = /^onx:\/\/cancion\/([A-Za-z0-9_-]{11})\/?$/.exec(s))) return { kind: "cancion", id: m[1] };
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return { kind: "c", id: s };
+  return null;
+}
+const ID11 = /^[A-Za-z0-9_-]{11}$/;
+async function openSharedSong(id) {
   toast("Abriendo la canción compartida…");
   let t = null;
   try { t = (await mapi("trackinfo", { id })).track; } catch (e) {}
   // Con la ficha completa (carátula, artista, álbum, duración) queda igual que una canción buscada dentro de ONX
   playList([t || { id, title: "Canción compartida", artist: "", duration: 0, thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` }], 0);
-};
+}
+async function openShared(kind, id) {
+  if (!ID11.test(id || "")) return toast("El enlace no es válido", true);
+  if (kind === "cancion") return openSharedSong(id);
+  let j;
+  try { toast("Abriendo lo compartido…"); j = await mapi("shareget", { c: id }); } catch (e) { return toast(e.message, true); }
+  if (j.tipo === "cancion" && ID11.test(j.id || "")) return openSharedSong(j.id);
+  if (j.tipo === "busqueda") { const q = String(j.q || "").slice(0, 100).trim(); if (!q) return toast("El enlace no se pudo leer", true); toast("Búsqueda compartida"); return openMusicPage({ page: "search", q, filter: "all" }); }
+  if (j.tipo !== "playlist") return toast("Este enlace no es de una canción, búsqueda ni playlist", true);
+  const ids = (Array.isArray(j.ids) ? j.ids : []).filter(x => typeof x === "string" && ID11.test(x)).slice(0, 200);
+  const ts = Array.isArray(j.ts) ? j.ts : [];
+  const name = String(j.n || "Playlist compartida").slice(0, 80);
+  if (!ids.length) {
+    const pl = typeof j.pl === "string" && /^[A-Za-z0-9_-]{10,64}$/.test(j.pl) ? j.pl : "";
+    if (!pl) return toast("Esta playlist compartida está vacía", true);
+    return playCollection("playlist", pl);
+  }
+  const tracks = ids.map((x, i) => ({ id: x, title: String(ts[i] || "Canción").slice(0, 120), artist: "", duration: 0, thumb: `https://i.ytimg.com/vi/${x}/hqdefault.jpg` }));
+  modal(`<h3>Playlist compartida</h3><p class="shm-hint" style="margin-top:6px">«${esc(name)}» · ${ids.length} canciones</p>
+    <div class="shm-row"><button class="btn btn-g" id="shpSave">Guardar en mis playlists</button><button class="btn btn-acc" id="shpPlay">Reproducir ahora</button></div>
+    <div class="shm-row" style="grid-template-columns:1fr"><button class="btn btn-g" data-close>Cancelar</button></div>`, "shm");
+  $("#shpPlay").onclick = () => { closeModal(); playList(tracks, 0, { keepOrder: true }); };
+  $("#shpSave").onclick = () => {
+    closeModal();
+    const pl = { id: "pl" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, items: tracks.map(slim), created: Date.now() };
+    COL.playlists.unshift(pl); saveCol(); toast(`Playlist «${name}» guardada`);
+  };
+}
+/** Diálogo «Abrir enlace compartido»: acepta la dirección del enlace, onx://… o el código suelto. */
+function openSharedDialog() {
+  modal(`<h3>Abrir enlace compartido</h3><p class="shm-hint" style="margin-top:6px">Pega el enlace o el código que te mandaron.</p>
+    <form id="shoF" class="z-input" style="width:100%"><input id="shoI" placeholder="https://oid-marker.vercel.app/c/…" maxlength="120" spellcheck="false" autocomplete="off"></form>
+    <div class="shm-row" style="margin-top:12px"><button class="btn btn-g" data-close>Cancelar</button><button class="btn btn-acc" id="shoGo">Abrir</button></div>`, "shm");
+  setTimeout(() => $("#shoI")?.focus(), 40);
+  const go = () => { const r = parseSharedLink($("#shoI").value); if (!r) return toast("No es un enlace de ONX: pega la dirección oid-marker.vercel.app/c/… o el código de 11 caracteres", true); closeModal(); openShared(r.kind, r.id); };
+  $("#shoF").onsubmit = e => { e.preventDefault(); go(); };
+  $("#shoGo").onclick = go;
+}
+/** Crea el enlace en el servidor y muestra el marcador (playlist o búsqueda). */
+async function shareLink(body, title, sub, hint) {
+  let j;
+  try { toast("Creando enlace…"); j = await mapi("sharecreate", body); } catch (e) { return toast(e.message, true); }
+  if (!ID11.test(j.codigo || "")) return toast("No se pudo crear el enlace", true);
+  shareMarker({ title, artist: sub }, { id: j.codigo, tipo: OID_M_TIPO_ENLACE, url: "https://oid-marker.vercel.app/c/" + j.codigo, hint });
+}
+function sharePlaylist(pl) {
+  const ok = (pl.items || []).filter(it => it.kind !== "video" && ID11.test(it.id || "") && canShare(it));
+  const skipped = (pl.items || []).length - ok.length;
+  if (!ok.length) return toast("Esta playlist no tiene canciones de YouTube para compartir", true);
+  const use = ok.slice(0, 200);
+  const notes = [];
+  if (skipped) notes.push(`${skipped} ${skipped === 1 ? "canción (local o video) no se incluye" : "canciones (locales o videos) no se incluyen"}`);
+  if (ok.length > 200) notes.push("se comparten solo las primeras 200");
+  if (notes.length) toast(notes.join(" · "));
+  shareLink({ tipo: "playlist", n: pl.name, ids: use.map(x => x.id), ts: use.map(x => x.title || "") }, pl.name, `${use.length} canciones`, "Envía esta imagen. Quien la escanee con OID verá la playlist. El enlace dura 30 días.");
+}
+function shareSearch(q) { shareLink({ tipo: "busqueda", q }, q, "Búsqueda", "Envía esta imagen. Quien la escanee con OID abrirá esta búsqueda en ONX. El enlace dura 30 días."); }
 setTimeout(() => { try { window.onxShared(); } catch (e) {} }, 1500);   // arranque en frío: la app se abrió con el marcador
 function canShare(t) {
   const id = tkey(t);
   try { return /^[A-Za-z0-9_-]{11}$/.test(id) && oidBytesAId(oidIdABytes(id)) === id; } catch (e) { return false; }
 }
 function markerPng(t, cb) {
-  const svg = oidMusicaSvg(tkey(t)).replace('width="100%" height="100%"', 'width="720" height="720"');
+  const svg = oidMusicaSvg(t.mid || tkey(t), t.mtipo ? { tipo: t.mtipo } : undefined).replace('width="100%" height="100%"', 'width="720" height="720"');
   const img = new Image();
   img.onload = () => {
     const c = document.createElement("canvas"); c.width = 800; c.height = 920;
@@ -4222,26 +4293,28 @@ function markerPng(t, cb) {
   img.onerror = () => cb(null);
   img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
-function shareMarker(t) {
-  if (!canShare(t)) return toast("Esta canción no se puede compartir con marcador (no viene de YouTube)", true);
+function shareMarker(t, ex) {
+  if (!ex && !canShare(t)) return toast("Esta canción no se puede compartir con marcador (no viene de YouTube)", true);
+  const m = ex ? { ...t, mid: ex.id, mtipo: ex.tipo } : t;   // ex: enlace de playlist o búsqueda ({id: código, tipo, url, hint})
   modal(`<h3>Compartir con marcador</h3>
-    <div class="shm-card"><div class="shm-mk">${oidMusicaSvg(tkey(t))}</div><div class="shm-t">${esc(t.title)}</div><div class="shm-a">${esc(t.artist || "")}</div></div>
-    <p class="shm-hint">Envía esta imagen. Solo se comparte la referencia a la canción, no el audio.</p>
+    <div class="shm-card"><div class="shm-mk">${oidMusicaSvg(m.mid || tkey(t), m.mtipo ? { tipo: m.mtipo } : undefined)}</div><div class="shm-t">${esc(t.title)}</div><div class="shm-a">${esc(t.artist || "")}</div></div>
+    <p class="shm-hint">${esc(ex ? ex.hint : "Envía esta imagen. Solo se comparte la referencia a la canción, no el audio.")}</p>
     <div class="shm-row"><button class="btn btn-g" id="shmCopy">Copiar imagen</button><button class="btn btn-g" id="shmSave">Guardar imagen</button></div>
     <button class="btn btn-acc shm-oid" id="shmOid">${icon("i-dl", 16)}<span><b>Para escanearlo hay que tener la app OID instalada</b><small>Toca aquí para descargarla (Android)</small></span></button>
     <div class="shm-row"><button class="btn btn-g" id="shmOidCopy">Copiar enlace</button><button class="btn btn-g" data-close>Cerrar</button></div>`, "shm");
   $("#shmOid").onclick = () => openLink(OID_APP_URL);
-  $("#shmOidCopy").onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(OID_APP_URL).then(() => toast("Enlace copiado"), () => toast(OID_APP_URL)) : toast(OID_APP_URL));
+  const lnk = ex ? ex.url : OID_APP_URL;
+  $("#shmOidCopy").onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(lnk).then(() => toast("Enlace copiado"), () => toast(lnk)) : toast(lnk));
   const b64 = (b, cb) => { const r = new FileReader(); r.onload = () => cb(String(r.result).split(",")[1] || ""); r.readAsDataURL(b); };
   const fname = String(t.title || "cancion").replace(/[^\w\-]+/g, "_").slice(0, 40);
-  $("#shmSave").onclick = () => markerPng(t, b => {
+  $("#shmSave").onclick = () => markerPng(m, b => {
     if (!b) return toast("No se pudo crear la imagen", true);
     if (window.OnxAndroid && OnxAndroid.savePng) return b64(b, d => { const ok = OnxAndroid.savePng("ONX-" + fname, d); toast(ok ? "Imagen guardada en la galería (carpeta ONX)" : "No se pudo guardar la imagen", !ok); });
     const a = document.createElement("a"); a.href = URL.createObjectURL(b);
     a.download = "ONX-" + fname + ".png";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   });
-  $("#shmCopy").onclick = () => markerPng(t, b => {
+  $("#shmCopy").onclick = () => markerPng(m, b => {
     if (b && window.OnxAndroid && OnxAndroid.sharePng) return b64(b, d => { if (!OnxAndroid.sharePng("ONX-" + fname, d)) toast("No se pudo preparar la imagen", true); });
     if (!b || !navigator.clipboard || !window.ClipboardItem) return toast("Este equipo no permite copiar la imagen; usa Guardar imagen", true);
     navigator.clipboard.write([new ClipboardItem({ "image/png": b })]).then(() => toast("Imagen copiada"), () => toast("No se pudo copiar; usa Guardar imagen", true));
@@ -4445,6 +4518,7 @@ async function loadMusic() {
 function musicHead() {
   return `<div class="m-head"><button class="m-back" id="mBack" ${M.stack.length && M.page !== "home" ? "" : "disabled"} data-tip="Atrás">${icon("i-chev", 18)}</button>
     <form class="m-search" id="mForm" autocomplete="off">${icon("i-search", 17)}<input id="mQ" placeholder="¿Qué quieres escuchar?" value="${esc(M.page === "search" ? M.q : "")}" spellcheck="false"></form>
+    ${M.page === "search" && M.q ? `<button class="icon-btn" id="mShareQ" data-tip="Compartir esta búsqueda">${icon("i-share", 19)}</button>` : ""}<button class="icon-btn" id="mOpenLnk" data-tip="Abrir enlace compartido">${icon("i-link", 19)}</button>
     <button class="icon-btn" id="mHome" data-tip="Inicio de Música">${icon("i-home", 19)}</button></div>`;
 }
 function renderMusic() {
@@ -4464,7 +4538,8 @@ function renderMusic() {
   root.innerHTML = musicHead() + body;
   M.homeSig = M.page === "home" && M.data ? homeSig(M.data) : null;
   { const pk = M.page + "|" + M.id + "|" + (M.page === "search" ? M.q + M.filter : ""); if (M.data && root.dataset.pk !== pk) { root.dataset.pk = pk; root.classList.remove("pg"); void root.offsetWidth; root.classList.add("pg"); } }
-  $("#mForm").onsubmit = e => { e.preventDefault(); const q = $("#mQ").value.trim(); if (/open\.spotify\.com\//i.test(q)) return spotifyPreview(q); if (q) openMusicPage({ page: "search", q, filter: "all" }); };
+  { const b1 = $("#mShareQ"); if (b1) b1.onclick = () => shareSearch(M.q); const b2 = $("#mOpenLnk"); if (b2) b2.onclick = openSharedDialog; }
+  $("#mForm").onsubmit = e => { e.preventDefault(); const q = $("#mQ").value.trim(); if (/open\.spotify\.com\//i.test(q)) return spotifyPreview(q); { const sh = /^(https:\/\/oid-marker\.vercel\.app\/|onx:\/\/)/.test(q) && parseSharedLink(q); if (sh) return openShared(sh.kind, sh.id); } if (q) openMusicPage({ page: "search", q, filter: "all" }); };
   { const cb = root.querySelector(".coll-bar"), dk = M.data?.kind;
     if (cb && ["onxpl", "likes", "local"].includes(dk) && (M.data.tracks || []).length) cb.insertAdjacentHTML("beforeend", `<button class="icon-btn" id="mSel" data-tip="Seleccionar varias" style="width:44px;height:44px">${icon("i-check", 22)}</button>`);
     const ms = $("#mSel"); if (ms) ms.onclick = () => {
@@ -4501,6 +4576,7 @@ function renderMusic() {
     const msv = $("#mSpView"); if (msv && pl0?.sp) msv.onclick = () => spotifySheet({ name: pl0.name, cover: pl0.sp.cover, tracks: pl0.sp.tracks }, pl0.sp.url, pl0);
     const mm = $("#mMissing"); if (mm && pl0) mm.onclick = () => missingSheet(pl0); }
   const pr = $("#mPlRen"); if (pr) pr.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); const n = await ask("Cambiar nombre", "Nombre", pl.name); if (n) { pl.name = n; saveCol(); M.data = null; renderMusic(); loadMusic(); } };
+  const psh = $("#mPlShare"); if (psh) psh.onclick = () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl) sharePlaylist(pl); };
   const pd = $("#mPlDel"); if (pd) pd.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl && await gconfirm(`¿Eliminar la playlist «${pl.name}»?`, "Las canciones no se borran, solo la lista.", "Eliminar")) { COL.playlists = COL.playlists.filter(p => p.id !== M.id); saveCol(); toast("Playlist eliminada"); openMusicPage({ page: "home" }); } };
   root.querySelectorAll("[data-lcat]").forEach(c => c.onclick = async () => { if (c.dataset.lcat === "+") { const n = await ask("Nueva categoría de Me gusta", "Ej.: Para entrenar"); if (n && !COL.likes.cats.includes(n)) { COL.likes.cats.push(n); saveCol(); } renderMusic(); return; } openMusicPage({ page: "likes", id: c.dataset.lcat }, true); });
   if (M.page === "home") loadReco();
@@ -5016,7 +5092,7 @@ function collectionHTML(d) {
     return `<div class="coll">${cover}<div style="min-width:0"><div class="k">${d.kind === "likes" ? (M.id === "all" ? "Tus favoritos" : "Categoría") : "Playlist de ONX"}</div><h2>${esc(d.kind === "likes" && M.id !== "all" ? M.id : d.title)}</h2><div class="s">${tr.length} canciones${vids.length ? ` · ${vids.length} videos` : ""}${total ? ` · ${Math.round(total / 60)} min` : ""}</div></div></div>
       <div class="coll-bar"><button class="bigplay" id="mPlayAll" data-tip="Reproducir">${icon("i-play", 24)}</button>
         <button class="icon-btn" id="mShuffle" data-tip="Aleatorio" style="width:44px;height:44px">${icon("i-shuffle", 22)}</button>
-        ${d.kind === "onxpl" ? `<button class="icon-btn" id="mPlRen" data-tip="Cambiar nombre" style="width:44px;height:44px">${icon("i-sliders", 20)}</button><button class="icon-btn" id="mPlDel" data-tip="Eliminar playlist" style="width:44px;height:44px">${icon("i-trash", 20)}</button>` : ""}
+        ${d.kind === "onxpl" ? `<button class="icon-btn" id="mPlShare" data-tip="Compartir con marcador" style="width:44px;height:44px">${icon("i-share", 20)}</button><button class="icon-btn" id="mPlRen" data-tip="Cambiar nombre" style="width:44px;height:44px">${icon("i-sliders", 20)}</button><button class="icon-btn" id="mPlDel" data-tip="Eliminar playlist" style="width:44px;height:44px">${icon("i-trash", 20)}</button>` : ""}
         ${tr.some(t => t.id) ? `<button class="icon-btn" id="mDlSongs" data-tip="Descargar las canciones en MP3" style="width:44px;height:44px">${icon("i-dl", 22)}</button>` : ""}</div>
       ${cats}
       ${tr.length ? trackRows(tr, { album: true, removable: d.kind === "onxpl" }) : ""}
