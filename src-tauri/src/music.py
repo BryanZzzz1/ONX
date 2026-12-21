@@ -783,6 +783,41 @@ def c_songof(a):
     return {"id": out}
 
 
+def _artistas(x):
+    """Nombres de artista de un texto «A, B & C» (normalizados) para comparar si dos fichas son del mismo artista."""
+    return {_na(p) for p in re.split(r",|&|\bfeat\.?|\bft\.?|\by\b|\band\b|\bx\b", x or "", flags=re.I) if _na(p)}
+
+
+_MODS = re.compile(r"slowed|reverb|sped|speed|remix|live|cover|karaoke|instrumental|acoustic|nightcore|8d|mashup|version|edit|demo|en vivo|en directo", re.I)
+
+
+def _as_song(tr):
+    """Si el ID compartido es de un videoclip (carátula de video, sin álbum), busca su versión canción de YouTube Music
+    (la misma que sale al buscar dentro de ONX: carátula del álbum y letra). Solo acepta la misma canción: mismo título,
+    duración parecida y sin variantes (remix, slowed, en vivo…) que el original no tenga. Si no hay, deja la ficha como está."""
+    if not tr or not tr.get("video"):
+        return tr
+    try:
+        base = _norm_t(tr.get("title") or "")
+        mods0 = set(m.lower() for m in _MODS.findall(tr.get("title") or ""))
+        best, bd = None, 99
+        for c in tracks(yt().search(f"{tr.get('artist') or ''} {tr.get('title') or ''}".strip(), filter="songs", limit=8)) or []:
+            if not c.get("id") or c.get("video"):
+                continue
+            if set(m.lower() for m in _MODS.findall(c.get("title") or "")) != mods0:
+                continue
+            if not (_artistas(tr.get("artist")) & _artistas(c.get("artist"))):
+                continue   # otro artista (versión de otra persona): no es la misma canción
+            ct = _norm_t(c.get("title") or "")
+            d = abs((c.get("duration") or 0) - (tr.get("duration") or 0))
+            if base and ct == base and d <= 10 and d < bd:
+                best, bd = c, d
+        return best or tr
+    except Exception as e:  # noqa: BLE001
+        log(f"as_song {tr.get('id')}: {e}")
+    return tr
+
+
 def c_trackinfo(a):
     """Ficha completa (título, artista, álbum, carátula, duración) de una canción a partir de su ID de YouTube.
     La usa la apertura de marcadores compartidos, que solo traen el ID. Si no se encuentra: {track: None}."""
@@ -792,7 +827,7 @@ def c_trackinfo(a):
     try:
         w = yt().get_watch_playlist(videoId=vid, limit=1)
         t = (w.get("tracks") or [None])[0]
-        return {"track": track(t) if t and t.get("videoId") == vid else None}
+        return {"track": _as_song(track(t)) if t and t.get("videoId") == vid else None}
     except Exception as e:  # noqa: BLE001
         log(f"trackinfo {vid}: {e}")
         return {"track": None}
@@ -880,7 +915,7 @@ def c_trackinfos(a):
         try:
             w = yt().get_watch_playlist(videoId=vid, limit=1)
             t = (w.get("tracks") or [None])[0]
-            return track(t) if t and t.get("videoId") == vid else None
+            return _as_song(track(t)) if t and t.get("videoId") == vid else None
         except Exception as e:  # noqa: BLE001
             log(f"trackinfos {vid}: {e}")
             return None
