@@ -950,21 +950,22 @@ html.mobile .view h2,html.mobile .view h1{word-break:break-word}
 
 /* ===== ONX móvil · rediseño (estilo app de música, con el alma de ONX) ===== */
 .mmore,.tsheet{display:none}
-.modal.shm{text-align:center}
-.shm-card{background:#fff;border-radius:14px;padding:14px 14px 12px;margin:10px auto 6px;max-width:330px}
-.shm-mk{width:100%;max-width:300px;margin:0 auto}
+.modal.shm{text-align:center;padding:18px 22px}
+.modal.shm h3{margin:0 0 2px}
+.shm-card{background:#fff;border-radius:14px;padding:12px 12px 10px;margin:8px auto 4px;max-width:min(330px,38vh)}
+.shm-mk{width:100%;max-width:min(300px,33vh);margin:0 auto}
 .shm-mk svg{display:block;width:100%;height:auto}
 .shm-t{color:#111;font-weight:700;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shm-a{color:#666;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.shm-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.shm-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
 .shm-row>.btn{width:100%;justify-content:center}
 .shm-oid{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:48px;white-space:normal;justify-content:flex-start;text-align:left;line-height:1.25;padding:9px 14px;margin:0 0 10px}
 .shm-oid span{display:flex;flex-direction:column}
 .shm-oid small{opacity:.85;font-size:.78rem;font-weight:500}
-.shm-hint{color:var(--muted);font-size:.86rem;margin:8px 0 12px}
-.shm-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:10px;padding:8px 12px;margin:0 0 6px}
-.shm-code span{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);flex-basis:100%}
-.shm-code b{font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;letter-spacing:.06em;user-select:all;flex:1;min-width:0;white-space:nowrap}
+.shm-hint{color:var(--muted);font-size:.84rem;margin:6px 0 10px}
+.shm-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:10px;padding:6px 6px 6px 12px;margin:0 0 4px;flex-wrap:nowrap}
+.shm-code span{font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.shm-code b{font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;letter-spacing:.06em;user-select:all;flex:1;min-width:0;white-space:nowrap;text-align:center}
 html.mobile .mmore{display:grid;place-items:center;width:40px;height:40px;color:var(--muted);flex:none}
 html.mobile .trk,html.mobile .trk.nolb{grid-template-columns:minmax(0,1fr) auto 40px;height:66px;padding:0 0 0 2px;border-radius:12px;gap:4px}
 html.mobile .trk .d{display:block;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -4254,6 +4255,13 @@ async function openShared(kind, id) {
     COL.playlists.unshift(pl); saveCol(); toast(`Playlist «${name}» guardada`);
   };
 }
+// Pegar (Ctrl+V) un enlace de ONX fuera de un campo de texto lo abre directo; los códigos sueltos no se reconocen aquí para no confundirlos con texto cualquiera
+document.addEventListener("paste", e => {
+  const el = e.target; if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+  const t = (e.clipboardData && e.clipboardData.getData("text") || "").trim();
+  if (!/^(https:\/\/oid-marker\.vercel\.app\/c\/|onx:\/\/)/.test(t)) return;
+  const r = parseSharedLink(t); if (r) { e.preventDefault(); openShared(r.kind, r.id); }
+});
 /** Diálogo «Abrir enlace compartido»: acepta la dirección del enlace, onx://… o el código suelto. */
 function openSharedDialog() {
   modal(`<h3>Recibir por código</h3><p class="shm-hint" style="margin-top:6px">Escribe el código de 11 caracteres que aparece al compartir una canción, playlist o búsqueda (o pega el enlace). Distingue mayúsculas y minúsculas.</p>
@@ -4309,8 +4317,8 @@ function shareMarker(t, ex) {
     <div class="shm-card"><div class="shm-mk">${oidMusicaSvg(m.mid || tkey(t), m.mtipo ? { tipo: m.mtipo } : undefined)}</div><div class="shm-t">${esc(t.title)}</div><div class="shm-a">${esc(t.artist || "")}</div></div>
     <p class="shm-hint">${esc(ex ? ex.hint : "Envía esta imagen. Solo se comparte la referencia a la canción, no el audio.")}</p>
     <div class="shm-row"><button class="btn btn-g" id="shmCopy">Copiar imagen</button><button class="btn btn-g" id="shmSave">Guardar imagen</button></div>
-    <div class="shm-code"><span>Código${ex ? "" : " de la canción"}</span><b id="shmCode">${esc(m.mid || tkey(t))}</b><button class="btn btn-g btn-sm" id="shmCodeCopy">Copiar código</button></div>
-    <p class="shm-hint" style="margin-top:4px">En ONX de escritorio: <i>Recibir por código</i>${ex ? " (el código dura 30 días)" : ""}.</p>
+    <div class="shm-code"><span>Código</span><b id="shmCode">${esc(m.mid || tkey(t))}</b><button class="btn btn-g btn-sm" id="shmCodeCopy">Copiar código</button></div>
+    <p class="shm-hint" style="margin:2px 0 8px;font-size:.78rem">En ONX de escritorio: <i>Recibir por código</i>${ex ? " · el código dura 30 días" : ""}</p>
     <button class="btn btn-acc shm-oid" id="shmOid">${icon("i-dl", 16)}<span><b>Para escanearlo hay que tener la app OID instalada</b><small>Toca aquí para descargarla (Android)</small></span></button>
     <div class="shm-row"><button class="btn btn-g" id="shmOidCopy">Copiar enlace</button><button class="btn btn-g" data-close>Cerrar</button></div>`, "shm");
   $("#shmOid").onclick = () => openLink(OID_APP_URL);
@@ -5592,7 +5600,7 @@ function renderVideos() {
     const cats = COL.likes.cats.filter(c => COL.likes.items.some(x => x.item.kind === "video" && x.cats.includes(c)));
     body = `<div class="m-title">Videos que te gustan</div>` + (cats.length ? `<div class="m-chips"><button class="chip ${VV.cat === "all" ? "on" : ""}" data-vcat="all">Todos</button>${cats.map(c => `<button class="chip ${VV.cat === c ? "on" : ""}" data-vcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : "") + vgrid(items, "Toca el corazón en un video para guardarlo aquí.");
   } else if (VV.page === "playlists") {
-    body = `<div class="m-title" style="display:flex;align-items:center">Tus playlists<button class="btn btn-acc btn-sm" id="vNewPl" style="margin-left:auto">${icon("i-plus", 15)}Nueva playlist</button></div>` +
+    body = `<div class="m-title" style="display:flex;align-items:center">Tus playlists<span style="margin-left:auto;display:flex;gap:8px">${window.OnxAndroid ? "" : `<button class="btn btn-g btn-sm" id="vRecv">${icon("i-link", 15)}Recibir por código</button>`}<button class="btn btn-acc btn-sm" id="vNewPl">${icon("i-plus", 15)}Nueva playlist</button></span></div>` +
       (COL.playlists.length ? `<div class="tiles">${COL.playlists.map((p, i) => `<div class="tile" data-kind="onxpl" data-id="${esc(p.id)}" style="animation-delay:${i * 40}ms">${artHTML({ title: p.name, thumb: p.items[0]?.thumb }, 60)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)} <small style="color:var(--dim);font-weight:500">· ${p.items.length}</small></span></div>`).join("")}</div>` : `<div class="m-empty">Crea una playlist y agrega videos o canciones con el botón «Guardar».</div>`);
   }
   root.innerHTML = `<div class="vhead"><form class="m-search" id="vForm" autocomplete="off" style="max-width:560px">${icon("i-search", 17)}<input id="vQ" placeholder="Buscar en YouTube…" value="${esc(VV.page === "search" ? VV.q : "")}" spellcheck="false"></form>
@@ -5606,6 +5614,7 @@ function renderVideos() {
   if (b("vRefresh")) b("vRefresh").onclick = () => { VV.home = null; openVideosPage({ page: "home" }); };
   if (b("vClearH")) b("vClearH").onclick = () => { vhist = []; LS.set("vhist", vhist); renderVideos(); };
   if (b("vNewPl")) b("vNewPl").onclick = newPlaylist;
+  if (b("vRecv")) b("vRecv").onclick = openSharedDialog;
   root.querySelectorAll("[data-cht]").forEach(c => c.onclick = () => chTab(c.dataset.cht));
   root.querySelectorAll("[data-pl]").forEach(c => c.onclick = () => openVPlaylist(c.dataset.pl, c.dataset.pt));
   root.querySelectorAll("[data-ych]").forEach(c => c.onclick = () => openChannel(c.dataset.ych, { title: c.dataset.cn || c.textContent }));
