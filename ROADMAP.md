@@ -1,6 +1,6 @@
 # 🧭 Roadmap de ONX
 
-Estado actual: **v3.1.103** en Windows 10/11 64 bits, Linux x86_64 y **Android 11+**. Este documento lista lo que viene y en qué orden.
+Estado actual: **v3.1.104** en Windows 10/11 64 bits, Linux x86_64 y **Android 11+**. Este documento lista lo que viene y en qué orden.
 Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcado como hecho está garantizado.
 
 ## ✅ Hecho (v3.x)
@@ -16,10 +16,10 @@ Es un plan vivo: las prioridades pueden cambiar y nada de lo que no está marcad
 - [x] Migración a Tauri 2 y **Android** (APK por GitHub Releases; música y video en segundo plano, actualizador integrado, QuickJS)
 - [x] Importar de YouTube Music: playlists, «Me gusta», artistas y álbumes; playlists por link
 - [x] Modo sin conexión **automático**, calidad WiFi/datos, canciones descargadas reconocidas, selección múltiple y sección «Administrar música»
-- [x] **Motor propio de reproducción** (v3.1.43–3.1.103): audio y video con consulta directa a YouTube (~0,1–0,7 s en vez de 10–30 s), descarga por tramos, calidad real visible, búsqueda y «Mix» de videos sin yt-dlp; yt-dlp queda de respaldo
+- [x] **Motor propio de reproducción** (v3.1.43–3.1.104): audio y video con consulta directa a YouTube (~0,1–0,7 s en vez de 10–30 s), descarga por tramos, calidad real visible, búsqueda y «Mix» de videos sin yt-dlp; yt-dlp queda de respaldo
 - [x] Descargas verificadas al terminar (tamaño, MP4 completo, duración) y corrección de canciones que traían la versión de video
 - [x] Avisos de actualización automáticos (al abrir, al volver y al recuperar red)
-- [x] **Linux** (v3.1.87–3.1.103): `.deb` (Ubuntu/Debian) y `.tar.gz` con instalador (Arch/Omarchy/Fedora), compilados en GitHub Actions con prueba del motor; inicio de sesión con Firefox y Chromium/Chrome/Edge/Brave; actualización desde la app; el `.deb` instala WebKitGTK y GStreamer
+- [x] **Linux** (v3.1.87–3.1.104): `.deb` (Ubuntu/Debian) y `.tar.gz` con instalador (Arch/Omarchy/Fedora), compilados en GitHub Actions con prueba del motor; inicio de sesión con Firefox y Chromium/Chrome/Edge/Brave; actualización desde la app; el `.deb` instala WebKitGTK y GStreamer
 - [x] Archivos de caché de música vacíos o cortados se descartan y se vuelven a bajar (v3.1.89)
 - [x] **Informes de errores** opcionales y anónimos a Supabase (apagados por defecto, botón «Reportar», datos limpiados antes de enviar y reporte general en SQL; v3.1.89)
 - [x] Plegar y desplegar el menú ya no parpadea al hacer clic varias veces: el cambio es inmediato, sin animar el ancho del contenido (v3.1.95, Windows y Linux)

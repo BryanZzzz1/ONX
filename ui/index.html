@@ -4308,16 +4308,16 @@ async function shareLink(body, title, sub, hint) {
   if (!ID11.test(j.codigo || "")) return toast("No se pudo crear el enlace", true);
   shareMarker({ title, artist: sub }, { id: j.codigo, tipo: OID_M_TIPO_ENLACE, url: "https://oid-marker.vercel.app/c/" + j.codigo, hint });
 }
-function sharePlaylist(pl) {
+function sharePlaylist(pl, what = "playlist") {
   const ok = (pl.items || []).filter(it => it.kind !== "video" && ID11.test(it.id || "") && canShare(it));
   const skipped = (pl.items || []).length - ok.length;
-  if (!ok.length) return toast("Esta playlist no tiene canciones de YouTube para compartir", true);
+  if (!ok.length) return toast(`Este ${what === "álbum" ? "álbum" : "playlist"} no tiene canciones de YouTube para compartir`.replace("Este playlist", "Esta playlist"), true);
   const use = ok.slice(0, 200);
   const notes = [];
   if (skipped) notes.push(`${skipped} ${skipped === 1 ? "canción (local o video) no se incluye" : "canciones (locales o videos) no se incluyen"}`);
   if (ok.length > 200) notes.push("se comparten solo las primeras 200");
   if (notes.length) toast(notes.join(" · "));
-  shareLink({ tipo: "playlist", n: pl.name, ids: use.map(x => x.id), ts: use.map(x => x.title || "") }, pl.name, `${use.length} canciones`, "Envía esta imagen. Quien la escanee con OID verá la playlist. El enlace dura 30 días.");
+  shareLink({ tipo: "playlist", n: pl.name, ids: use.map(x => x.id), ts: use.map(x => x.title || "") }, pl.name, `${use.length} canciones`, `Envía esta imagen. Quien la escanee con OID verá ${what === "álbum" ? "el álbum" : "la playlist"}. El enlace dura 30 días.`);
 }
 function shareSearch(q) { shareLink({ tipo: "busqueda", q }, q, "Búsqueda", "Envía esta imagen. Quien la escanee con OID abrirá esta búsqueda en ONX. El enlace dura 30 días."); }
 setTimeout(() => { try { window.onxShared(); } catch (e) {} }, 1500);   // arranque en frío: la app se abrió con el marcador
@@ -4628,6 +4628,7 @@ function renderMusic() {
     const msv = $("#mSpView"); if (msv && pl0?.sp) msv.onclick = () => spotifySheet({ name: pl0.name, cover: pl0.sp.cover, tracks: pl0.sp.tracks }, pl0.sp.url, pl0);
     const mm = $("#mMissing"); if (mm && pl0) mm.onclick = () => missingSheet(pl0); }
   const pr = $("#mPlRen"); if (pr) pr.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); const n = await ask("Cambiar nombre", "Nombre", pl.name); if (n) { pl.name = n; saveCol(); M.data = null; renderMusic(); loadMusic(); } };
+  const csh = $("#mCollShare"); if (csh) csh.onclick = () => sharePlaylist({ name: M.data?.title || "Álbum", items: M.data?.tracks || [] }, M.data?.kind === "album" ? "álbum" : "playlist");
   const psh = $("#mPlShare"); if (psh) psh.onclick = () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl) sharePlaylist(pl); };
   const pd = $("#mPlDel"); if (pd) pd.onclick = async () => { const pl = COL.playlists.find(p => p.id === M.id); if (pl && await gconfirm(`¿Eliminar la playlist «${pl.name}»?`, "Las canciones no se borran, solo la lista.", "Eliminar")) { COL.playlists = COL.playlists.filter(p => p.id !== M.id); saveCol(); toast("Playlist eliminada"); openMusicPage({ page: "home" }); } };
   root.querySelectorAll("[data-lcat]").forEach(c => c.onclick = async () => { if (c.dataset.lcat === "+") { const n = await ask("Nueva categoría de Me gusta", "Ej.: Para entrenar"); if (n && !COL.likes.cats.includes(n)) { COL.likes.cats.push(n); saveCol(); } renderMusic(); return; } openMusicPage({ page: "likes", id: c.dataset.lcat }, true); });
@@ -5162,6 +5163,7 @@ function collectionHTML(d) {
       ${spPl?.sp ? `<button class="btn btn-g btn-sm" id="mSpView" style="height:44px;padding:0 16px">${icon("i-list", 18)}${spPl.sp.url ? "Ver en Spotify" : "Ver lista original"}</button>` : ""}
       ${M.page === "onxpl" && (M.data.tracks || []).length ? `<button class="btn btn-g btn-sm" id="mVerify" style="height:44px;padding:0 16px">${icon("i-check", 18)}Comprobar</button>` : ""}
       ${(M.page === "album" || M.page === "playlist") && (M.data.tracks || []).length ? `<button class="btn btn-acc btn-sm" id="mClone" style="height:44px;padding:0 16px">${icon("i-plus", 18)}Guardar como mía</button>` : ""}
+      ${(M.page === "album" || M.page === "playlist") && (M.data.tracks || []).some(t => t.id) ? `<button class="icon-btn" id="mCollShare" data-tip="Compartir con marcador" style="width:44px;height:44px">${icon("i-share", 20)}</button>` : ""}
       ${(M.page === "album" || M.page === "playlist") ? `<button class="icon-btn art-like" id="mColLike" data-tip="Guardar en Mis álbumes (no lo descarga)" style="width:44px;height:44px">${icon("i-heart", 24)}</button>` : ""}
       ${M.page === "local" ? `<button class="btn btn-g btn-sm" id="mManage" style="height:44px;padding:0 16px">${icon("i-trash", 18)}Administrar</button>` : ""}
       ${d.playlistId && M.page !== "liked" ? `<button class="icon-btn" id="mDlAll" data-tip="Descargar todo en MP3" style="width:44px;height:44px">${icon("i-dl", 22)}</button>` : ""}</div>

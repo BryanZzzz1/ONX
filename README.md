@@ -8,7 +8,7 @@
 
 <br>
 
-[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.103-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
+[![Descargar](https://img.shields.io/badge/%E2%AC%87%20Descargar-v3.1.104-8b5cf6?style=for-the-badge)](https://github.com/BryanZzzz1/ONX/releases/latest)
 [![Licencia](https://img.shields.io/badge/Licencia-MIT-f472b6?style=for-the-badge)](LICENSE)
 
 ![Rust](https://img.shields.io/badge/Rust-edici%C3%B3n%202024-dea584?style=flat-square&logo=rust&logoColor=black)
@@ -43,12 +43,12 @@ Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/l
 
 | Plataforma | Versión | Archivo | Requisitos | Guía |
 |---|---|---|---|---|
-| 🖥️ **Windows** | **3.1.103** | `ONX-<versión>-Setup.exe` | Windows 10 u 11 de 64 bits | [Instalar en Windows](#-windows) |
-| 🐧 **Linux** (Ubuntu, Debian, Mint…) | **3.1.103** | `ONX-<versión>-linux-amd64.deb` | x86_64 · WebKitGTK 4.1 y GStreamer (el `.deb` los instala) | [Instalar en Linux](#-linux) |
-| 🐧 **Linux** (Arch, Omarchy, Fedora…) | **3.1.103** | `ONX-<versión>-linux-x86_64.tar.gz` | x86_64 · `webkit2gtk-4.1` y códecs de GStreamer | [Instalar en Linux](#-linux) |
+| 🖥️ **Windows** | **3.1.104** | `ONX-<versión>-Setup.exe` | Windows 10 u 11 de 64 bits | [Instalar en Windows](#-windows) |
+| 🐧 **Linux** (Ubuntu, Debian, Mint…) | **3.1.104** | `ONX-<versión>-linux-amd64.deb` | x86_64 · WebKitGTK 4.1 y GStreamer (el `.deb` los instala) | [Instalar en Linux](#-linux) |
+| 🐧 **Linux** (Arch, Omarchy, Fedora…) | **3.1.104** | `ONX-<versión>-linux-x86_64.tar.gz` | x86_64 · `webkit2gtk-4.1` y códecs de GStreamer | [Instalar en Linux](#-linux) |
 | 📱 **Android** | **3.1.93** | `ONX-<versión>-android-arm64.apk` | Android 11 o superior, 64 bits (`arm64-v8a`) | [Instalar en Android](#-android) |
 
-> Versiones actuales: **Windows, Linux y Android 3.1.103**. En cada *release* solo aparecen los archivos de las plataformas que cambiaron; la app de cada sistema busca sola la versión más nueva que trae su archivo.
+> Versiones actuales: **Windows, Linux y Android 3.1.104**. En cada *release* solo aparecen los archivos de las plataformas que cambiaron; la app de cada sistema busca sola la versión más nueva que trae su archivo.
 
 ## ✨ Qué hace
 
@@ -241,7 +241,7 @@ Más detalle en [`PRIVACIDAD.md`](PRIVACIDAD.md).
 
 ## 🧭 Roadmap
 
-Estado actual: **v3.1.103** (Windows, Linux y Android). El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
+Estado actual: **v3.1.104** (Windows, Linux y Android). El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
 
 **✅ Hecho**
 - [x] Descargador con cola, playlists y máxima calidad
@@ -251,12 +251,12 @@ Estado actual: **v3.1.103** (Windows, Linux y Android). El detalle y las priorid
 - [x] Compilación automática en GitHub Actions
 - [x] Migración a **Tauri 2**
 - [x] **Android**: APK con música y video en segundo plano y actualizador integrado
-- [x] **Linux** (x86_64): `.deb` y `.tar.gz` con todo incluido, compilados en GitHub Actions, con actualizador integrado e inicio de sesión con Firefox (v3.1.87 a v3.1.103)
+- [x] **Linux** (x86_64): `.deb` y `.tar.gz` con todo incluido, compilados en GitHub Actions, con actualizador integrado e inicio de sesión con Firefox (v3.1.87 a v3.1.104)
 - [x] Informes de errores opcionales y anónimos (v3.1.89)
-- [x] **Compartir con marcador OID**: canciones, playlists y búsquedas se convierten en una imagen con un marcador que lee la app OID (Android); el diálogo muestra también un **código** de 11 caracteres. En Windows y Linux, **Recibir por código** abre lo que se genera desde el móvil (canción, playlist o búsqueda) para mover música entre dispositivos; hay una entrada «Recibir» en el menú lateral, otro botón en Biblioteca → Tus playlists, y se puede pegar (Ctrl+V) un enlace de ONX en cualquier parte (v3.1.99 a v3.1.103)
-- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.103)
+- [x] **Compartir con marcador OID**: canciones, playlists y búsquedas se convierten en una imagen con un marcador que lee la app OID (Android); el diálogo muestra también un **código** de 11 caracteres. En Windows y Linux, **Recibir por código** abre lo que se genera desde el móvil (canción, playlist o búsqueda) para mover música entre dispositivos; hay una entrada «Recibir» en el menú lateral, otro botón en Biblioteca → Tus playlists, y se puede pegar (Ctrl+V) un enlace de ONX en cualquier parte (v3.1.99 a v3.1.104)
+- [x] Importar playlists, «Me gusta», artistas y álbumes de YouTube Music (v3.1.35 a v3.1.104)
 - [x] Modo sin conexión, calidad WiFi/datos y canciones descargadas reconocidas en el móvil
-- [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.103), descargas verificadas, modo sin conexión automático y sección «Administrar música»
+- [x] Motor propio para resolver audio y video (v3.1.43 a v3.1.104), descargas verificadas, modo sin conexión automático y sección «Administrar música»
 
 **🔧 v3.2 · Estabilizar**
 - [ ] Firma de código del instalador (evitar el aviso de SmartScreen)
@@ -341,7 +341,7 @@ y [wry](https://github.com/tauri-apps/wry).
 
 ## 🧪 Estado y contacto
 
-Versión **3.1.103** (Windows, Linux y Android). Si encuentras un problema, abre un [*issue*](https://github.com/BryanZzzz1/ONX/issues) e indica:
+Versión **3.1.104** (Windows, Linux y Android). Si encuentras un problema, abre un [*issue*](https://github.com/BryanZzzz1/ONX/issues) e indica:
 
 - **Windows:** tu versión de Windows y, si puedes, el contenido de `%USERPROFILE%\.onx\engine.log`.
 - **Linux:** tu distribución, cómo la instalaste (`.deb` o `.tar.gz`) y las últimas líneas de `~/.onx/engine.log`.
