@@ -83,7 +83,7 @@ Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/l
 </tr>
 <tr>
 <td width="50%"><img src="docs/img/app-cola.png" alt="Cola de reproducción con radio automática"><br><sub><b>Cola y radio automática.</b> Lo que suena ahora y lo que viene después.</sub></td>
-<td width="50%"><img src="docs/img/ui-descargar.png" alt="Pestaña Descargar"><br><sub><b>Descargas.</b> Pega un link (o <code>Ctrl+V</code> en cualquier parte): video hasta 4K/8K, MP3 o playlists completas. En Videos y Música también hay botones de descarga, y la cola se abre desde el botón de descargas del menú.</sub></td>
+<td width="50%"><img src="docs/img/ui-compartir.png" alt="Compartir un álbum con marcador"><br><sub><b>Compartir.</b> Canciones, álbumes, playlists y búsquedas con un marcador, un código o un enlace. En Windows y Linux se reciben desde «Recibir» (<code>Ctrl+V</code> también sirve). Las descargas (video hasta 4K/8K, MP3, playlists) se lanzan desde sus botones o pegando un link.</sub></td>
 </tr>
 <tr>
 <td colspan="2"><img src="docs/img/ui-bienvenida.png" alt="Bienvenida: conecta tu cuenta de YouTube"><br><sub><b>Primer inicio.</b> Conectar la cuenta es opcional; solo se guardan las cookies, en tu PC.</sub></td>
@@ -327,6 +327,7 @@ installer/onx.nsi          instalador NSIS (Windows)
 build-android.ps1          compila el APK en local
 firmar-apk.ps1             firma el APK (la clave no está en el repo)
 docs/img/                  capturas del README
+web/                       página web del proyecto (estática, lista para Vercel)
 ```
 
 ## ⚖️ Licencia y créditos

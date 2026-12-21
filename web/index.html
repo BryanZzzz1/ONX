@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ONX — Descarga, escucha y mira YouTube</title>
+<meta name="description" content="ONX: descarga, escucha y mira YouTube desde una sola app para Windows, Linux y Android.">
+<link rel="icon" href="assets/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg1:#0c0b11;--bg2:#17111d;--bA:#ff1f4b;--bB:#5a22b8;--bC:#ff6a3d;--acc1:#ff2a55;--acc2:#ff8a5c;--onacc:#fff}
+@property --bg1{syntax:'<color>';inherits:true;initial-value:#0c0b11} @property --bg2{syntax:'<color>';inherits:true;initial-value:#17111d} @property --bA{syntax:'<color>';inherits:true;initial-value:#ff1f4b}
+@property --bB{syntax:'<color>';inherits:true;initial-value:#5a22b8} @property --bC{syntax:'<color>';inherits:true;initial-value:#ff6a3d} @property --acc1{syntax:'<color>';inherits:true;initial-value:#ff2a55} @property --acc2{syntax:'<color>';inherits:true;initial-value:#ff8a5c}
+:root{transition:--bg1 .8s,--bg2 .8s,--bA .8s,--bB .8s,--bC .8s,--acc1 .8s,--acc2 .8s}
+html{scroll-behavior:smooth;scroll-padding-top:24px;scrollbar-width:thin;scrollbar-color:var(--acc1) var(--bg1)}
+body{margin:0}
+::-webkit-scrollbar{width:12px;height:12px} ::-webkit-scrollbar-track{background:var(--bg1)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--acc1),var(--acc2));border-radius:999px;border:3px solid var(--bg1)}
+::selection{background:color-mix(in srgb,var(--acc1) 45%,transparent);color:#fff}
+a{color:inherit;text-decoration:none}
+.nl:hover{color:#fff}
+.btn{transition:transform .2s cubic-bezier(.2,.8,.2,1),filter .2s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.gc{transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .25s}
+.gc:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.22)}
+@keyframes onxA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(190px,140px,0) scale(1.2)}}
+@keyframes onxB{from{transform:translate3d(0,0,0) scale(1.1)}to{transform:translate3d(-200px,110px,0) scale(.9)}}
+@keyframes onxF{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+.b1,.b3,.b5{animation:onxA 24s ease-in-out infinite alternate;will-change:transform} .b2,.b4{animation:onxB 30s ease-in-out infinite alternate;will-change:transform} .b3{animation-duration:34s;animation-delay:-9s} .b4{animation-delay:-14s} .b5{animation-duration:28s}
+.hf{animation:onxF 7s ease-in-out infinite alternate}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}:root{transition:none}.btn,.gc{transition:none}.b1,.b2,.b3,.b4,.b5,.hf{animation:none}}
+</style>
+</head>
+<body>
+<div style="position:relative;overflow:hidden;min-height:5400px;color:#fff;font-family:Inter,'Segoe UI',system-ui,sans-serif;line-height:1.5;background:linear-gradient(160deg,var(--bg1),var(--bg2))">
+
+<!-- Fondo: manchas de color del tema Medianoche -->
+<div aria-hidden="true" class="b1" style="position:absolute;top:-180px;left:-160px;width:640px;height:640px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bA) 38%,transparent),transparent 68%)"></div>
+<div aria-hidden="true" class="b2" style="position:absolute;top:360px;right:-220px;width:720px;height:720px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bB) 50%,transparent),transparent 68%)"></div>
+<div aria-hidden="true" class="b3" style="position:absolute;top:1700px;left:-240px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bC) 22%,transparent),transparent 68%)"></div>
+<div aria-hidden="true" class="b4" style="position:absolute;top:3100px;right:-200px;width:680px;height:680px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bB) 42%,transparent),transparent 68%)"></div>
+<div aria-hidden="true" class="b5" style="position:absolute;top:4500px;left:-180px;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--bA) 26%,transparent),transparent 68%)"></div>
+
+<div style="position:relative;max-width:1180px;margin:0 auto;padding:0 24px">
+
+<!-- NAV -->
+<header style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:22px 0">
+  <a href="#inicio" style="display:flex;align-items:center;gap:12px">
+    <img src="assets/icon.png" alt="Logo de ONX" style="width:40px;height:40px;border-radius:11px;display:block">
+    <span style="font-weight:800;font-size:22px;letter-spacing:.02em">ONX</span>
+  </a>
+  <nav aria-label="Principal" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px;font-size:14px;font-weight:500;color:rgba(255,255,255,.72)">
+    <a class="nl" href="#que-hace">Qué hace</a>
+    <a class="nl" href="#app">La app</a>
+    <a class="nl" href="#temas">Temas</a>
+    <a class="nl" href="#descargar">Descargar</a>
+    <a class="nl" href="#privacidad">Privacidad</a>
+  </nav>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px">
+    <div id="dock" role="group" aria-label="Paleta de colores de la web" style="display:flex;align-items:center">
+      
+    </div>
+    <a class="btn" href="https://github.com/BryanZzzz1/ONX" style="display:flex;align-items:center;gap:9px;padding:10px 18px;min-height:44px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.17);font-size:14px;font-weight:600">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+    <span>GitHub</span>
+  </a>
+  </div>
+</header>
+
+<!-- HERO -->
+<section id="inicio" style="padding:64px 0 24px;text-align:center">
+  <div style="display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 12px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);font-size:13px;font-weight:500;color:rgba(255,255,255,.78)">
+    <span style="padding:2px 10px;border-radius:999px;background:linear-gradient(135deg,var(--acc1),var(--acc2));font-weight:700;font-size:12px;color:var(--onacc)" id="ver">v3.1.105</span>
+    <span>Windows · Linux · Android</span>
+  </div>
+  <h1 style="margin:26px auto 0;max-width:940px;font-size:clamp(40px,6.2vw,76px);line-height:1.04;font-weight:800;letter-spacing:-.025em;text-wrap:balance">Descarga, escucha y mira YouTube desde <span style="background:linear-gradient(135deg,var(--acc1),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent">una sola app</span></h1>
+  <p style="margin:24px auto 0;max-width:720px;font-size:19px;color:rgba(255,255,255,.72)">Un descargador en máxima calidad, un reproductor de música con letras sincronizadas y un reproductor de videos con SponsorBlock y sin anuncios, en una interfaz glassmorph.</p>
+  <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:36px">
+    <a class="btn" href="#descargar" style="display:flex;align-items:center;gap:10px;padding:15px 30px;min-height:52px;box-sizing:border-box;border-radius:999px;background:linear-gradient(135deg,var(--acc1),var(--acc2));font-weight:700;font-size:16px;box-shadow:0 12px 40px color-mix(in srgb,var(--acc1) 38%,transparent);color:var(--onacc)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg>
+      <span>Descargar ONX</span>
+    </a>
+    <a class="btn" href="https://github.com/BryanZzzz1/ONX" style="display:flex;align-items:center;gap:10px;padding:15px 30px;min-height:52px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.17);font-weight:600;font-size:16px">
+      <span>Ver el código en GitHub</span>
+    </a>
+  </div>
+  <p style="margin:18px 0 0;font-size:13px;color:rgba(255,255,255,.62)">Proyecto personal · Licencia MIT</p>
+
+  <div style="position:relative;margin:56px auto 0;max-width:1060px">
+    <div aria-hidden="true" style="position:absolute;inset:-6% -4%;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--acc1) 32%,transparent),color-mix(in srgb,var(--bB) 30%,transparent) 50%,transparent 72%);filter:blur(30px)"></div>
+    <div class="hf" style="position:relative;padding:10px;border-radius:26px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.17);box-shadow:0 40px 90px rgba(0,0,0,.55)">
+      <img src="assets/app-letras.webp" alt="ONX mostrando letras sincronizadas a pantalla completa" style="display:block;width:100%;height:auto;aspect-ratio:1280/800;border-radius:18px">
+    </div>
+  </div>
+</section>
+
+<!-- DATOS RÁPIDOS -->
+<section aria-label="En números" style="display:flex;flex-wrap:wrap;gap:16px;margin-top:72px">
+  <div style="flex:1 1 230px;padding:24px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);text-align:center">
+    <div style="font-size:34px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,var(--acc1),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent">4K / 8K</div>
+    <div style="margin-top:4px;font-size:14px;color:rgba(255,255,255,.7)">Video en máxima calidad y MP3 con carátula</div>
+  </div>
+  <div style="flex:1 1 230px;padding:24px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);text-align:center">
+    <div style="font-size:34px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,var(--acc1),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent">0,1–0,7 s</div>
+    <div style="margin-top:4px;font-size:14px;color:rgba(255,255,255,.7)">Para empezar a reproducir con el motor propio</div>
+  </div>
+  <div style="flex:1 1 230px;padding:24px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);text-align:center">
+    <div style="font-size:34px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,var(--acc1),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent">18 temas</div>
+    <div style="margin-top:4px;font-size:14px;color:rgba(255,255,255,.7)">Más una paleta personalizada</div>
+  </div>
+  <div style="flex:1 1 230px;padding:24px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);text-align:center">
+    <div style="font-size:34px;font-weight:800;letter-spacing:-.02em;background:linear-gradient(135deg,var(--acc1),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent">3 sistemas</div>
+    <div style="margin-top:4px;font-size:14px;color:rgba(255,255,255,.7)">Windows, Linux y Android</div>
+  </div>
+</section>
+
+<!-- QUÉ HACE -->
+<section id="que-hace" style="padding:112px 0 0">
+  <div style="text-align:center;max-width:680px;margin:0 auto">
+    <div style="font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2)">Qué hace</div>
+    <h2 style="margin:12px 0 0;font-size:clamp(30px,4vw,46px);line-height:1.1;font-weight:800;letter-spacing:-.02em">Todo YouTube, en un solo lugar</h2>
+    <p style="margin:16px 0 0;font-size:17px;color:rgba(255,255,255,.7)">Escrita en Rust con Tauri 2, ligera y pensada para usarla a diario.</p>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:18px;margin-top:52px">
+    <article class="gc" style="flex:1 1 340px;padding:30px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc1),var(--acc2));color:var(--onacc)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 20h16"/></svg></div>
+      <h3 style="margin:20px 0 8px;font-size:20px;font-weight:700">Descargas</h3>
+      <p style="margin:0;font-size:15px;color:rgba(255,255,255,.7)">Video hasta 4K/8K y audio MP3 con carátula y metadatos. Playlists completas y una cola que muestra el progreso de cada descarga.</p>
+    </article>
+    <article class="gc" style="flex:1 1 340px;padding:30px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc1),var(--acc2));color:var(--onacc)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+      <h3 style="margin:20px 0 8px;font-size:20px;font-weight:700">Música</h3>
+      <p style="margin:0;font-size:15px;color:rgba(255,255,255,.7)">Búsqueda en YouTube Music, artistas, álbumes, playlists, «Me gusta», radio y recomendaciones. Cola, segundo plano y teclas multimedia.</p>
+    </article>
+    <article class="gc" style="flex:1 1 340px;padding:30px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc1),var(--acc2));color:var(--onacc)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></div>
+      <h3 style="margin:20px 0 8px;font-size:20px;font-weight:700">Letras</h3>
+      <p style="margin:0;font-size:15px;color:rgba(255,255,255,.7)">Sincronizadas con seguimiento palabra por palabra y a pantalla completa, también en canciones descargadas.</p>
+    </article>
+    <article class="gc" style="flex:1 1 340px;padding:30px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc1),var(--acc2));color:var(--onacc)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg></div>
+      <h3 style="margin:20px 0 8px;font-size:20px;font-weight:700">Videos</h3>
+      <p style="margin:0;font-size:15px;color:rgba(255,255,255,.7)">Recomendaciones, búsqueda, modo ambiente, calidad instantánea, mini reproductor flotante, pantalla completa real y SponsorBlock.</p>
+    </article>
+    <article class="gc" style="flex:1 1 340px;padding:30px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc1),var(--acc2));color:var(--onacc)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16M9 4v16M14 6l5 14"/></svg></div>
+      <h3 style="margin:20px 0 8px;font-size:20px;font-weight:700">Biblioteca</h3>
+      <p style="margin:0;font-size:15px;color:rgba(255,255,255,.7)">Agrupada por fecha, artista, playlist o A–Z. Playlists propias, categorías de «Me gusta» y una sola barra de búsqueda por pestaña.</p>
+    </article>
+    <article class="gc" style="flex:1 1 340px;padding:30px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc1),var(--acc2));color:var(--onacc)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+      <h3 style="margin:20px 0 8px;font-size:20px;font-weight:700">Privado</h3>
+      <p style="margin:0;font-size:15px;color:rgba(255,255,255,.7)">Sin nube ni telemetría por defecto. El servidor interno solo escucha en 127.0.0.1 con un token y tus cookies se quedan en tu dispositivo.</p>
+    </article>
+    <article class="gc" style="flex:1 1 340px;padding:30px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc1),var(--acc2));color:var(--onacc)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></div>
+      <h3 style="margin:20px 0 8px;font-size:20px;font-weight:700">Compartir</h3>
+      <p style="margin:0;font-size:15px;color:rgba(255,255,255,.7)">Envía una canción, un álbum, una playlist o una búsqueda con un marcador visual, un código de 11 caracteres o un enlace. Se abre en otro dispositivo con todas las carátulas, artistas y letras.</p>
+    </article>
+    <article class="gc" style="flex:1 1 340px;padding:30px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--acc1),var(--acc2));color:var(--onacc)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+      <h3 style="margin:20px 0 8px;font-size:20px;font-weight:700">Recibir</h3>
+      <p style="margin:0;font-size:15px;color:rgba(255,255,255,.7)">En Windows y Linux, la entrada «Recibir» del menú carga lo que te compartieron desde el móvil: escribe el código o pega el enlace (Ctrl+V en cualquier parte).</p>
+    </article>
+  </div>
+</section>
+
+<!-- LA APLICACIÓN -->
+<section id="app" style="padding:120px 0 0">
+  <div style="text-align:center;max-width:680px;margin:0 auto">
+    <div style="font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2)">La aplicación</div>
+    <h2 style="margin:12px 0 0;font-size:clamp(30px,4vw,46px);line-height:1.1;font-weight:800;letter-spacing:-.02em">Así se ve ONX</h2>
+    <p style="margin:16px 0 0;font-size:17px;color:rgba(255,255,255,.7)">Capturas reales de la app de escritorio (versión 3.1.105).</p>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:22px;margin-top:52px">
+    <figure style="flex:1 1 480px;margin:0;padding:12px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)">
+      <img src="assets/app-musica.webp" alt="Inicio de Música con recomendaciones" style="display:block;width:100%;height:auto;aspect-ratio:1280/800;border-radius:16px">
+      <figcaption style="padding:16px 8px 6px"><div style="font-weight:700;font-size:17px">Música</div><div style="margin-top:2px;font-size:14px;color:rgba(255,255,255,.7)">Accesos a «Me gusta», descargadas y playlists, y recomendaciones según lo que escuchas.</div></figcaption>
+    </figure>
+    <figure style="flex:1 1 480px;margin:0;padding:12px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)">
+      <img src="assets/app-megusta.webp" alt="Lista Me gusta con categorías" style="display:block;width:100%;height:auto;aspect-ratio:1280/800;border-radius:16px">
+      <figcaption style="padding:16px 8px 6px"><div style="font-weight:700;font-size:17px">Me gusta</div><div style="margin-top:2px;font-size:14px;color:rgba(255,255,255,.7)">Tus favoritos con categorías propias: entrenar, chill, estudiar…</div></figcaption>
+    </figure>
+    <figure style="flex:1 1 480px;margin:0;padding:12px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)">
+      <img src="assets/app-cola.webp" alt="Cola de reproducción con radio automática" style="display:block;width:100%;height:auto;aspect-ratio:1280/800;border-radius:16px">
+      <figcaption style="padding:16px 8px 6px"><div style="font-weight:700;font-size:17px">Cola y radio automática</div><div style="margin-top:2px;font-size:14px;color:rgba(255,255,255,.7)">Lo que suena ahora y lo que viene después.</div></figcaption>
+    </figure>
+    <figure style="flex:1 1 480px;margin:0;padding:12px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)">
+      <img src="assets/ui-compartir.webp" alt="Compartir un álbum con marcador" loading="lazy" style="display:block;width:100%;height:auto;aspect-ratio:1280/800;border-radius:16px">
+      <figcaption style="padding:16px 8px 6px"><div style="font-weight:700;font-size:17px">Compartir con marcador</div><div style="margin-top:2px;font-size:14px;color:rgba(255,255,255,.7)">Canciones, álbumes, playlists y búsquedas se comparten como una imagen, un código o un enlace, que dura 30 días.</div></figcaption>
+    </figure>
+    <figure style="flex:1 1 480px;margin:0;padding:12px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)">
+      <img src="assets/ui-recibir.webp" alt="Recibir por código" loading="lazy" style="display:block;width:100%;height:auto;aspect-ratio:1280/800;border-radius:16px">
+      <figcaption style="padding:16px 8px 6px"><div style="font-weight:700;font-size:17px">Recibir por código</div><div style="margin-top:2px;font-size:14px;color:rgba(255,255,255,.7)">En Windows y Linux, escribe el código o pega el enlace y la playlist se abre con carátulas y letras.</div></figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- TEMAS -->
+<section id="temas" style="padding:120px 0 0">
+  <div style="display:flex;flex-wrap:wrap;gap:48px;align-items:center">
+    <div style="flex:1 1 380px">
+      <div style="font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2)">Tu estilo</div>
+      <h2 style="margin:12px 0 0;font-size:clamp(30px,4vw,46px);line-height:1.1;font-weight:800;letter-spacing:-.02em">Temas animados que cambian toda la app</h2>
+      <p style="margin:18px 0 0;font-size:17px;color:rgba(255,255,255,.7)">Elige entre 18 paletas, desde Medianoche y Vice City hasta las PitchBlack de fondo negro puro, o crea la tuya. Toca uno abajo y toda esta web cambia de color, igual que la app.</p>
+      <div id="themes" role="group" aria-label="Elige un tema" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:28px">
+        
+      </div>
+    </div>
+    <div style="flex:1 1 520px;padding:12px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09)">
+      <img src="assets/ui-temas.webp" alt="Selector de temas de ONX" style="display:block;width:100%;height:auto;aspect-ratio:1280/800;border-radius:16px">
+    </div>
+  </div>
+</section>
+
+<!-- DESCARGAR -->
+<section id="descargar" style="padding:120px 0 0">
+  <div style="text-align:center;max-width:680px;margin:0 auto">
+    <div style="font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2)">Descargar</div>
+    <h2 style="margin:12px 0 0;font-size:clamp(30px,4vw,46px);line-height:1.1;font-weight:800;letter-spacing:-.02em">Elige tu plataforma</h2>
+    <p style="margin:16px 0 0;font-size:17px;color:rgba(255,255,255,.7)">Todo se publica en las Releases de GitHub. ONX no está en Google Play ni en la Microsoft Store.</p>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:20px;margin-top:52px">
+    <article class="gc" style="flex:1 1 320px;display:flex;flex-direction:column;padding:32px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:24px;font-weight:800">Windows</h3><span style="padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px;font-weight:600">3.1.104</span></div>
+      <p style="margin:12px 0 0;font-size:15px;color:rgba(255,255,255,.7)">Instalador con todo incluido: yt-dlp, FFmpeg, Deno y Python.</p>
+      <ul style="margin:18px 0 0;padding:0;list-style:none;font-size:14px;color:rgba(255,255,255,.82);display:flex;flex-direction:column;gap:8px">
+        <li>Windows 10 u 11 de 64 bits</li>
+        <li>Archivo <code style="font-family:Consolas,monospace;font-size:13px;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:5px">ONX-&lt;versión&gt;-Setup.exe</code></li>
+        <li>Bandeja, teclas multimedia y mini reproductor</li>
+        <li>Recibe playlists con un código o un enlace</li>
+      </ul>
+      <div aria-hidden="true" style="flex:1 0 28px"></div>
+      <a class="btn" href="https://github.com/BryanZzzz1/ONX/releases/latest" style="padding:14px 22px;min-height:48px;box-sizing:border-box;border-radius:999px;background:linear-gradient(135deg,var(--acc1),var(--acc2));text-align:center;font-weight:700;font-size:15px;color:var(--onacc)">Descargar para Windows</a>
+    </article>
+    <article class="gc" style="flex:1 1 320px;display:flex;flex-direction:column;padding:32px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:24px;font-weight:800">Linux</h3><span style="padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px;font-weight:600">3.1.104</span></div>
+      <p style="margin:12px 0 0;font-size:15px;color:rgba(255,255,255,.7)">Paquete <b>.deb</b> para Ubuntu, Debian y Mint, y <b>.tar.gz</b> para Arch, Omarchy y Fedora.</p>
+      <ul style="margin:18px 0 0;padding:0;list-style:none;font-size:14px;color:rgba(255,255,255,.82);display:flex;flex-direction:column;gap:8px">
+        <li>x86_64 con WebKitGTK 4.1 y GStreamer</li>
+        <li>Inicio de sesión con Chrome, Chromium, Edge, Brave o Firefox</li>
+        <li>Actualización desde Ajustes</li>
+      </ul>
+      <div aria-hidden="true" style="flex:1 0 28px"></div>
+      <a class="btn" href="https://github.com/BryanZzzz1/ONX/releases/latest" style="padding:14px 22px;min-height:48px;box-sizing:border-box;border-radius:999px;background:linear-gradient(135deg,var(--acc1),var(--acc2));text-align:center;font-weight:700;font-size:15px;color:var(--onacc)">Descargar para Linux</a>
+    </article>
+    <article class="gc" style="flex:1 1 320px;display:flex;flex-direction:column;padding:32px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h3 style="margin:0;font-size:24px;font-weight:800">Android</h3><span style="padding:3px 12px;border-radius:999px;background:rgba(255,255,255,.08);font-size:13px;font-weight:600">3.1.93</span></div>
+      <p style="margin:12px 0 0;font-size:15px;color:rgba(255,255,255,.7)">Interfaz móvil con música y video en segundo plano y notificación.</p>
+      <ul style="margin:18px 0 0;padding:0;list-style:none;font-size:14px;color:rgba(255,255,255,.82);display:flex;flex-direction:column;gap:8px">
+        <li>Android 11 o superior, 64 bits (arm64-v8a)</li>
+        <li>Archivo <code style="font-family:Consolas,monospace;font-size:13px;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:5px">.apk</code> con actualizador integrado</li>
+        <li>Importa playlists de YouTube Music, Spotify o CSV</li>
+        <li>Escanea marcadores de ONX y abre enlaces <code style="font-family:Consolas,monospace;font-size:13px;background:rgba(255,255,255,.1);padding:1px 6px;border-radius:5px">onx://</code></li>
+      </ul>
+      <div aria-hidden="true" style="flex:1 0 28px"></div>
+      <a class="btn" href="https://github.com/BryanZzzz1/ONX/releases/latest" style="padding:14px 22px;min-height:48px;box-sizing:border-box;border-radius:999px;background:linear-gradient(135deg,var(--acc1),var(--acc2));text-align:center;font-weight:700;font-size:15px;color:var(--onacc)">Descargar el APK</a>
+    </article>
+  </div>
+</section>
+
+<!-- PRIVACIDAD + TECNOLOGÍA -->
+<section id="privacidad" style="padding:120px 0 0">
+  <div style="display:flex;flex-wrap:wrap;gap:20px">
+    <div style="flex:1 1 480px;padding:36px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2)">Privacidad</div>
+      <h2 style="margin:12px 0 0;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em">Tus datos son tuyos</h2>
+      <ul style="margin:20px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px;font-size:15px;color:rgba(255,255,255,.78)">
+        <li>Configuración, caché, descargas y cookies se guardan solo en tu dispositivo.</li>
+        <li>Los informes de errores son opcionales, anónimos y vienen apagados por defecto.</li>
+        <li>Compartir es opcional: solo al pulsar el botón se envían nombre e IDs de lo compartido, nunca cookies ni cuenta.</li>
+        <li>No se venden ni comparten datos, y no hay anuncios.</li>
+      </ul>
+      <a class="nl" href="https://github.com/BryanZzzz1/ONX/blob/HEAD/PRIVACIDAD.md" style="display:inline-block;margin-top:24px;font-size:14px;font-weight:600;color:var(--acc2)">Leer la política completa →</a>
+    </div>
+    <div style="flex:1 1 480px;padding:36px;border-radius:24px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(20px) saturate(150%)">
+      <div style="font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--acc2)">Tecnología</div>
+      <h2 style="margin:12px 0 0;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-.02em">Construida con herramientas abiertas</h2>
+      <p style="margin:16px 0 0;font-size:15px;color:rgba(255,255,255,.78)">Núcleo en Rust, interfaz web empaquetada con Tauri 2 y un motor propio que consulta YouTube directamente, con yt-dlp como respaldo.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px">
+        <span style="padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.09);font-size:13px;font-weight:600">Rust 2024</span>
+        <span style="padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.09);font-size:13px;font-weight:600">Tauri 2</span>
+        <span style="padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.09);font-size:13px;font-weight:600">WebView2</span>
+        <span style="padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.09);font-size:13px;font-weight:600">Kotlin</span>
+        <span style="padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.09);font-size:13px;font-weight:600">yt-dlp</span>
+        <span style="padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.09);font-size:13px;font-weight:600">FFmpeg</span>
+        <span style="padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.09);font-size:13px;font-weight:600">Python 3.12</span>
+        <span style="padding:7px 15px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.09);font-size:13px;font-weight:600">Deno</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA FINAL -->
+<section style="margin-top:120px;padding:64px 32px;border-radius:32px;text-align:center;background:linear-gradient(135deg,color-mix(in srgb,var(--acc1) 24%,transparent),color-mix(in srgb,var(--bB) 40%,transparent));border:1px solid rgba(255,255,255,.17)">
+  <h2 style="margin:0 auto;max-width:700px;font-size:clamp(30px,4.4vw,52px);line-height:1.08;font-weight:800;letter-spacing:-.025em">ONX es código abierto. Mira cómo está hecho.</h2>
+  <p style="margin:18px auto 0;max-width:560px;font-size:17px;color:rgba(255,255,255,.8)">Revisa el código, reporta un problema o propón una mejora en el repositorio de Bryan.</p>
+  <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin-top:34px">
+    <a class="btn" href="https://github.com/BryanZzzz1/ONX" style="display:flex;align-items:center;gap:10px;padding:15px 30px;min-height:52px;box-sizing:border-box;border-radius:999px;background:#fff;color:#0c0b11;font-weight:700;font-size:16px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+      <span>github.com/BryanZzzz1/ONX</span>
+    </a>
+    <a class="btn" href="https://github.com/BryanZzzz1" style="display:flex;align-items:center;gap:10px;padding:15px 30px;min-height:52px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);font-weight:600;font-size:16px">
+      <span>Perfil: @BryanZzzz1</span>
+    </a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer style="margin-top:72px;padding:36px 0 48px;border-top:1px solid rgba(255,255,255,.09)">
+  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:28px">
+    <div style="flex:1 1 300px;max-width:420px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <img src="assets/icon.png" alt="" style="width:34px;height:34px;border-radius:9px;display:block">
+        <span style="font-weight:800;font-size:19px">ONX</span>
+      </div>
+      <p style="margin:14px 0 0;font-size:13px;color:rgba(255,255,255,.64)">Proyecto personal hecho por BryanZzzz1. ONX usa yt-dlp; descargar contenido de YouTube puede ir contra sus términos de servicio y cada usuario es responsable de lo que descarga.</p>
+    </div>
+    <nav aria-label="Enlaces del proyecto" style="display:flex;flex-wrap:wrap;gap:10px 32px;font-size:14px;font-weight:500;color:rgba(255,255,255,.75);align-content:flex-start">
+      <a class="nl" href="https://github.com/BryanZzzz1/ONX">Repositorio</a>
+      <a class="nl" href="https://github.com/BryanZzzz1/ONX/releases/latest">Releases</a>
+      <a class="nl" href="https://github.com/BryanZzzz1/ONX/blob/HEAD/ROADMAP.md">Roadmap</a>
+      <a class="nl" href="https://github.com/BryanZzzz1/ONX/blob/HEAD/PRIVACIDAD.md">Privacidad</a>
+      <a class="nl" href="https://github.com/BryanZzzz1/ONX/blob/HEAD/LICENSE">Licencia MIT</a>
+      <a class="nl" href="https://github.com/BryanZzzz1">Usuario: BryanZzzz1</a>
+    </nav>
+  </div>
+</footer>
+
+</div>
+</div>
+<script>
+(function () {
+  try { fetch('https://api.github.com/repos/BryanZzzz1/ONX/releases/latest').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var e = document.getElementById('ver'); if (j && j.tag_name && e && /^v?\d+\.\d+\.\d+/.test(j.tag_name)) e.textContent = j.tag_name.replace(/^(?!v)/, 'v'); }).catch(function () {}); } catch (e) {}
+  var THEMES = [
+      { id: 'midnight', name: 'Medianoche', bg1: '#0c0b11', bg2: '#17111d', bA: '#ff1f4b', bB: '#5a22b8', bC: '#ff6a3d', acc1: '#ff2a55', acc2: '#ff8a5c' },
+      { id: 'neon', name: 'Neón', bg1: '#07060d', bg2: '#110a1c', bA: '#ff00d4', bB: '#00ffa3', bC: '#7b00ff', acc1: '#ff00d4', acc2: '#00e5ff' },
+      { id: 'ocean', name: 'Océano', bg1: '#050d16', bg2: '#0a1726', bA: '#00b4d8', bB: '#3a0ca3', bC: '#00f5d4', acc1: '#0ea5e9', acc2: '#22d3ee' },
+      { id: 'sunset', name: 'Atardecer', bg1: '#130909', bg2: '#1e0e10', bA: '#ff7a00', bB: '#ff2e63', bC: '#ffd000', acc1: '#ff5e3a', acc2: '#ffb703' },
+      { id: 'galaxy', name: 'Galaxia', bg1: '#07071a', bg2: '#0d0b26', bA: '#7b2ff7', bB: '#2c7bff', bC: '#f72585', acc1: '#8b5cf6', acc2: '#ec4899' },
+      { id: 'aurora', name: 'Aurora boreal', bg1: '#051113', bg2: '#0a191e', bA: '#00e0a4', bB: '#7c3aed', bC: '#22d3ee', acc1: '#10b981', acc2: '#22d3ee' },
+      { id: 'forest', name: 'Bosque', bg1: '#06100b', bg2: '#0b1912', bA: '#2dd881', bB: '#0f766e', bC: '#a3e635', acc1: '#22c55e', acc2: '#a3e635' },
+      { id: 'sakura', name: 'Sakura', bg1: '#120a10', bg2: '#1c1019', bA: '#ff8fab', bB: '#c77dff', bC: '#ffc8dd', acc1: '#ff6fa3', acc2: '#c77dff' },
+      { id: 'lava', name: 'Lava', bg1: '#120705', bg2: '#1c0b07', bA: '#ff3d00', bB: '#ff9100', bC: '#d50000', acc1: '#ff3d00', acc2: '#ffab00' },
+      { id: 'vicecity', name: 'Vice City', bg1: '#1a0a26', bg2: '#2b1139', bA: '#7a3c84', bB: '#97416c', bC: '#a55253', acc1: '#ff6fa8', acc2: '#ffb26b' },
+      { id: 'pbred', name: 'PitchBlack Rojo', bg1: '#000000', bg2: '#060203', bA: '#6b0b20', bB: '#2a0510', bC: '#3d0915', acc1: '#ff1f4b', acc2: '#ff4d6d' },
+      { id: 'pbpurple', name: 'PitchBlack Morado', bg1: '#000000', bg2: '#050308', bA: '#4a0f85', bB: '#1d0638', bC: '#2c0a52', acc1: '#a855f7', acc2: '#c084fc' },
+      { id: 'pbpink', name: 'PitchBlack Rosa', bg1: '#000000', bg2: '#070205', bA: '#7a0f45', bB: '#2f0519', bC: '#430a26', acc1: '#ff4fa3', acc2: '#ff8cc6' },
+      { id: 'pbwhite', name: 'PitchBlack Blanco', bg1: '#000000', bg2: '#060606', bA: '#3a3a3f', bB: '#17171a', bC: '#26262a', acc1: '#f4f4f5', acc2: '#a1a1aa' },
+      { id: 'pbblue', name: 'PitchBlack Azul', bg1: '#000000', bg2: '#02050a', bA: '#0f3a85', bB: '#05142e', bC: '#0a2552', acc1: '#3b82f6', acc2: '#60a5fa' },
+      { id: 'pbgreen', name: 'PitchBlack Verde', bg1: '#000000', bg2: '#020604', bA: '#0d5a2c', bB: '#04200f', bC: '#093a1d', acc1: '#22c55e', acc2: '#4ade80' },
+      { id: 'pborange', name: 'PitchBlack Naranja', bg1: '#000000', bg2: '#070300', bA: '#85420a', bB: '#2e1402', bC: '#522607', acc1: '#ff7a00', acc2: '#ffb347' },
+      { id: 'mono', name: 'Monocromo', bg1: '#0b0b0c', bg2: '#151517', bA: '#71717a', bB: '#3f3f46', bC: '#a1a1aa', acc1: '#f4f4f5', acc2: '#a1a1aa' }
+    ];
+  var DOCK = ['midnight', 'neon', 'ocean', 'sunset', 'galaxy', 'sakura'];
+  var cur = 'midnight';
+  var dock = document.getElementById('dock');
+  var grid = document.getElementById('themes');
+
+  function grad(t) { return 'linear-gradient(135deg,' + t.acc1 + ',' + t.acc2 + ')'; }
+  function ring(t) { return t.id === cur ? '0 0 0 2px ' + t.bg1 + ', 0 0 0 4px #ffffff' : 'none'; }
+
+  function render() {
+    dock.innerHTML = THEMES.filter(function (t) { return DOCK.indexOf(t.id) >= 0; }).map(function (t) {
+      return '<button type="button" data-id="' + t.id + '" aria-label="Tema ' + t.name + '" aria-pressed="' + (t.id === cur) + '" title="' + t.name + '" style="width:40px;height:44px;padding:0;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center">' +
+        '<span style="width:22px;height:22px;border-radius:50%;background:' + grad(t) + ';box-shadow:' + ring(t) + '"></span></button>';
+    }).join('');
+    grid.innerHTML = THEMES.map(function (t) {
+      return '<button type="button" data-id="' + t.id + '" aria-pressed="' + (t.id === cur) + '" style="display:flex;align-items:center;gap:10px;padding:7px 14px 7px 8px;min-height:44px;box-sizing:border-box;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);color:#fff;font:500 13px Inter,\'Segoe UI\',system-ui,sans-serif;cursor:pointer;box-shadow:' + ring(t) + '">' +
+        '<span aria-hidden="true" style="width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:' + grad(t) + '"></span><span>' + t.name + '</span></button>';
+    }).join('');
+  }
+
+  function apply(id) {
+    var t = THEMES.filter(function (x) { return x.id === id; })[0] || THEMES[0];
+    var st = document.documentElement.style;
+    ['bg1', 'bg2', 'bA', 'bB', 'bC', 'acc1', 'acc2'].forEach(function (k) { st.setProperty('--' + k, t[k]); });
+    var n = parseInt(t.acc1.slice(1), 16);
+    var lum = (n >> 16 & 255) * 0.299 + (n >> 8 & 255) * 0.587 + (n & 255) * 0.114;
+    st.setProperty('--onacc', lum > 170 ? '#111111' : '#ffffff');
+    cur = t.id;
+    render();
+  }
+
+  function pick(e) {
+    var b = e.target.closest('button[data-id]');
+    if (!b) return;
+    apply(b.getAttribute('data-id'));
+    try { localStorage.setItem('onx-theme', cur); } catch (err) {}
+  }
+  dock.addEventListener('click', pick);
+  grid.addEventListener('click', pick);
+
+  render();
+  try {
+    var saved = localStorage.getItem('onx-theme');
+    if (saved) apply(saved);
+  } catch (err) {}
+})();
+</script>
+</body>
+</html>
