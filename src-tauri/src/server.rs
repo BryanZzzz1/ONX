@@ -653,6 +653,19 @@ fn handle(app: &Arc<App>, mut req: Request) {
             }
             send_json(req, 200, json!({}));
         }
+        (Method::Post, "/api/save_png") => {
+            // Imagen de un marcador: se guarda en la carpeta de descargas (subcarpeta «Marcadores») y se muestra en el explorador
+            let folder = app.cfg.lock().unwrap().folder.clone();
+            let dir = Path::new(&folder).join("Marcadores");
+            let args = json!({"name": b["name"], "b64": b["b64"], "dir": dir.to_string_lossy()});
+            match app.music.call_t("savepng", args, 30) {
+                Ok(v) => {
+                    if let Some(p) = v["path"].as_str() { util::reveal(Path::new(p), true); }
+                    send_json(req, 200, json!({"path": v["path"]}))
+                }
+                Err(e) => send_json(req, 400, json!({"error": e})),
+            }
+        }
         (Method::Post, "/api/open_log") => {
             let f = util::app_dir().join("engine.log");
             if !f.exists() {

@@ -963,8 +963,8 @@ html.mobile .view h2,html.mobile .view h1{word-break:break-word}
 .shm-oid small{opacity:.85;font-size:.78rem;font-weight:500}
 .shm-hint{color:var(--muted);font-size:.86rem;margin:8px 0 12px}
 .shm-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:10px;padding:8px 12px;margin:0 0 6px}
-.shm-code span{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.shm-code b{font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;letter-spacing:.06em;user-select:all;flex:1;min-width:0;word-break:break-all}
+.shm-code span{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);flex-basis:100%}
+.shm-code b{font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;letter-spacing:.06em;user-select:all;flex:1;min-width:0;white-space:nowrap}
 html.mobile .mmore{display:grid;place-items:center;width:40px;height:40px;color:var(--muted);flex:none}
 html.mobile .trk,html.mobile .trk.nolb{grid-template-columns:minmax(0,1fr) auto 40px;height:66px;padding:0 0 0 2px;border-radius:12px;gap:4px}
 html.mobile .trk .d{display:block;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -4322,6 +4322,8 @@ function shareMarker(t, ex) {
   $("#shmSave").onclick = () => markerPng(m, b => {
     if (!b) return toast("No se pudo crear la imagen", true);
     if (window.OnxAndroid && OnxAndroid.savePng) return b64(b, d => { const ok = OnxAndroid.savePng("ONX-" + fname, d); toast(ok ? "Imagen guardada en la galería (carpeta ONX)" : "No se pudo guardar la imagen", !ok); });
+    // Escritorio: lo guarda el programa en la carpeta de descargas (Marcadores) y la muestra en el explorador
+    if (!window.OnxAndroid) return b64(b, d => api("/api/save_png", { name: "ONX-" + fname, b64: d }).then(() => toast("Imagen guardada en la carpeta Marcadores"), e => toast(e.message, true)));
     const a = document.createElement("a"); a.href = URL.createObjectURL(b);
     a.download = "ONX-" + fname + ".png";
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);

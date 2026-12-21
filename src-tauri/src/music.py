@@ -866,6 +866,32 @@ def c_shareget(a):
     return j
 
 
+def c_savepng(a):
+    """Guarda la imagen PNG de un marcador (escritorio). La carpeta la decide el programa, no la página. Devuelve {path}."""
+    import base64
+    d = a.get("dir") or ""
+    if not d:
+        raise UserError("No hay carpeta donde guardar.")
+    name = re.sub(r"[^A-Za-z0-9_-]+", "_", str(a.get("name") or "marcador"))[:40].strip("_") or "marcador"
+    b64 = a.get("b64") or ""
+    if not isinstance(b64, str) or len(b64) > 6_000_000:
+        raise UserError("La imagen no es válida.")
+    try:
+        raw = base64.b64decode(b64, validate=True)
+    except Exception:  # noqa: BLE001
+        raise UserError("La imagen no es válida.")
+    if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise UserError("La imagen no es válida.")
+    os.makedirs(d, exist_ok=True)
+    p, n = os.path.join(d, name + ".png"), 1
+    while os.path.exists(p):
+        n += 1
+        p = os.path.join(d, f"{name}-{n}.png")
+    with open(p, "wb") as f:
+        f.write(raw)
+    return {"path": p}
+
+
 def c_songfix(a):
     """Cuando el audio que suena no dura lo que dice la canción (otra versión): busca la que sí coincide."""
     title, artist, dur = a.get("title") or "", a.get("artist") or "", float(a.get("duration") or 0)
@@ -3487,7 +3513,7 @@ def c_dl_cancel(a):
 
 
 COMMANDS = {
-    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "trackinfo": c_trackinfo, "sharecreate": c_sharecreate, "shareget": c_shareget, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo, "vchannel": c_vchannel, "vplaylist": c_vplaylist,
+    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "trackinfo": c_trackinfo, "sharecreate": c_sharecreate, "shareget": c_shareget, "savepng": c_savepng, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo, "vchannel": c_vchannel, "vplaylist": c_vplaylist,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
     "appupd": c_appupd, "winupd": c_winupd, "winupd_state": c_winupd_state, "check": c_check, "covers": c_covers, "spimport": c_spimport, "spmatch": c_spmatch, "liked": c_liked, "library": c_library, "libextra": c_libextra, "accounts": c_accounts, "setaccount": c_setaccount, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }
