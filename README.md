@@ -59,6 +59,7 @@ Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/l
 | 🎤 **Letras** | Sincronizadas (YouTube Music / LRCLIB) con seguimiento palabra por palabra y a pantalla completa, también en canciones descargadas. |
 | 🎬 **Videos** | Inicio con recomendaciones, búsqueda, modo ambiente, calidad instantánea (Auto / 1080p / 720p / …) con respaldo automático de sonido, mini reproductor flotante, pantalla completa real y **SponsorBlock**. |
 | 📚 **Biblioteca** | Agrupada por fecha, artista, playlist o A–Z. Playlists propias y categorías de «Me gusta». Una sola barra de búsqueda por pestaña. |
+| 🔗 **Compartir** | Una canción, una playlist, un álbum o una búsqueda se convierten en una **imagen con un marcador** (y un **código** de 11 caracteres) que lee la app OID en el móvil y abre en ONX. En Windows y Linux, **Recibir** (menú lateral) acepta ese código o enlace. [Cómo funciona](#-compartir-entre-dispositivos). |
 | 📱 **Android** | Interfaz móvil, música y video en segundo plano con notificación, modo sin conexión automático, importar playlists de YouTube Music, Spotify (datos públicos) o CSV, y actualizaciones dentro de la app. [Ver detalle](#-android). |
 | 🐧 **Linux** | Paquete `.deb` y `.tar.gz` con todo incluido, inicio de sesión con Chrome, Chromium, Edge, Brave o Firefox y actualización desde Ajustes. |
 | 🖥️ **Integración con Windows** | Bandeja del sistema, teclas multimedia, botones en la vista previa de la barra de tareas y mini reproductor. |
@@ -218,11 +219,20 @@ cargo tauri android build --apk --target aarch64
 
 En este repo el APK se compila y firma en local con `build-android.ps1` y `firmar-apk.ps1` (la clave de firma no se publica). Los detalles del port están en [`ONX-ANDROID.md`](ONX-ANDROID.md).
 
+## 🔗 Compartir entre dispositivos
+
+- **Compartir:** en una canción (menú ⋮ o icono de compartir de la fila), en una playlist propia, en un álbum o playlist de YouTube Music, y en los resultados de una búsqueda hay un botón **Compartir con marcador**. Muestra una imagen con un marcador (se guarda en la galería en Android, o en la carpeta de descargas → `Marcadores` en Windows y Linux, o se manda con el menú de compartir) y el **código** de 11 caracteres.
+- **Recibir en el móvil:** la app **OID** (otro proyecto) lee el marcador con la cámara y abre ONX (`onx://cancion/…` o `onx://c/…`). Una canción suena al instante; una playlist o álbum pregunta si **guardarlo en tus playlists** o **reproducirlo**.
+- **Recibir en Windows y Linux:** entrada **Recibir** en el menú lateral (también en Biblioteca → Tus playlists) para escribir el código o pegar el enlace `oid-marker.vercel.app/c/…`; pegar (`Ctrl+V`) un enlace de ONX fuera de un campo de texto lo abre directo.
+- **Ficha completa:** lo compartido solo lleva IDs y títulos; al recibirlo ONX completa cada canción (artista, álbum, carátula cuadrada, duración, letra) y busca la versión de álbum de los videoclips (solo si es la misma canción). Las playlists guardadas antes de la 3.1.102 sin artista se reparan al abrirlas.
+- **Límites:** un álbum viaja como *playlist* (el servidor de OID no tiene el tipo «álbum»); los interludios que YouTube Music no devuelve como canción se quedan como videoclip; las canciones locales y los videos no se comparten; hasta 200 canciones; el enlace dura 30 días y hay un máximo de 30 enlaces nuevos por hora.
+
 ## 🔒 Privacidad
 
 - No hay telemetría por defecto ni cuentas obligatorias: la configuración, la caché, las descargas y las cookies de YouTube quedan **en tu dispositivo**.
 - En Windows el servidor interno solo escucha en `127.0.0.1` y exige un token.
 - De Spotify solo se leen los datos públicos de la lista (título, artistas, duración); el audio siempre sale de YouTube Music.
+- **Compartir con marcador** es lo único que sale de tu equipo por una acción tuya: al pulsarlo se envían el nombre de la lista, los IDs y los títulos (o el texto de la búsqueda) al servicio de enlaces de OID (`oid-marker.vercel.app`), que los guarda 30 días. No se envían cookies, cuenta ni archivos. Compartir una sola canción desde el marcador no usa el servidor (el ID va dentro de la imagen).
 - La cuenta ONX (nube con Supabase) existe en el código pero está **apagada**; el inicio de sesión es con YouTube.
 - **Informes de errores (opcional):** ONX pregunta una vez si quieres enviar errores técnicos de forma anónima; viene **apagado** y se cambia en *Ajustes*. Antes de enviar se quitan direcciones, correos, cookies, rutas y títulos (ver [`docs/ERRORES-SUPABASE.md`](docs/ERRORES-SUPABASE.md)).
 

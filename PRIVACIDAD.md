@@ -20,6 +20,9 @@ No vendemos ni compartimos tus datos y no mostramos anuncios.
 ## Informes de errores (opcional)
 ONX pregunta una vez si quieres enviar errores técnicos de forma anónima; por defecto está **apagado** y lo cambias en Ajustes cuando quieras. Si lo activas (o pulsas «Reportar» en un aviso de error), se envía a Supabase: plataforma, versión de ONX y del sistema, el área donde falló (música, video, descargas…), un mensaje técnico ya limpiado y un identificador aleatorio de la instalación. Antes de enviar se quitan direcciones web, correos, cookies, rutas con tu nombre de usuario y títulos. No se envían canciones, búsquedas, historial, cuenta ni cookies. Solo el responsable del proyecto puede leer esos informes.
 
+## Compartir con marcador (opcional)
+Si pulsas **Compartir con marcador** en una playlist, un álbum o una búsqueda, ONX envía el nombre de la lista, los identificadores y títulos de las canciones (o el texto de la búsqueda) al servicio de enlaces de la app OID (`oid-marker.vercel.app`), que los conserva 30 días para que otro dispositivo pueda abrirlos con un código. No se envían cookies, datos de cuenta ni archivos, y no ocurre nada si no pulsas el botón. Compartir una sola canción no usa ese servicio: su identificador va dentro de la imagen.
+
 ## Borrar tus datos
 Puedes cerrar sesión en Ajustes en cualquier momento. Para borrar tu cuenta y sus datos de la nube, abre un *issue* con tu pedido (ver Contacto).
 
