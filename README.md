@@ -48,7 +48,7 @@ Todo se publica en las [*Releases*](https://github.com/BryanZzzz1/ONX/releases/l
 | 🐧 **Linux** (Arch, Omarchy, Fedora…) | **3.1.95** | `ONX-<versión>-linux-x86_64.tar.gz` | x86_64 · `webkit2gtk-4.1` y códecs de GStreamer | [Instalar en Linux](#-linux) |
 | 📱 **Android** | **3.1.93** | `ONX-<versión>-android-arm64.apk` | Android 11 o superior, 64 bits (`arm64-v8a`) | [Instalar en Android](#-android) |
 
-> Versiones actuales: **Windows y Linux 3.1.95**, **Android 3.1.93** (la 3.1.95 de Android llegará con la siguiente *release*). En cada *release* solo aparecen los archivos de las plataformas que cambiaron; la app de cada sistema busca sola la versión más nueva que trae su archivo.
+> Versiones actuales: **Windows y Linux 3.1.95**, **Android 3.1.96**. En cada *release* solo aparecen los archivos de las plataformas que cambiaron; la app de cada sistema busca sola la versión más nueva que trae su archivo.
 
 ## ✨ Qué hace
 
@@ -241,7 +241,7 @@ Más detalle en [`PRIVACIDAD.md`](PRIVACIDAD.md).
 
 ## 🧭 Roadmap
 
-Estado actual: **v3.1.95** (Windows y Linux; Android en la 3.1.93). El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
+Estado actual: **v3.1.95** (Windows y Linux; Android en la 3.1.96). El detalle y las prioridades están en [`ROADMAP.md`](ROADMAP.md).
 
 **✅ Hecho**
 - [x] Descargador con cola, playlists y máxima calidad
@@ -340,7 +340,7 @@ y [wry](https://github.com/tauri-apps/wry).
 
 ## 🧪 Estado y contacto
 
-Versión **3.1.95** (Windows y Linux) y **3.1.93** (Android). Si encuentras un problema, abre un [*issue*](https://github.com/BryanZzzz1/ONX/issues) e indica:
+Versión **3.1.95** (Windows y Linux) y **3.1.96** (Android). Si encuentras un problema, abre un [*issue*](https://github.com/BryanZzzz1/ONX/issues) e indica:
 
 - **Windows:** tu versión de Windows y, si puedes, el contenido de `%USERPROFILE%\.onx\engine.log`.
 - **Linux:** tu distribución, cómo la instalaste (`.deb` o `.tar.gz`) y las últimas líneas de `~/.onx/engine.log`.
