@@ -866,6 +866,30 @@ def c_shareget(a):
     return j
 
 
+def c_trackinfos(a):
+    """Fichas completas (artista, carátula, álbum, duración) de varias canciones por ID: sirve para completar una playlist
+    recibida, que solo trae IDs y títulos. Las que no se encuentran se omiten."""
+    from concurrent.futures import ThreadPoolExecutor
+    ids = []
+    for i in a.get("ids") or []:
+        if isinstance(i, str) and _RE_ID11.fullmatch(i) and i not in ids:
+            ids.append(i)
+    ids = ids[:200]
+
+    def one(vid):
+        try:
+            w = yt().get_watch_playlist(videoId=vid, limit=1)
+            t = (w.get("tracks") or [None])[0]
+            return track(t) if t and t.get("videoId") == vid else None
+        except Exception as e:  # noqa: BLE001
+            log(f"trackinfos {vid}: {e}")
+            return None
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        res = list(ex.map(one, ids))
+    return {"tracks": [r for r in res if r]}
+
+
 def c_savepng(a):
     """Guarda la imagen PNG de un marcador (escritorio). La carpeta la decide el programa, no la página. Devuelve {path}."""
     import base64
@@ -3513,7 +3537,7 @@ def c_dl_cancel(a):
 
 
 COMMANDS = {
-    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "trackinfo": c_trackinfo, "sharecreate": c_sharecreate, "shareget": c_shareget, "savepng": c_savepng, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo, "vchannel": c_vchannel, "vplaylist": c_vplaylist,
+    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "trackinfo": c_trackinfo, "sharecreate": c_sharecreate, "shareget": c_shareget, "savepng": c_savepng, "trackinfos": c_trackinfos, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo, "vchannel": c_vchannel, "vplaylist": c_vplaylist,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
     "appupd": c_appupd, "winupd": c_winupd, "winupd_state": c_winupd_state, "check": c_check, "covers": c_covers, "spimport": c_spimport, "spmatch": c_spmatch, "liked": c_liked, "library": c_library, "libextra": c_libextra, "accounts": c_accounts, "setaccount": c_setaccount, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }
