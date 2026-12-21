@@ -783,6 +783,21 @@ def c_songof(a):
     return {"id": out}
 
 
+def c_trackinfo(a):
+    """Ficha completa (título, artista, álbum, carátula, duración) de una canción a partir de su ID de YouTube.
+    La usa la apertura de marcadores compartidos, que solo traen el ID. Si no se encuentra: {track: None}."""
+    vid = a.get("id") or ""
+    if not re.fullmatch(r"[\w-]{11}", vid):
+        raise UserError("Canción no válida.")
+    try:
+        w = yt().get_watch_playlist(videoId=vid, limit=1)
+        t = (w.get("tracks") or [None])[0]
+        return {"track": track(t) if t and t.get("videoId") == vid else None}
+    except Exception as e:  # noqa: BLE001
+        log(f"trackinfo {vid}: {e}")
+        return {"track": None}
+
+
 def c_songfix(a):
     """Cuando el audio que suena no dura lo que dice la canción (otra versión): busca la que sí coincide."""
     title, artist, dur = a.get("title") or "", a.get("artist") or "", float(a.get("duration") or 0)
@@ -3404,7 +3419,7 @@ def c_dl_cancel(a):
 
 
 COMMANDS = {
-    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo, "vchannel": c_vchannel, "vplaylist": c_vplaylist,
+    "apre": c_apre, "aplay": c_aplay, "vpre": c_vpre, "fetch": c_fetch, "ainfo": c_ainfo, "dl_start": c_dl_start, "dl_status": c_dl_status, "dl_cancel": c_dl_cancel, "songof": c_songof, "trackinfo": c_trackinfo, "songfix": c_songfix, "vfetch": c_vfetch, "vprog": c_vprog, "jslog": c_jslog, "vstat": c_vstat, "vsearch": c_vsearch, "vrelated": c_vrelated, "vhome": c_vhome, "vinfo": c_vinfo, "vchannel": c_vchannel, "vplaylist": c_vplaylist,
     "status": c_status, "search": c_search, "artist": c_artist, "album": c_album, "playlist": c_playlist,
     "appupd": c_appupd, "winupd": c_winupd, "winupd_state": c_winupd_state, "check": c_check, "covers": c_covers, "spimport": c_spimport, "spmatch": c_spmatch, "liked": c_liked, "library": c_library, "libextra": c_libextra, "accounts": c_accounts, "setaccount": c_setaccount, "radio": c_radio, "lyrics": c_lyrics, "rate": c_rate,
 }

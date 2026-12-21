@@ -956,11 +956,11 @@ html.mobile .view h2,html.mobile .view h1{word-break:break-word}
 .shm-mk svg{display:block;width:100%;height:auto}
 .shm-t{color:#111;font-weight:700;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shm-a{color:#666;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.shm-oid{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:0 0 12px}
-.shm-oid>.btn-acc{flex:1 1 220px;height:auto;min-height:48px;white-space:normal;justify-content:flex-start;text-align:left;line-height:1.25;padding:9px 14px}
-.shm-oid>.btn-acc span{display:flex;flex-direction:column}
-.shm-oid>.btn-acc small{opacity:.85;font-size:.78rem;font-weight:500}
-.shm-oid>.btn-sm{height:auto}
+.shm-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+.shm-row>.btn{width:100%;justify-content:center}
+.shm-oid{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:48px;white-space:normal;justify-content:flex-start;text-align:left;line-height:1.25;padding:9px 14px;margin:0 0 10px}
+.shm-oid span{display:flex;flex-direction:column}
+.shm-oid small{opacity:.85;font-size:.78rem;font-weight:500}
 .shm-hint{color:var(--muted);font-size:.86rem;margin:8px 0 12px}
 html.mobile .mmore{display:grid;place-items:center;width:40px;height:40px;color:var(--muted);flex:none}
 html.mobile .trk,html.mobile .trk.nolb{grid-template-columns:minmax(0,1fr) auto 40px;height:66px;padding:0 0 0 2px;border-radius:12px;gap:4px}
@@ -4191,6 +4191,19 @@ function appendRows(lid, from, showAlbum, opts) {
 /* ---------------- Compartir una canción con un marcador OID (Surco) ---------------- */
 /* El marcador lleva el ID de YouTube de la canción (64 bits). Quien lo escanee con la app OID abre la canción en ONX. Solo se comparte la referencia: no hay servidor ni archivos. */
 const OID_APP_URL = "https://github.com/BryanZzzz1/OID/releases/latest";   // la app OID es la que lee el marcador
+/** Llega desde Android con onx://cancion/<id> o onx://c/<codigo> (marcador musical de OID). */
+window.onxShared = async () => {
+  let s = ""; try { s = (window.OnxAndroid && OnxAndroid.takeShared && OnxAndroid.takeShared()) || ""; } catch (e) {}
+  const [kind, id] = s.split(":");
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id || "")) return;
+  if (kind !== "cancion") return toast("Los enlaces de playlists y búsquedas aún no se pueden abrir en esta versión", true);
+  toast("Abriendo la canción compartida…");
+  let t = null;
+  try { t = (await mapi("trackinfo", { id })).track; } catch (e) {}
+  // Con la ficha completa (carátula, artista, álbum, duración) queda igual que una canción buscada dentro de ONX
+  playList([t || { id, title: "Canción compartida", artist: "", duration: 0, thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` }], 0);
+};
+setTimeout(() => { try { window.onxShared(); } catch (e) {} }, 1500);   // arranque en frío: la app se abrió con el marcador
 function canShare(t) {
   const id = tkey(t);
   try { return /^[A-Za-z0-9_-]{11}$/.test(id) && oidBytesAId(oidIdABytes(id)) === id; } catch (e) { return false; }
@@ -4214,8 +4227,9 @@ function shareMarker(t) {
   modal(`<h3>Compartir con marcador</h3>
     <div class="shm-card"><div class="shm-mk">${oidMusicaSvg(tkey(t))}</div><div class="shm-t">${esc(t.title)}</div><div class="shm-a">${esc(t.artist || "")}</div></div>
     <p class="shm-hint">Envía esta imagen. Solo se comparte la referencia a la canción, no el audio.</p>
-    <div class="shm-oid"><button class="btn btn-acc" id="shmOid">${icon("i-dl", 16)}<span><b>Para escanearlo hay que tener la app OID instalada</b><small>Toca aquí para descargarla (Android)</small></span></button><button class="btn btn-g btn-sm" id="shmOidCopy">Copiar enlace</button></div>
-    <div class="actions" style="justify-content:flex-end"><button class="btn btn-g" id="shmCopy">Copiar imagen</button><button class="btn btn-g" id="shmSave">Guardar imagen</button><button class="btn btn-g" data-close>Cerrar</button></div>`, "shm");
+    <div class="shm-row"><button class="btn btn-g" id="shmCopy">Copiar imagen</button><button class="btn btn-g" id="shmSave">Guardar imagen</button></div>
+    <button class="btn btn-acc shm-oid" id="shmOid">${icon("i-dl", 16)}<span><b>Para escanearlo hay que tener la app OID instalada</b><small>Toca aquí para descargarla (Android)</small></span></button>
+    <div class="shm-row"><button class="btn btn-g" id="shmOidCopy">Copiar enlace</button><button class="btn btn-g" data-close>Cerrar</button></div>`, "shm");
   $("#shmOid").onclick = () => openLink(OID_APP_URL);
   $("#shmOidCopy").onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(OID_APP_URL).then(() => toast("Enlace copiado"), () => toast(OID_APP_URL)) : toast(OID_APP_URL));
   $("#shmSave").onclick = () => markerPng(t, b => {

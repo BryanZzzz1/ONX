@@ -103,6 +103,10 @@ class MainActivity : TauriActivity() {
       return try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: Throwable) { false }
     }
 
+    /** Lo último que llegó por onx://cancion o onx://c ("tipo:id"); se entrega una sola vez. */
+    @JavascriptInterface
+    fun takeShared(): String { val s = shared; shared = ""; return s }
+
     @JavascriptInterface
     fun version(): String = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Throwable) { "" }
 
@@ -239,9 +243,22 @@ class MainActivity : TauriActivity() {
     web?.postDelayed({ web?.evaluateJavascript("window.onxAuth && window.onxAuth($q)", null) }, 400)
   }
 
+  /** Marcador musical: onx://cancion/<id> o onx://c/<codigo>. Se valida el formato aquí y la página decide qué hacer (nunca abre URLs arbitrarias). */
+  @Volatile private var shared = ""
+  private val reCodigo = Regex("^[A-Za-z0-9_-]{11}$")
+  private fun deliverShared(i: Intent?) {
+    val d = i?.data ?: return
+    if (d.scheme != "onx" || (d.host != "cancion" && d.host != "c")) return
+    val id = d.pathSegments.firstOrNull() ?: return
+    if (!reCodigo.matches(id)) return
+    shared = (if (d.host == "cancion") "cancion" else "c") + ":" + id
+    web?.postDelayed({ web?.evaluateJavascript("window.onxShared && window.onxShared()", null) }, 400)
+  }
+
   override fun onNewIntent(intent: Intent) {
     super.onNewIntent(intent)
     deliverAuth(intent)
+    deliverShared(intent)
   }
 
   // Con la pantalla apagada o la app en segundo plano, el WebView no debe pausar el audio
@@ -309,6 +326,7 @@ class MainActivity : TauriActivity() {
       }
     })
     deliverAuth(intent)
+    deliverShared(intent)
     window.decorView.setBackgroundColor(0xFF0B0A10.toInt())
     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = false

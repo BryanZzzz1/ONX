@@ -38,6 +38,14 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="onx" android:host="auth" />
             </intent-filter>
+            <!-- Marcador musical de OID: onx://cancion/<id> y onx://c/<codigo> -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="onx" android:host="cancion" />
+                <data android:scheme="onx" android:host="c" />
+            </intent-filter>
         </activity>
 
         <activity
