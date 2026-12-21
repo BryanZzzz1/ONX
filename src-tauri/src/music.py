@@ -791,27 +791,36 @@ def _artistas(x):
 _MODS = re.compile(r"slowed|reverb|sped|speed|remix|live|cover|karaoke|instrumental|acoustic|nightcore|8d|mashup|version|edit|demo|en vivo|en directo", re.I)
 
 
-def _as_song(tr):
+def _as_song(tr, hint=""):
     """Si el ID compartido es de un videoclip (carátula de video, sin álbum), busca su versión canción de YouTube Music
     (la misma que sale al buscar dentro de ONX: carátula del álbum y letra). Solo acepta la misma canción: mismo título,
-    duración parecida y sin variantes (remix, slowed, en vivo…) que el original no tenga. Si no hay, deja la ficha como está."""
+    mismo artista y sin variantes (remix, slowed, en vivo…) que el original no tenga. `hint` es el nombre del álbum o la
+    lista que se compartió: si coincide con el álbum de una versión, esa se prefiere (y se tolera más diferencia de duración).
+    Si no hay coincidencia, deja la ficha como está."""
     if not tr or not tr.get("video"):
         return tr
     try:
         base = _norm_t(tr.get("title") or "")
         mods0 = set(m.lower() for m in _MODS.findall(tr.get("title") or ""))
-        best, bd = None, 99
-        for c in tracks(yt().search(f"{tr.get('artist') or ''} {tr.get('title') or ''}".strip(), filter="songs", limit=8)) or []:
+        h = _norm_t(hint)
+        q = f"{tr.get('artist') or ''} {tr.get('title') or ''} {hint or ''}".strip()
+        best, bs = None, None
+        for c in tracks(yt().search(q, filter="songs", limit=10)) or []:
             if not c.get("id") or c.get("video"):
                 continue
             if set(m.lower() for m in _MODS.findall(c.get("title") or "")) != mods0:
                 continue
             if not (_artistas(tr.get("artist")) & _artistas(c.get("artist"))):
                 continue   # otro artista (versión de otra persona): no es la misma canción
-            ct = _norm_t(c.get("title") or "")
+            if not base or _norm_t(c.get("title") or "") != base:
+                continue
             d = abs((c.get("duration") or 0) - (tr.get("duration") or 0))
-            if base and ct == base and d <= 10 and d < bd:
-                best, bd = c, d
+            am = bool(h) and _norm_t(c.get("album") or "") == h
+            if d > (30 if am else 10):
+                continue
+            sc = (0 if am else 1, d)
+            if bs is None or sc < bs:
+                best, bs = c, sc
         return best or tr
     except Exception as e:  # noqa: BLE001
         log(f"as_song {tr.get('id')}: {e}")
@@ -910,12 +919,14 @@ def c_trackinfos(a):
         if isinstance(i, str) and _RE_ID11.fullmatch(i) and i not in ids:
             ids.append(i)
     ids = ids[:200]
+    hint = str(a.get("album") or "")[:120]
 
     def one(vid):
         try:
             w = yt().get_watch_playlist(videoId=vid, limit=1)
             t = (w.get("tracks") or [None])[0]
-            return _as_song(track(t)) if t and t.get("videoId") == vid else None
+            r = _as_song(track(t), hint) if t and t.get("videoId") == vid else None
+            return {**r, "src": vid} if r else None   # src: el ID que se pidió (si se cambió por la versión canción, el ID de la ficha es otro)
         except Exception as e:  # noqa: BLE001
             log(f"trackinfos {vid}: {e}")
             return None

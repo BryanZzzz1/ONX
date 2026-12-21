@@ -4227,12 +4227,12 @@ async function openSharedSong(id, strict) {
   playList([t || { id, title: "Canción compartida", artist: "", duration: 0, thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` }], 0);
 }
 /** Una playlist recibida solo trae IDs y títulos: se piden las fichas completas (artista, carátula, álbum, duración) para que quede como cualquier otra. */
-async function enrichTracks(tracks) {
+async function enrichTracks(tracks, hint = "") {
   const need = tracks.filter(t => !t.artist && ID11.test(t.id || "") && !t.path && t.kind !== "video");
   if (!need.length) return tracks;
   try {
-    const r = await Promise.race([mapi("trackinfos", { ids: need.map(t => t.id) }), new Promise((_, no) => setTimeout(() => no(new Error("tarda")), 60000))]);
-    const m = new Map((r.tracks || []).map(x => [x.id, x]));
+    const r = await Promise.race([mapi("trackinfos", { ids: need.map(t => t.id), album: hint }), new Promise((_, no) => setTimeout(() => no(new Error("tarda")), 60000))]);
+    const m = new Map((r.tracks || []).map(x => [x.src || x.id, x]));
     return tracks.map(t => m.get(t.id) || t);
   } catch (e) { return tracks; }
 }
@@ -4244,7 +4244,7 @@ async function repairPlaylist(pl) {
   if (!bad) return;
   FIXED_PL.add(pl.id);
   toast("Completando los datos de las canciones…");
-  const full = await enrichTracks(pl.items);
+  const full = await enrichTracks(pl.items, pl.name);
   let n = 0; pl.items = full.map((t, i) => { if (t !== pl.items[i] && t.artist) { n++; return slim(t); } return pl.items[i]; });
   if (!n) return;
   saveCol();
@@ -4275,10 +4275,10 @@ async function openShared(kind, id) {
   modal(`<h3>Playlist compartida</h3><p class="shm-hint" style="margin-top:6px">«${esc(name)}» · ${ids.length} canciones</p>
     <div class="shm-row"><button class="btn btn-g" id="shpSave">Guardar en mis playlists</button><button class="btn btn-acc" id="shpPlay">Reproducir ahora</button></div>
     <div class="shm-row" style="grid-template-columns:1fr"><button class="btn btn-g" data-close>Cancelar</button></div>`, "shm");
-  $("#shpPlay").onclick = async () => { closeModal(); toast("Preparando las canciones…"); playList(await enrichTracks(tracks), 0, { keepOrder: true }); };
+  $("#shpPlay").onclick = async () => { closeModal(); toast("Preparando las canciones…"); playList(await enrichTracks(tracks, name), 0, { keepOrder: true }); };
   $("#shpSave").onclick = async () => {
     closeModal(); toast("Guardando y completando los datos de las canciones…");
-    const full = await enrichTracks(tracks);
+    const full = await enrichTracks(tracks, name);
     const pl = { id: "pl" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name, items: full.map(slim), created: Date.now() };
     COL.playlists.unshift(pl); saveCol(); toast(`Playlist «${name}» guardada`);
   };
