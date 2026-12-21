@@ -950,6 +950,18 @@ html.mobile .view h2,html.mobile .view h1{word-break:break-word}
 
 /* ===== ONX móvil · rediseño (estilo app de música, con el alma de ONX) ===== */
 .mmore,.tsheet{display:none}
+.modal.shm{text-align:center}
+.shm-card{background:#fff;border-radius:14px;padding:14px 14px 12px;margin:10px auto 6px;max-width:330px}
+.shm-mk{width:100%;max-width:300px;margin:0 auto}
+.shm-mk svg{display:block;width:100%;height:auto}
+.shm-t{color:#111;font-weight:700;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shm-a{color:#666;font-size:.86rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shm-oid{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.shm-oid>.btn-acc{flex:1 1 220px;height:auto;min-height:48px;white-space:normal;justify-content:flex-start;text-align:left;line-height:1.25;padding:9px 14px}
+.shm-oid>.btn-acc span{display:flex;flex-direction:column}
+.shm-oid>.btn-acc small{opacity:.85;font-size:.78rem;font-weight:500}
+.shm-oid>.btn-sm{height:auto}
+.shm-hint{color:var(--muted);font-size:.86rem;margin:8px 0 12px}
 html.mobile .mmore{display:grid;place-items:center;width:40px;height:40px;color:var(--muted);flex:none}
 html.mobile .trk,html.mobile .trk.nolb{grid-template-columns:minmax(0,1fr) auto 40px;height:66px;padding:0 0 0 2px;border-radius:12px;gap:4px}
 html.mobile .trk .d{display:block;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -1962,6 +1974,7 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
   <symbol id="i-ext" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
   <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="6" r="2.6"/><circle cx="18" cy="18" r="2.6"/><path d="M8.3 10.8l7.4-3.6M8.3 13.2l7.4 3.6"/></g></symbol>
   <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="19" r="1.8" fill="currentColor"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m11 12 8-8m-3 3 2 2m-4 0 2 2"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="17" cy="16" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
@@ -2284,6 +2297,90 @@ html:not(.mobile) .set-ver{text-align:left;margin:14px 4px 0}
 <div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
 <div class="toasts" id="toasts"></div>
 
+<script>
+/* Marcador musical OID "Surco": copia de public/oid-musica.js del proyecto OID (misma especificación; el lector de la app OID espera exactamente este formato). */
+// Marcador musical OID "Surco" (prototipo). Lleva el ID de una canción de YouTube (11 caracteres, 64 bits).
+// Especificación (el detector en cualquier plataforma debe cumplirla):
+//  - Disco oscuro de radio 88 centrado en (90, 90) dentro de un viewBox de 180x180, siempre sobre zona blanca (igual que el estilo E).
+//  - 92 rayitas sobre una espiral de Arquímedes, de dentro hacia fuera y en sentido horario desde arriba, con la MISMA longitud de arco entre
+//    rayitas (si fuera el mismo ángulo, las de la vuelta interior se pisarían). r(φ) = 29 + 11,5·φ/(2π), φ = 0 arriba, creciendo en horario.
+//    Los centros se calculan con esta recurrencia (φ0 = 0): r = 29 + b·φ · dφ = 14 / √(r² + b²) · centro = φ + dφ/2 · φ += dφ   (b = 11,5/(2π)).
+//    Cada rayita mide 10 unidades de largo (con las puntas redondas) y 8 de grosor. Rayita con tinta = 1.
+//  - Datos, en orden (92 bits):
+//      4 bits  = tipo (1010 = canción de ONX)
+//      64 bits = ID de YouTube: los 11 caracteres base64url decodificados a 8 bytes (big-endian)
+//      24 bits = los 24 bits bajos del CRC-32 (zlib) de 9 bytes: [tipo, ...los 8 bytes del ID]
+//  - Sin marca de orientación obligatoria: el lector prueba los 360 giros y valida con el CRC.
+//  - Centro: disco con "ONX ♪". Sobre el disco hay un triángulo arriba (solo adorno).
+var OID_M_TIPO = 10, OID_M_N = 92, OID_M_A = 29, OID_M_PASO = 11.5, OID_M_L = 14, OID_M_GROSOR = 8, OID_M_LARGO = 10;
+
+// Centros de las rayitas: [{a: ángulo (rad, horario desde arriba), r: radio}]
+function oidMusicaSlots() {
+  var b = OID_M_PASO / (2 * Math.PI), phi = 0, out = [];
+  for (var i = 0; i < OID_M_N; i++) {
+    var r = OID_M_A + b * phi, d = OID_M_L / Math.sqrt(r * r + b * b), c = phi + d / 2;
+    out.push({ a: c, r: OID_M_A + b * c });
+    phi += d;
+  }
+  return out;
+}
+
+function oidCrc32(bytes) {
+  var crc = 0xFFFFFFFF;
+  for (var i = 0; i < bytes.length; i++) {
+    crc ^= bytes[i];
+    for (var b = 0; b < 8; b++) crc = (crc & 1) ? ((crc >>> 1) ^ 0xEDB88320) : (crc >>> 1);
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+// ID de YouTube -> 8 bytes. Lanza error si no tiene la forma de un ID.
+function oidIdABytes(id) {
+  if (!/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error("ID de video no válido");
+  var abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", bits = "";
+  for (var i = 0; i < 11; i++) bits += abc.indexOf(id[i]).toString(2).padStart(6, "0");
+  var out = [];
+  for (var j = 0; j < 8; j++) out.push(parseInt(bits.substr(j * 8, 8), 2));
+  return out;                                           // sobran 2 bits al final (siempre se descartan)
+}
+function oidBytesAId(bytes) {
+  var abc = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", bits = "", s = "";
+  bytes.forEach(function (b) { bits += b.toString(2).padStart(8, "0"); });
+  bits += "00";
+  for (var i = 0; i < 11; i++) s += abc[parseInt(bits.substr(i * 6, 6), 2)];
+  return s;
+}
+
+// Los 100 bits del marcador.
+function oidMusicaBits(id) {
+  var bytes = oidIdABytes(id), crc = oidCrc32([OID_M_TIPO].concat(bytes));
+  var bits = OID_M_TIPO.toString(2).padStart(4, "0");
+  bytes.forEach(function (b) { bits += b.toString(2).padStart(8, "0"); });
+  bits += (crc & 0xFFFFFF).toString(2).padStart(24, "0");
+  return bits.split("").map(Number);
+}
+
+function oidMusicaSvg(id, opc) {
+  opc = opc || {};
+  var tinta = opc.tinta || "#F4F4F1", fondo = opc.fondo || "#0A0A0B", bits = oidMusicaBits(id), s = "";
+  s += '<circle cx="90" cy="90" r="88" fill="' + fondo + '"/><circle cx="90" cy="90" r="83" fill="none" stroke="' + tinta + '" stroke-width="1.6" stroke-opacity=".55"/>';
+  var slots = oidMusicaSlots();
+  // Surco: una pista tenue y continua que sigue la espiral por debajo de las rayitas (solo adorno: se ve como un disco de vinilo)
+  var bb = OID_M_PASO / (2 * Math.PI), fin = slots[OID_M_N - 1].a + OID_M_L / slots[OID_M_N - 1].r / 2, pista = "";
+  for (var ph = 0; ph <= fin + 0.001; ph += 0.06) { var rr = OID_M_A + bb * ph; pista += (ph ? "L" : "M") + (90 + rr * Math.sin(ph)).toFixed(1) + " " + (90 - rr * Math.cos(ph)).toFixed(1); }
+  s += '<path d="' + pista + '" fill="none" stroke="' + tinta + '" stroke-opacity=".09" stroke-width="' + (OID_M_GROSOR + 1.6) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+  for (var i = 0; i < OID_M_N; i++) {
+    var r = slots[i].r, a = slots[i].a, m = (OID_M_LARGO - OID_M_GROSOR) / 2 / r;          // el largo útil de la línea es el total menos las dos puntas redondas
+    var x0 = 90 + r * Math.sin(a - m), y0 = 90 - r * Math.cos(a - m), x1 = 90 + r * Math.sin(a + m), y1 = 90 - r * Math.cos(a + m);
+    s += '<path d="M' + x0.toFixed(2) + " " + y0.toFixed(2) + " A" + r.toFixed(2) + " " + r.toFixed(2) + " 0 0 1 " + x1.toFixed(2) + " " + y1.toFixed(2) + '" fill="none" stroke="' + tinta +
+      '" stroke-width="' + OID_M_GROSOR + '" stroke-linecap="round"' + (bits[i] ? "" : ' stroke-opacity=".16"') + "/>";
+  }
+  s += '<path d="M90 2.5L95.5 13H84.5Z" fill="' + tinta + '"/><circle cx="90" cy="90" r="22" fill="' + tinta + '"/>' +
+    '<text x="90" y="88" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="11" fill="' + fondo + '">ONX</text>' +
+    '<text x="90" y="103" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" fill="' + fondo + '">&#9834;</text>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="100%" height="100%">' + s + "</svg>";
+}
+</script>
 <script>
 "use strict";
 // Todo va dentro de un bloque: evita choques con variables globales que inyecta el webview.
@@ -4068,6 +4165,7 @@ function rowHTML(t, i, showAlbum, opts) {
         <button class="icon-btn" data-act="pl" data-tip="Agregar a playlist">${icon("i-plus", 16)}</button>
         ${opts.removable ? `<button class="icon-btn" data-act="rm" data-tip="Quitar de esta playlist">${icon("i-x", 16)}</button>` : ""}
         <button class="icon-btn" data-act="queue" data-tip="Agregar a la cola">${icon("i-qadd", 16)}</button>
+        <button class="icon-btn" data-act="share" data-tip="Compartir con marcador">${icon("i-share", 16)}</button>
         <button class="icon-btn" data-act="dl" data-tip="${t.path ? "Mostrar en carpeta" : "Descargar MP3"}">${icon(t.path ? "i-folder" : "i-dl", 16)}</button>
       </div>
       <div class="d">${t.duration ? mfmt(t.duration) : ""}</div>
@@ -4090,6 +4188,47 @@ function appendRows(lid, from, showAlbum, opts) {
   box.insertAdjacentHTML("beforeend", out);
   if (to < tracks.length) setTimeout(() => appendRows(lid, to, showAlbum, opts), 40); else markNow();
 }
+/* ---------------- Compartir una canción con un marcador OID (Surco) ---------------- */
+/* El marcador lleva el ID de YouTube de la canción (64 bits). Quien lo escanee con la app OID abre la canción en ONX. Solo se comparte la referencia: no hay servidor ni archivos. */
+const OID_APP_URL = "https://github.com/BryanZzzz1/OID/releases/latest";   // la app OID es la que lee el marcador
+function canShare(t) {
+  const id = tkey(t);
+  try { return /^[A-Za-z0-9_-]{11}$/.test(id) && oidBytesAId(oidIdABytes(id)) === id; } catch (e) { return false; }
+}
+function markerPng(t, cb) {
+  const svg = oidMusicaSvg(tkey(t)).replace('width="100%" height="100%"', 'width="720" height="720"');
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas"); c.width = 800; c.height = 920;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 800, 920); g.drawImage(img, 40, 30, 720, 720);
+    g.textAlign = "center"; g.fillStyle = "#111";
+    g.font = "bold 38px Arial, sans-serif"; g.fillText(String(t.title || "").slice(0, 38), 400, 820);
+    g.font = "28px Arial, sans-serif"; g.fillStyle = "#666"; g.fillText(String(t.artist || "").slice(0, 44), 400, 868);
+    c.toBlob(cb, "image/png");
+  };
+  img.onerror = () => cb(null);
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+function shareMarker(t) {
+  if (!canShare(t)) return toast("Esta canción no se puede compartir con marcador (no viene de YouTube)", true);
+  modal(`<h3>Compartir con marcador</h3>
+    <div class="shm-card"><div class="shm-mk">${oidMusicaSvg(tkey(t))}</div><div class="shm-t">${esc(t.title)}</div><div class="shm-a">${esc(t.artist || "")}</div></div>
+    <p class="shm-hint">Envía esta imagen. Solo se comparte la referencia a la canción, no el audio.</p>
+    <div class="shm-oid"><button class="btn btn-acc" id="shmOid">${icon("i-dl", 16)}<span><b>Para escanearlo hay que tener la app OID instalada</b><small>Toca aquí para descargarla (Android)</small></span></button><button class="btn btn-g btn-sm" id="shmOidCopy">Copiar enlace</button></div>
+    <div class="actions" style="justify-content:flex-end"><button class="btn btn-g" id="shmCopy">Copiar imagen</button><button class="btn btn-g" id="shmSave">Guardar imagen</button><button class="btn btn-g" data-close>Cerrar</button></div>`, "shm");
+  $("#shmOid").onclick = () => openLink(OID_APP_URL);
+  $("#shmOidCopy").onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(OID_APP_URL).then(() => toast("Enlace copiado"), () => toast(OID_APP_URL)) : toast(OID_APP_URL));
+  $("#shmSave").onclick = () => markerPng(t, b => {
+    if (!b) return toast("No se pudo crear la imagen", true);
+    const a = document.createElement("a"); a.href = URL.createObjectURL(b);
+    a.download = "ONX-" + String(t.title || "cancion").replace(/[^\w\-]+/g, "_").slice(0, 40) + ".png";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  $("#shmCopy").onclick = () => markerPng(t, b => {
+    if (!b || !navigator.clipboard || !window.ClipboardItem) return toast("Este equipo no permite copiar la imagen; usa Guardar imagen", true);
+    navigator.clipboard.write([new ClipboardItem({ "image/png": b })]).then(() => toast("Imagen copiada"), () => toast("No se pudo copiar; usa Guardar imagen", true));
+  });
+}
 /* Hoja inferior con las acciones de una canción (móvil) */
 function trackSheet(anchor, t, row, list) {
   document.getElementById("tsheet")?.remove();
@@ -4098,6 +4237,7 @@ function trackSheet(anchor, t, row, list) {
     ["i-heart", liked ? "Quitar de Me gusta" : "Me gusta", () => heart(row.querySelector('[data-act="like"]'), t)],
     ["i-plus", "Agregar a playlist", () => addToPlaylistMenu(anchor, [t])],
     ["i-qadd", "Agregar a la cola", () => addToQueue(t)],
+    ["i-share", "Compartir con marcador", () => shareMarker(t)],
     ...(t.path ? [] : [["i-dl", "Descargar MP3", () => downloadTrack(t)]]),
   ];
   if (rm) items.push(["i-x", "Quitar de esta playlist", () => rm.click()]);
@@ -4126,6 +4266,7 @@ document.addEventListener("click", e => {
   if (act === "pl") return addToPlaylistMenu(e.target.closest("[data-act]"), [t]);
   if (act === "rm") { const pl = COL.playlists.find(x => x.id === M.id); if (pl) { pl.items = pl.items.filter(x => ikey(x) !== ikey(t)); saveCol(); M.data = null; renderMusic(); loadMusic(); } return; }
   if (act === "queue") return addToQueue(t);
+  if (act === "share") return shareMarker(t);
   if (act === "dl") return downloadTrack(t);
   if (tkey(P.cur) === tkey(t)) return togglePlay();
   playList(list, i, { keepOrder: true });

@@ -99,7 +99,7 @@ class MainActivity : TauriActivity() {
     /** Abre en el navegador del teléfono solo los enlaces de ayuda que la app conoce. */
     @JavascriptInterface
     fun openUrl(url: String): Boolean {
-      if (url != "https://exportify.app/") return false
+      if (url != "https://exportify.app/" && url != "https://github.com/BryanZzzz1/OID/releases/latest") return false
       return try { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: Throwable) { false }
     }
 
