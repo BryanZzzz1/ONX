@@ -1,3 +1,55 @@
+# Tarea actual: compilar y probar «Compartir con marcador» (rama `marcador-musical`)
+
+Eres un agente de código en el repositorio de **ONX**. Habla con el usuario en **español**, en palabras simples.
+Esta sección es lo que hay que hacer **ahora**. Todo lo que viene después de la línea `---` es el encargo original del port a Android, que ya está hecho; sirve solo de referencia.
+
+## Qué cambió (y dónde)
+
+- **Carpeta de trabajo:** `D:\Nueva carpeta (5)\onx-main-wt` (un *worktree* del repo), **rama `marcador-musical`**. Los cambios están **sin commit**.
+- **Archivos tocados:** `ui/index.html` (la interfaz; se incrusta con `include_str!`, así que **hay que recompilar**) y, para abrir ONX desde el marcador, tres de Android: `src-tauri/gen/android/app/src/main/AndroidManifest.xml`, `.../java/com/onx/app/MainActivity.kt` y el puente `OnxAndroid.takeShared()`.
+- **Qué hace la función nueva:** en cada canción hay un botón **Compartir con marcador** (icono de compartir en la fila, y una entrada en el menú ⋮ del móvil). Abre una ventana con un marcador OID musical «Surco» que lleva el ID de YouTube de la canción, con el título y el artista. Desde ahí:
+  - **Copiar imagen** y **Guardar imagen** (PNG listo para mandar por mensaje).
+  - Un botón destacado **«Para escanearlo hay que tener la app OID instalada»** que abre la descarga de OID (`OID_APP_URL`, hoy `https://github.com/BryanZzzz1/OID/releases/latest`) y **Copiar enlace**.
+- ONX **no lleva el lector del marcador**: quien lo escanea usa la app **OID** (otro proyecto). No añadas ningún lector a ONX.
+- El generador del marcador está pegado dentro de `ui/index.html` (un `<script>` antes del principal) y es una **copia** de `public/oid-musica.js` del proyecto OID. No lo modifiques aquí: si hay que cambiarlo, se cambia en OID y se vuelve a copiar.
+
+- **Abrir ONX desde OID (nuevo, solo Android):** la app OID, al leer un marcador de canción, lanza `onx://cancion/<id>`. ONX ahora registra `onx://cancion` y `onx://c` en el manifiesto; `MainActivity` valida que el ID tenga 11 caracteres (`[A-Za-z0-9_-]`), lo guarda y llama a `window.onxShared()` en la página, que pide la ficha completa con `mapi("trackinfo")` (comando nuevo en `src-tauri/src/music.py`: título, artista, álbum, carátula y duración, igual que una canción buscada) y reproduce la canción (`playList`). Si no se encuentra la ficha, reproduce con la carátula estándar de YouTube. Funciona con la app cerrada (arranque en frío) y abierta (`onNewIntent`).
+
+**Todavía NO existe** (no lo implementes en esta tarea): compartir búsquedas y playlists. Si llega `onx://c/<código>` (enlace de playlist o búsqueda), la app solo muestra el aviso «aún no se pueden abrir». Tampoco la creación de enlaces en el servidor de OID desde ONX. Windows y Linux no registran `onx://` todavía.
+
+## Qué compilar
+
+**Importante:** `build-android.ps1` hace `cd "d:\Nueva carpeta (5)\onx\src-tauri"`, o sea el checkout **principal**, que **no** tiene estos cambios. Compila siempre desde `onx-main-wt` (ajusta la ruta del `cd` en una copia temporal del script, sin cambiar el archivo del repo, o ejecuta los comandos a mano).
+
+1. **Windows (prueba rápida, lo primero):** desde `onx-main-wt` ejecuta `build.bat` (la ruta tiene espacios, así que el script compila solo en `%LOCALAPPDATA%\onx-target` y copia `ONX.exe` junto al `.bat`). Si Rust o las C++ Build Tools faltan, el propio script lo dice.
+2. **Android (después, si el usuario lo pide):** mismas variables que `build-android.ps1` (`JAVA_HOME=D:\Android\jdk17`, `ANDROID_HOME=D:\Android\Sdk`, `NDK_HOME=D:\Android\Sdk\ndk\27.2.12479018`, `CARGO_TARGET_DIR=D:\onx-build\target`, `TEMP/TMP=D:\onx-build\tmp`) y `cargo tauri android build --apk --target aarch64 --ci` dentro de `onx-main-wt\src-tauri`. Para firmar: `.\firmar-apk.ps1 <versión>` (la clave vive en `%USERPROFILE%\onx-signing`, **nunca** la copies al repo ni la muestres).
+3. **No cambies la versión** (`tauri.conf.json`, `Cargo.toml`, ni el `3.1.95` del script). Para la prueba, nombra el APK con un sufijo, por ejemplo `.\firmar-apk.ps1 3.1.95-prueba`, para no confundirlo con una versión publicada.
+
+## Qué probar y reportar
+
+Abre la app compilada, busca y reproduce una canción de YouTube Music, y comprueba:
+
+1. Al pasar el ratón por una fila aparece el botón de compartir; al pulsarlo se abre **Compartir con marcador** con el marcador, el título y el artista. (En el móvil: ⋮ → «Compartir con marcador».)
+2. El botón **«Para escanearlo hay que tener la app OID instalada»** abre la descarga de OID en el navegador (en Windows por `/api/open_url`; en Android por `OnxAndroid.openUrl`). **Copiar enlace** copia la dirección.
+3. **Guardar imagen** deja un PNG usable (¿dónde se guardó? ¿pide permiso?). Es lo más probable que falle dentro de Tauri/WebView2/Android: si no funciona, dilo claro y propón la alternativa (guardar desde Rust con un comando, o usar el diálogo nativo).
+4. **Copiar imagen** pone la imagen en el portapapeles (puede necesitar permiso en el WebView).
+5. Una canción **descargada sin ID de YouTube** (archivo local) debe mostrar el aviso «no se puede compartir con marcador» y no abrir la ventana vacía.
+6. El aspecto del diálogo con **varios temas** (claros y oscuros): la tarjeta del marcador es siempre blanca a propósito; revisa que el botón destacado y los textos se lean y que en pantallas estrechas el botón no se corte.
+7. Que nada más de la app cambió: reproducción, descargas y biblioteca siguen igual.
+8. **Abrir desde OID (Android, el punto más importante):** instala el APK de OID **0.27** o superior. Muestra en otra pantalla el marcador exportado de una canción, escanéalo con OID y pulsa **Abrir en ONX**. Prueba (a) con ONX cerrada del todo y (b) con ONX abierta o en segundo plano. Debe sonar esa canción. Comprueba que salgan **carátula, título, artista y duración** (como una canción buscada dentro de ONX) y que aparezca en «Reproduciendo» con todos sus datos. `music.py` cambió, así que hay que recompilar también el motor (Android lo copia solo al compilar). También: con `adb shell am start -a android.intent.action.VIEW -d "onx://cancion/dQw4w9WgXcQ"` debe abrir ONX y reproducir; con un ID inválido (`onx://cancion/hola`) no debe pasar nada.
+9. El inicio de sesión de Google (`onx://auth`) sigue funcionando: el manifiesto tiene ahora otro filtro y no debe romperlo.
+
+Entrega un informe corto: qué compiló, qué funcionó, qué falló (con capturas si puedes) y el comando exacto que usaste. Di claramente lo que **no** pudiste probar (por ejemplo, la cámara o el escaneo con OID, que no forman parte de esta tarea).
+
+## Reglas
+
+- **No hagas commit, push ni *release*** salvo que el usuario lo pida. Si hace falta commit, que sea en la rama `marcador-musical`, nunca en `main`.
+- No modifiques nada fuera de lo que pide esta tarea. Si algo es un fallo del código nuevo, arréglalo solo en `ui/index.html` y avisa; si es de otra parte, solo repórtalo.
+- No subas binarios ni claves al repo (`*.apk`, `*.exe`, `*.jks` siguen ignorados).
+- Las cookies del usuario nunca salen del dispositivo.
+
+---
+
 # Tarea: llevar ONX a Android (APK por GitHub)
 
 Eres un agente de código trabajando en el repositorio de **ONX**. Tu tarea es portar ONX a **Android** sin romper
