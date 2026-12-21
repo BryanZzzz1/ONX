@@ -962,6 +962,9 @@ html.mobile .view h2,html.mobile .view h1{word-break:break-word}
 .shm-oid span{display:flex;flex-direction:column}
 .shm-oid small{opacity:.85;font-size:.78rem;font-weight:500}
 .shm-hint{color:var(--muted);font-size:.86rem;margin:8px 0 12px}
+.shm-code{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line,rgba(127,127,127,.35));border-radius:10px;padding:8px 12px;margin:0 0 6px}
+.shm-code span{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.shm-code b{font-family:ui-monospace,Consolas,monospace;font-size:1.05rem;letter-spacing:.06em;user-select:all;flex:1;min-width:0;word-break:break-all}
 html.mobile .mmore{display:grid;place-items:center;width:40px;height:40px;color:var(--muted);flex:none}
 html.mobile .trk,html.mobile .trk.nolb{grid-template-columns:minmax(0,1fr) auto 40px;height:66px;padding:0 0 0 2px;border-radius:12px;gap:4px}
 html.mobile .trk .d{display:block;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
@@ -4207,14 +4210,15 @@ function parseSharedLink(s) {
   if ((m = /^https:\/\/oid-marker\.vercel\.app\/c\/([A-Za-z0-9_-]{11})\/?(?:[?#].*)?$/.exec(s))) return { kind: "c", id: m[1] };
   if ((m = /^onx:\/\/c\/([A-Za-z0-9_-]{11})\/?$/.exec(s))) return { kind: "c", id: m[1] };
   if ((m = /^onx:\/\/cancion\/([A-Za-z0-9_-]{11})\/?$/.exec(s))) return { kind: "cancion", id: m[1] };
-  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return { kind: "c", id: s };
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return { kind: "codigo", id: s };     // código suelto: enlace de ONX o, si no existe, el ID de una canción
   return null;
 }
 const ID11 = /^[A-Za-z0-9_-]{11}$/;
-async function openSharedSong(id) {
+async function openSharedSong(id, strict) {
   toast("Abriendo la canción compartida…");
   let t = null;
   try { t = (await mapi("trackinfo", { id })).track; } catch (e) {}
+  if (strict && !t) return toast("No encontré nada con ese código. Revisa que esté completo (distingue mayúsculas y minúsculas).", true);
   // Con la ficha completa (carátula, artista, álbum, duración) queda igual que una canción buscada dentro de ONX
   playList([t || { id, title: "Canción compartida", artist: "", duration: 0, thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` }], 0);
 }
@@ -4222,7 +4226,12 @@ async function openShared(kind, id) {
   if (!ID11.test(id || "")) return toast("El enlace no es válido", true);
   if (kind === "cancion") return openSharedSong(id);
   let j;
-  try { toast("Abriendo lo compartido…"); j = await mapi("shareget", { c: id }); } catch (e) { return toast(e.message, true); }
+  try { toast("Abriendo lo compartido…"); j = await mapi("shareget", { c: id }); }
+  catch (e) {
+    // Un código suelto que no es de enlace puede ser el código de una canción (su ID de YouTube, que no caduca)
+    if (kind === "codigo" && /ya no existe/.test(e.message || "")) return openSharedSong(id, true);
+    return toast(e.message, true);
+  }
   if (j.tipo === "cancion" && ID11.test(j.id || "")) return openSharedSong(j.id);
   if (j.tipo === "busqueda") { const q = String(j.q || "").slice(0, 100).trim(); if (!q) return toast("El enlace no se pudo leer", true); toast("Búsqueda compartida"); return openMusicPage({ page: "search", q, filter: "all" }); }
   if (j.tipo !== "playlist") return toast("Este enlace no es de una canción, búsqueda ni playlist", true);
@@ -4247,11 +4256,11 @@ async function openShared(kind, id) {
 }
 /** Diálogo «Abrir enlace compartido»: acepta la dirección del enlace, onx://… o el código suelto. */
 function openSharedDialog() {
-  modal(`<h3>Abrir enlace compartido</h3><p class="shm-hint" style="margin-top:6px">Pega el enlace o el código que te mandaron.</p>
-    <form id="shoF" class="z-input" style="width:100%"><input id="shoI" placeholder="https://oid-marker.vercel.app/c/…" maxlength="120" spellcheck="false" autocomplete="off"></form>
-    <div class="shm-row" style="margin-top:12px"><button class="btn btn-g" data-close>Cancelar</button><button class="btn btn-acc" id="shoGo">Abrir</button></div>`, "shm");
+  modal(`<h3>Recibir por código</h3><p class="shm-hint" style="margin-top:6px">Escribe el código de 11 caracteres que aparece al compartir una canción, playlist o búsqueda (o pega el enlace). Distingue mayúsculas y minúsculas.</p>
+    <form id="shoF" class="z-input" style="width:100%"><input id="shoI" placeholder="Código o enlace" maxlength="120" spellcheck="false" autocomplete="off"></form>
+    <div class="shm-row" style="margin-top:12px"><button class="btn btn-g" data-close>Cancelar</button><button class="btn btn-acc" id="shoGo">Recibir</button></div>`, "shm");
   setTimeout(() => $("#shoI")?.focus(), 40);
-  const go = () => { const r = parseSharedLink($("#shoI").value); if (!r) return toast("No es un enlace de ONX: pega la dirección oid-marker.vercel.app/c/… o el código de 11 caracteres", true); closeModal(); openShared(r.kind, r.id); };
+  const go = () => { const r = parseSharedLink($("#shoI").value); if (!r) return toast("Código no válido: son 11 letras, números, - o _ (o pega el enlace de oid-marker.vercel.app)", true); closeModal(); openShared(r.kind, r.id); };
   $("#shoF").onsubmit = e => { e.preventDefault(); go(); };
   $("#shoGo").onclick = go;
 }
@@ -4300,9 +4309,12 @@ function shareMarker(t, ex) {
     <div class="shm-card"><div class="shm-mk">${oidMusicaSvg(m.mid || tkey(t), m.mtipo ? { tipo: m.mtipo } : undefined)}</div><div class="shm-t">${esc(t.title)}</div><div class="shm-a">${esc(t.artist || "")}</div></div>
     <p class="shm-hint">${esc(ex ? ex.hint : "Envía esta imagen. Solo se comparte la referencia a la canción, no el audio.")}</p>
     <div class="shm-row"><button class="btn btn-g" id="shmCopy">Copiar imagen</button><button class="btn btn-g" id="shmSave">Guardar imagen</button></div>
+    <div class="shm-code"><span>Código${ex ? "" : " de la canción"}</span><b id="shmCode">${esc(m.mid || tkey(t))}</b><button class="btn btn-g btn-sm" id="shmCodeCopy">Copiar código</button></div>
+    <p class="shm-hint" style="margin-top:4px">En ONX de escritorio: <i>Recibir por código</i>${ex ? " (el código dura 30 días)" : ""}.</p>
     <button class="btn btn-acc shm-oid" id="shmOid">${icon("i-dl", 16)}<span><b>Para escanearlo hay que tener la app OID instalada</b><small>Toca aquí para descargarla (Android)</small></span></button>
     <div class="shm-row"><button class="btn btn-g" id="shmOidCopy">Copiar enlace</button><button class="btn btn-g" data-close>Cerrar</button></div>`, "shm");
   $("#shmOid").onclick = () => openLink(OID_APP_URL);
+  { const code = m.mid || tkey(t); $("#shmCodeCopy").onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(code).then(() => toast("Código copiado"), () => toast(code)) : toast(code)); }
   const lnk = ex ? ex.url : OID_APP_URL;
   $("#shmOidCopy").onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(lnk).then(() => toast("Enlace copiado"), () => toast(lnk)) : toast(lnk));
   const b64 = (b, cb) => { const r = new FileReader(); r.onload = () => cb(String(r.result).split(",")[1] || ""); r.readAsDataURL(b); };
@@ -4518,7 +4530,7 @@ async function loadMusic() {
 function musicHead() {
   return `<div class="m-head"><button class="m-back" id="mBack" ${M.stack.length && M.page !== "home" ? "" : "disabled"} data-tip="Atrás">${icon("i-chev", 18)}</button>
     <form class="m-search" id="mForm" autocomplete="off">${icon("i-search", 17)}<input id="mQ" placeholder="¿Qué quieres escuchar?" value="${esc(M.page === "search" ? M.q : "")}" spellcheck="false"></form>
-    ${M.page === "search" && M.q ? `<button class="icon-btn" id="mShareQ" data-tip="Compartir esta búsqueda">${icon("i-share", 19)}</button>` : ""}<button class="icon-btn" id="mOpenLnk" data-tip="Abrir enlace compartido">${icon("i-link", 19)}</button>
+    ${M.page === "search" && M.q ? `<button class="icon-btn" id="mShareQ" data-tip="Compartir esta búsqueda">${icon("i-share", 19)}</button>` : ""}${window.OnxAndroid ? "" : `<button class="icon-btn" id="mOpenLnk" data-tip="Recibir por código">${icon("i-link", 19)}</button>`}
     <button class="icon-btn" id="mHome" data-tip="Inicio de Música">${icon("i-home", 19)}</button></div>`;
 }
 function renderMusic() {
